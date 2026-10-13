@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="FitAdvisor – Analyse morphologique intelligente et mise en relation avec les meilleurs couturiers d'Afrique de l'Ouest. Trouvez la tenue parfaite pour votre silhouette." />
+  <title>FitAdvisor – Votre style, votre morphologie</title>
+  <link rel="stylesheet" href="src/styles/main.css" />
+  <link rel="stylesheet" href="src/styles/pages.css" />
+  <!-- MediaPipe pour la détection de pose -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous" defer></script>
+</head>
+<body class="bg-gradient-hero wax-pattern">
+
+  <!-- TOAST -->
+  <div id="toast-container"></div>
+
+  <!-- NAVBAR -->
+  <nav class="navbar" id="navbar">
+    <div class="navbar__logo">
+      <div class="navbar__logo-icon">✦</div>
+      Fit<span>Advisor</span>
+    </div>
+    <div class="navbar__links">
+      <a href="#comment-ca-marche">Comment ça marche</a>
+      <a href="#couturiers">Couturiers</a>
+      <a href="#morphologies">Morphologies</a>
+    </div>
+    <div class="navbar__actions">
+      <button class="btn btn-outline btn-sm" id="btn-login">Connexion</button>
+      <button class="btn btn-primary btn-sm" id="btn-signup">S'inscrire</button>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero" id="home">
+    <div class="hero__bg-circle hero__bg-circle--1"></div>
+    <div class="hero__bg-circle hero__bg-circle--2"></div>
+    <div class="container hero__content">
+      <div class="hero__text">
+        <div class="hero__eyebrow">
+          <span class="badge badge-gold">✦ Afrique de l'Ouest</span>
+          <span class="badge badge-primary">🤖 IA Morphologique</span>
+        </div>
+        <h1 class="hero__title">
+          Habillez votre<br/>
+          <em>vraie silhouette</em><br/>
+          avec style
+        </h1>
+        <p class="hero__sub">
+          FitAdvisor analyse votre morphologie en temps réel et vous connecte 
+          avec les meilleurs couturiers locaux de Dakar à Abidjan. 
+          Dites adieu aux vêtements mal taillés.
+        </p>
+        <div class="hero__actions">
+          <button class="btn btn-primary btn-lg" id="btn-start-analysis" onclick="goToPage('scan')">
+            <span>🔍</span> Analyser ma morphologie
+          </button>
+          <button class="btn btn-outline btn-lg" onclick="goToPage('marketplace')">
+            <span>✂️</span> Trouver un couturier
+          </button>
+        </div>
+        <div class="hero__stats">
+          <div class="hero__stat">
+            <strong>2 400+</strong>
+            <span>Couturiers certifiés</span>
+          </div>
+          <div class="hero__divider"></div>
+          <div class="hero__stat">
+            <strong>5 types</strong>
+            <span>de morphologies analysées</span>
+          </div>
+          <div class="hero__divider"></div>
+          <div class="hero__stat">
+            <strong>12 pays</strong>
+            <span>d'Afrique de l'Ouest</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero__visual">
+        <div class="hero__phone-wrap">
+          <div class="hero__phone glass">
+            <div class="hero__phone-screen">
+              <!-- Silhouettes animées -->
+              <div class="silhouettes-demo">
+                <div class="sil-card sil-active" data-type="X">
+                  <div class="sil-svg" id="sil-svg-main"></div>
+                  <div class="sil-label">Type X — Sablier</div>
+                </div>
+              </div>
+              <div class="morph-types-mini">
+                <button class="mini-type active" data-morph="X" onclick="switchMorphDemo('X')">X</button>
+                <button class="mini-type" data-morph="A" onclick="switchMorphDemo('A')">A</button>
+                <button class="mini-type" data-morph="V" onclick="switchMorphDemo('V')">V</button>
+                <button class="mini-type" data-morph="H" onclick="switchMorphDemo('H')">H</button>
+                <button class="mini-type" data-morph="O" onclick="switchMorphDemo('O')">O</button>
+              </div>
+            </div>
+          </div>
+          <div class="hero__phone-deco hero__phone-deco--1 glow-gold">
+            <span>👗</span> Wax Sénégal
+          </div>
+          <div class="hero__phone-deco hero__phone-deco--2">
+            <span>📍</span> Dakar, Sénégal
+          </div>
+          <div class="hero__phone-deco hero__phone-deco--3 glow-primary">
+            <span>⭐</span> 4.9 • Moussa Tailor
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMMENT ÇA MARCHE -->
+  <section class="section bg-gradient-section" id="comment-ca-marche">
+    <div class="container">
+      <div class="section__header">
+        <div class="section-label">Processus</div>
+        <h2 class="section-title">Comment <em>FitAdvisor</em> fonctionne</h2>
+        <p class="section-sub">Un parcours simple en 4 étapes pour trouver la tenue parfaite adaptée à votre morphologie</p>
+      </div>
+      <div class="how-grid">
+        <div class="how-card card card--glass" onclick="goToPage('scan')">
+          <div class="how-icon">📸</div>
+          <div class="how-step">Étape 01</div>
+          <h3>Scan ou saisie manuelle</h3>
+          <p>Utilisez votre webcam pour un scan IA instantané ou entrez manuellement taille, poids et tour de hanches.</p>
+        </div>
+        <div class="how-card card card--glass">
+          <div class="how-icon">🧬</div>
+          <div class="how-step">Étape 02</div>
+          <h3>Analyse morphologique</h3>
+          <p>Notre algorithme détermine votre type (A, V, H, X, O) et vos mensurations clés adaptées aux standards africains.</p>
+        </div>
+        <div class="how-card card card--glass" onclick="goToPage('marketplace')">
+          <div class="how-icon">✂️</div>
+          <div class="how-step">Étape 03</div>
+          <h3>Couturier local géolocalisé</h3>
+          <p>Trouvez un couturier certifié près de chez vous, consultez son portfolio et choisissez votre tissu.</p>
+        </div>
+        <div class="how-card card card--glass">
+          <div class="how-icon">💎</div>
+          <div class="how-step">Étape 04</div>
+          <h3>Commande & suivi</h3>
+          <p>Passez commande, suivez la réalisation et payez en toute sécurité via mobile money.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MORPHOLOGIES -->
+  <section class="section" id="morphologies">
+    <div class="container">
+      <div class="section__header">
+        <div class="section-label">Morphologies</div>
+        <h2 class="section-title">5 types pour <em>tous les corps</em></h2>
+        <p class="section-sub">Des recommandations précises adaptées à chaque silhouette, pensées pour les morphologies africaines</p>
+      </div>
+      <div class="morph-grid" id="morph-grid">
+        <!-- Rempli par JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- COUTURIERS EN VEDETTE -->
+  <section class="section bg-gradient-section" id="couturiers">
+    <div class="container">
+      <div class="section__header">
+        <div class="section-label">Marketplace</div>
+        <h2 class="section-title">Couturiers <em>certifiés</em></h2>
+        <p class="section-sub">Les meilleurs artisans de la mode africaine, vérifiés et notés par la communauté</p>
+        <button class="btn btn-outline" onclick="goToPage('marketplace')">Voir tous les couturiers →</button>
+      </div>
+      <div class="tailors-grid" id="tailors-featured">
+        <!-- Rempli par JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA FINAL -->
+  <section class="section cta-section">
+    <div class="container">
+      <div class="cta-box card card--highlight glow-primary">
+        <div class="cta-pattern"></div>
+        <div class="cta-content">
+          <span class="badge badge-gold">✦ Gratuit pour commencer</span>
+          <h2 class="section-title">Prêt à découvrir<br/><em>votre style ?</em></h2>
+          <p class="section-sub">Rejoignez des milliers d'utilisateurs qui ont transformé leur façon de s'habiller grâce à FitAdvisor.</p>
+          <div class="cta-actions">
+            <button class="btn btn-primary btn-lg" onclick="goToPage('scan')">🔍 Analyser ma morphologie</button>
+            <button class="btn btn-gold btn-lg" onclick="goToPage('marketplace')">✂️ Trouver un couturier</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__grid">
+        <div class="footer__brand">
+          <div class="navbar__logo" style="margin-bottom:12px">
+            <div class="navbar__logo-icon">✦</div>
+            Fit<span>Advisor</span>
+          </div>
+          <p>La plateforme de mode africaine qui analyse votre morphologie et vous connecte aux meilleurs artisans locaux.</p>
+        </div>
+        <div class="footer__links">
+          <strong>Produit</strong>
+          <a href="#">Analyse morphologique</a>
+          <a href="#">Marketplace couturiers</a>
+          <a href="#">Guide des tailles</a>
+        </div>
+        <div class="footer__links">
+          <strong>Pays disponibles</strong>
+          <a href="#">🇸🇳 Sénégal</a>
+          <a href="#">🇨🇮 Côte d'Ivoire</a>
+          <a href="#">🇲🇱 Mali</a>
+          <a href="#">🇧🇫 Burkina Faso</a>
+        </div>
+        <div class="footer__links">
+          <strong>Légal</strong>
+          <a href="#">Confidentialité</a>
+          <a href="#">Données anonymes</a>
+          <a href="#">CGU</a>
+        </div>
+      </div>
+      <div class="footer__bottom">
+        <span>© 2026 FitAdvisor — Fait avec ❤️ pour l'Afrique de l'Ouest</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- PAGES OVERLAY -->
+  <div id="app-overlay" class="app-overlay">
+    <div id="page-content" class="page-content"></div>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div class="modal-overlay" id="modal-auth">
+    <div class="modal">
+      <div class="modal__header">
+        <div class="modal__title" id="modal-auth-title">Connexion</div>
+        <button class="modal__close" onclick="closeModal('modal-auth')">✕</button>
+      </div>
+      <div id="modal-auth-body"><!-- rempli par JS --></div>
+    </div>
+  </div>
+
+  <script src="src/js/data.js"></script>
+  <script src="src/js/morphology.js"></script>
+  <script src="src/js/pages.js"></script>
+  <script src="src/js/marketplace.js"></script>
+  <script src="src/js/scanner.js"></script>
+  <script src="src/js/auth.js"></script>
+  <script src="src/js/app.js"></script>
+</body>
+</html>

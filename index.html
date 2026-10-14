@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="src/styles/main.css" />
   <link rel="stylesheet" href="src/styles/pages.css" />
   <link rel="stylesheet" href="src/styles/togo.css" />
+  <link rel="stylesheet" href="src/styles/theme.css" />
   <!-- MediaPipe pour la détection de pose -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous" defer></script>
@@ -58,13 +59,7 @@
           </button>
         </div>
         <div class="hero__people">
-          <div class="hero__avatars">
-            <img src="public/images/tailleur.png" alt="Couturier à Lomé"/>
-            <img src="public/images/coiffeuse.png" alt="Coiffeuse à Tokoin"/>
-            <img src="public/images/homme.png" alt="Client FitAdvisor"/>
-            <img src="public/images/hero-femme.png" alt="Cliente FitAdvisor"/>
-          </div>
-          <span><strong>+150 prestataires</strong> déjà inscrits au Togo</span>
+          <span><strong>Lomé · Kpalimé · Sokodé · Kara</strong> — gratuit pour les clients</span>
         </div>
       </div>
       <div class="hero__visual">
@@ -96,10 +91,7 @@
 
   <!-- COMMENT ÇA MARCHE -->
   <section class="section bg-gradient-section" id="comment-ca-marche">
-    <div class="container steps-split">
-      <div class="steps-photo">
-        <img src="public/images/homme.png" alt="Homme togolais en tenue wax sur mesure"/>
-      </div>
+    <div class="container steps-split steps-split--single">
       <div>
         <div class="section-label">Comment ça marche</div>
         <h2 class="section-title" style="text-align:left">3 étapes, <em>zéro mauvaise surprise</em></h2>
@@ -157,9 +149,6 @@
         <div class="section-label">Morphologie</div>
         <h2 class="section-title">Chaque corps est beau, <em>chaque corps a sa coupe</em></h2>
         <p class="section-sub">Pas de jugement, pas de « corps idéal » : juste des conseils concrets pour que la tenue tombe bien.</p>
-      </div>
-      <div class="morph-photo-banner">
-        <img src="public/images/morphologies.png" alt="Hommes et femmes togolais de différentes silhouettes"/>
       </div>
       <div class="morph-grid" id="morph-grid"></div>
     </div>

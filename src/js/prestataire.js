@@ -33,7 +33,7 @@ function renderProviderDashboard() {
       </div>
 
       <div class="container">
-        <div class="pro-hero" style="background-image:linear-gradient(90deg,rgba(15,17,23,.95) 35%,rgba(15,17,23,.3)),url('${s.photo}')">
+        <div class="pro-hero" style="background-image:linear-gradient(90deg,var(--nav-bg) 35%,rgba(247,241,232,.2)),url('${s.photo}')">
           <span class="badge badge-gold">${s.icon} ${s.label}</span>
           <h1>${u.business || u.name}</h1>
           <p>📍 ${u.quartier ? u.quartier + ', ' : ''}${u.ville || 'Lomé'} — 🇹🇬 Togo</p>

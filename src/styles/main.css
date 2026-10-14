@@ -3,7 +3,7 @@
    Inspiré des couleurs de l'Afrique de l'Ouest : terre, or, indigo
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Serif+Display:ital@0;1&display=swap');
 
 /* ---- Tokens ---- */
 :root {
@@ -36,8 +36,8 @@
   --shadow-lg:     0 20px 60px rgba(0,0,0,0.5);
   --shadow-glow:   0 0 40px rgba(200,83,26,0.3);
   --transition:    0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  --font:          'Outfit', sans-serif;
-  --font-display:  'Playfair Display', serif;
+  --font:          'Manrope', sans-serif;
+  --font-display:  'DM Serif Display', serif;
 }
 
 /* ---- Reset ---- */
@@ -78,7 +78,7 @@ input, textarea, select { font-family: var(--font); outline: none; }
   position: fixed; top: 0; left: 0; right: 0; z-index: 100;
   padding: 16px 32px;
   display: flex; align-items: center; justify-content: space-between;
-  background: rgba(15,17,23,0.85);
+  background: var(--nav-bg);
   backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border);
   transition: var(--transition);

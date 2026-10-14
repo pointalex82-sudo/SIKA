@@ -20,7 +20,7 @@
   box-shadow: var(--shadow-lg); display: block;
 }
 .hero__float {
-  position: absolute; background: rgba(15,17,23,.88); backdrop-filter: blur(14px);
+  position: absolute; background: var(--nav-bg); backdrop-filter: blur(14px);
   border: 1px solid var(--border); border-radius: var(--radius-md);
   padding: 12px 16px; display: flex; gap: 10px; align-items: center;
   box-shadow: var(--shadow-md); animation: floatY 5s ease-in-out infinite;
@@ -72,7 +72,7 @@
 /* ---- CARTES PRESTATAIRES ---- */
 .tailor-card__cover { position: relative; min-height: 180px; }
 .service-chip {
-  position: absolute; left: 10px; bottom: 10px; background: rgba(15,17,23,.85); backdrop-filter: blur(8px);
+  position: absolute; left: 10px; bottom: 10px; background: var(--nav-bg); backdrop-filter: blur(8px);
   padding: 5px 10px; border-radius: var(--radius-full); font-size: .75rem; font-weight: 600;
 }
 
@@ -101,7 +101,7 @@
 .pro-dash { min-height: 100vh; padding-bottom: 60px; }
 .pro-dash__top {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; padding: 12px 24px;
-  background: rgba(15,17,23,.92); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border);
+  background: var(--nav-bg); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border);
 }
 .pro-hero {
   margin-top: 24px; border-radius: var(--radius-xl); padding: 44px; background-size: cover; background-position: center right;

@@ -28,12 +28,12 @@ function initHomePage() {
     servicesGrid.innerHTML = Object.entries(SERVICES).map(([key, s]) => {
       const count = COUTURIERS.filter(t => t.service === key).length;
       return `
-        <div class="service-card" onclick="currentFilter='${key}';goToPage('marketplace')">
-          <img src="${s.photo}" alt="${s.label} au Togo" loading="lazy"/>
+        <div class="service-card service-card--plain" onclick="currentFilter='${key}';goToPage('marketplace')">
+          <div class="service-card__icon">${s.icon}</div>
           <div class="service-card__body">
-            <strong>${s.icon} ${s.label}</strong>
+            <strong>${s.label}</strong>
             <span>${s.desc}</span>
-            <em>${count} prestataire${count > 1 ? 's' : ''} disponible${count > 1 ? 's' : ''} →</em>
+            <em>${count} prestataire${count > 1 ? 's' : ''} →</em>
           </div>
         </div>`;
     }).join('');
@@ -84,10 +84,10 @@ function initHomePage() {
   const navbar = document.getElementById('navbar');
   window.addEventListener('scroll', () => {
     if (window.scrollY > 80) {
-      navbar.style.background = 'rgba(15,17,23,0.98)';
+      navbar.style.background = 'var(--nav-bg)';
       navbar.style.boxShadow = '0 4px 30px rgba(0,0,0,0.5)';
     } else {
-      navbar.style.background = 'rgba(15,17,23,0.85)';
+      navbar.style.background = 'var(--nav-bg)';
       navbar.style.boxShadow = 'none';
     }
   });

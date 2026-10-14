@@ -24,7 +24,7 @@ function goToPage(page) {
   switch(page) {
     case 'scan':
       html = `
-        <div style="position:sticky;top:0;z-index:10;background:rgba(15,17,23,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:12px;">
+        <div style="position:sticky;top:0;z-index:10;background:var(--nav-bg);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:12px;">
           <button class="page-back-btn" onclick="goToPage('home')">←</button>
           <div class="page-title">Analyse morphologique</div>
           ${AppState.morphologyResult ? `<span class="badge badge-success" style="margin-left:auto;">✓ Type ${AppState.morphologyResult.type} enregistré</span>` : ''}
@@ -35,7 +35,7 @@ function goToPage(page) {
     
     case 'marketplace':
       html = `
-        <div style="position:sticky;top:0;z-index:10;background:rgba(15,17,23,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:12px;">
+        <div style="position:sticky;top:0;z-index:10;background:var(--nav-bg);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:12px;">
           <button class="page-back-btn" onclick="goToPage('home')">←</button>
           <div class="page-title">Prestataires près de chez vous</div>
         </div>
@@ -76,7 +76,7 @@ function renderProfilePage() {
   
   return `
     <div class="wax-pattern" style="min-height:100vh;">
-      <div style="position:sticky;top:0;z-index:10;background:rgba(15,17,23,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:12px;">
+      <div style="position:sticky;top:0;z-index:10;background:var(--nav-bg);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:12px;">
         <button class="page-back-btn" onclick="goToPage('home')">←</button>
         <div class="page-title">Mon profil</div>
       </div>

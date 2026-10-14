@@ -1,0 +1,143 @@
+/* ============================================================
+   FitAdvisor — Styles Togo : visuels humains, services, espace pro
+   ============================================================ */
+
+/* ---- HERO PHOTO ---- */
+.hero--photo { padding-top: 110px; }
+.hero--photo .hero__content { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
+.hero__people { display: flex; align-items: center; gap: 14px; margin-top: 32px; color: var(--text-muted); font-size: .9rem; }
+.hero__avatars { display: flex; }
+.hero__avatars img {
+  width: 42px; height: 42px; border-radius: 50%; object-fit: cover;
+  border: 2px solid var(--dark); margin-left: -10px;
+}
+.hero__avatars img:first-child { margin-left: 0; }
+.hero__people strong { color: var(--text); }
+
+.hero__photo-main { position: relative; border-radius: var(--radius-xl); }
+.hero__photo-main > img {
+  width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg); display: block;
+}
+.hero__float {
+  position: absolute; background: rgba(15,17,23,.88); backdrop-filter: blur(14px);
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+  padding: 12px 16px; display: flex; gap: 10px; align-items: center;
+  box-shadow: var(--shadow-md); animation: floatY 5s ease-in-out infinite;
+}
+.hero__float strong { display: block; font-size: .9rem; }
+.hero__float span { font-size: .78rem; color: var(--text-muted); }
+.hero__float img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+.hero__float--1 { top: 32px; left: -36px; flex-direction: column; align-items: flex-start; gap: 2px; border-left: 3px solid var(--gold); }
+.hero__float--2 { bottom: 36px; right: -28px; animation-delay: -2.5s; }
+@keyframes floatY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+/* ---- SERVICES ---- */
+.services-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
+.service-card {
+  position: relative; border-radius: var(--radius-lg); overflow: hidden; cursor: pointer;
+  aspect-ratio: 3/4; background: var(--surface); transition: transform var(--transition), box-shadow var(--transition);
+}
+.service-card img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+.service-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); }
+.service-card:hover img { transform: scale(1.06); }
+.service-card__body {
+  position: absolute; inset: auto 0 0 0; padding: 18px;
+  background: linear-gradient(transparent, rgba(10,10,14,.92) 45%);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.service-card__body strong { font-size: 1.1rem; }
+.service-card__body span { font-size: .8rem; color: var(--text-muted); }
+.service-card__body em { font-style: normal; font-size: .78rem; color: var(--gold); margin-top: 4px; }
+
+/* ---- ÉTAPES ---- */
+.steps-split { display: grid; grid-template-columns: .9fr 1.1fr; gap: 56px; align-items: center; }
+.steps-photo img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); }
+.steps-list { list-style: none; counter-reset: s; margin: 24px 0 28px; display: flex; flex-direction: column; gap: 18px; }
+.steps-list li { counter-increment: s; position: relative; padding-left: 56px; }
+.steps-list li::before {
+  content: counter(s); position: absolute; left: 0; top: 0; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 800;
+}
+.steps-list strong { display: block; font-size: 1.05rem; margin-bottom: 2px; }
+.steps-list span { color: var(--text-muted); font-size: .9rem; }
+
+/* ---- MORPHOLOGIE HUMAINE ---- */
+.morph-photo-banner { margin-bottom: 28px; border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-md); }
+.morph-photo-banner img { width: 100%; max-height: 420px; object-fit: cover; display: block; }
+.morph-card--human { text-align: left; padding: 20px; }
+.morph-card--human .morph-card__name { font-size: 1.1rem; font-weight: 800; color: var(--gold); margin-bottom: 6px; }
+.morph-card__tip { margin-top: 10px; font-size: .78rem; color: var(--text); background: rgba(232,184,109,.08); border-radius: var(--radius-sm); padding: 8px 10px; }
+
+/* ---- CARTES PRESTATAIRES ---- */
+.tailor-card__cover { position: relative; min-height: 180px; }
+.service-chip {
+  position: absolute; left: 10px; bottom: 10px; background: rgba(15,17,23,.85); backdrop-filter: blur(8px);
+  padding: 5px 10px; border-radius: var(--radius-full); font-size: .75rem; font-weight: 600;
+}
+
+/* ---- CTA PRESTATAIRE ---- */
+.pro-cta {
+  display: grid; grid-template-columns: 1fr 1.2fr; border-radius: var(--radius-xl); overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.pro-cta img { width: 100%; height: 100%; min-height: 360px; object-fit: cover; }
+.pro-cta__text { padding: 44px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+.pro-cta__text ul { list-style: none; display: flex; flex-direction: column; gap: 8px; color: var(--text-muted); }
+
+/* ---- AUTH : CHOIX DU RÔLE ---- */
+.role-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.role-option {
+  display: flex; gap: 10px; align-items: center; text-align: left; padding: 10px;
+  background: var(--dark-3); border: 2px solid var(--border); border-radius: var(--radius-md);
+  color: var(--text); cursor: pointer; font-family: inherit; transition: border-color var(--transition);
+}
+.role-option img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.role-option strong { display: block; font-size: .85rem; }
+.role-option span { font-size: .7rem; color: var(--text-muted); }
+.role-option.active { border-color: var(--primary); background: rgba(200,83,26,.12); }
+
+/* ---- ESPACE PRESTATAIRE ---- */
+.pro-dash { min-height: 100vh; padding-bottom: 60px; }
+.pro-dash__top {
+  position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; padding: 12px 24px;
+  background: rgba(15,17,23,.92); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border);
+}
+.pro-hero {
+  margin-top: 24px; border-radius: var(--radius-xl); padding: 44px; background-size: cover; background-position: center right;
+  display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
+}
+.pro-hero h1 { font-family: var(--font-display); font-size: 2.2rem; }
+.pro-hero p { color: var(--text-muted); }
+.pro-hero__actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.pro-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 24px 0 36px; }
+.pro-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px; }
+.pro-stat strong { display: block; font-size: 1.5rem; color: var(--gold); }
+.pro-stat span { font-size: .8rem; color: var(--text-muted); }
+.pro-section-title { font-family: var(--font-display); font-size: 1.4rem; margin: 12px 0 8px; }
+.pro-requests { display: flex; flex-direction: column; gap: 12px; margin-bottom: 36px; }
+.pro-request { display: flex; gap: 14px; align-items: center; padding: 16px; }
+.pro-request__avatar {
+  width: 46px; height: 46px; border-radius: 50%; background: var(--primary); display: grid; place-items: center;
+  font-weight: 800; flex-shrink: 0;
+}
+.pro-request__info { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.pro-request__info .muted { color: var(--text-muted); font-size: .8rem; }
+.pro-request__tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.pro-request__actions { display: flex; gap: 8px; }
+.pro-prices { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 14px; align-items: end; padding: 20px; }
+.pro-prices span { display: block; font-size: .78rem; color: var(--text-muted); margin-bottom: 6px; }
+
+/* ---- RESPONSIVE ---- */
+@media (max-width: 900px) {
+  .hero--photo .hero__content, .steps-split, .pro-cta { grid-template-columns: 1fr; }
+  .hero__float--1 { left: 12px; } .hero__float--2 { right: 12px; }
+  .pro-stats { grid-template-columns: repeat(2, 1fr); }
+  .pro-prices { grid-template-columns: 1fr; }
+  .pro-request { flex-wrap: wrap; }
+  .pro-cta__text { padding: 28px; }
+}
+@media (max-width: 520px) {
+  .role-switch { grid-template-columns: 1fr; }
+  .navbar__links { display: none; }
+}

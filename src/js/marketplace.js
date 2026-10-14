@@ -4,6 +4,12 @@
 
 let currentFilter = 'all';
 let currentSearch = '';
+let currentCity = '';
+
+function setCity(city) {
+  currentCity = city;
+  renderTailorCards();
+}
 
 /**
  * Rend la page marketplace complète
@@ -16,11 +22,11 @@ function renderMarketplacePage() {
         <div class="container">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
             <div>
-              <span class="badge badge-gold" style="margin-bottom:8px;">✂️ Marketplace</span>
+              <span class="badge badge-gold" style="margin-bottom:8px;">🇹🇬 Prestataires au Togo</span>
               <h1 style="font-family:var(--font-display);font-size:2rem;margin-bottom:4px;">
-                Couturiers <em style="color:var(--primary-light);font-style:normal;">certifiés</em>
+                Trouvez un pro <em style="color:var(--primary-light);font-style:normal;">près de chez vous</em>
               </h1>
-              <p style="color:var(--text-muted);font-size:0.9rem;">${COUTURIERS.length} artisans disponibles en Afrique de l'Ouest</p>
+              <p style="color:var(--text-muted);font-size:0.9rem;">${COUTURIERS.length} couturiers, coiffeuses, maquilleuses et barbiers à Lomé, Kpalimé, Sokodé…</p>
             </div>
             ${AppState.morphologyResult ? `
               <div class="card card--highlight" style="padding:14px 20px;border-radius:var(--radius-md);">
@@ -42,18 +48,19 @@ function renderMarketplacePage() {
         <div class="marketplace-filters">
           <div class="marketplace-search">
             <span class="search-icon">🔍</span>
-            <input type="text" class="form-input" placeholder="Rechercher un couturier, une ville..." 
+            <input type="text" class="form-input" placeholder="Rechercher un nom, un quartier (Bè, Tokoin...)" 
               id="marketplace-search-input" 
               oninput="filterTailors(this.value)"
               style="padding-left:44px;"/>
           </div>
+          <select class="form-input form-select" id="marketplace-city" style="max-width:180px;" onchange="setCity(this.value)">
+            <option value="">📍 Tout le Togo</option>
+            ${Object.keys(VILLES_TOGO).map(v => `<option value="${v}" ${currentCity===v?'selected':''}>${v}</option>`).join('')}
+          </select>
           
-          <button class="filter-btn active" data-filter="all" onclick="setFilter('all',this)">Tous</button>
+          <button class="filter-btn ${currentFilter==='all'?'active':''}" data-filter="all" onclick="setFilter('all',this)">Tous</button>
+          ${Object.entries(SERVICES).map(([k,s]) => `<button class="filter-btn ${currentFilter===k?'active':''}" data-filter="${k}" onclick="setFilter('${k}',this)">${s.icon} ${s.label}</button>`).join('')}
           <button class="filter-btn" data-filter="certified" onclick="setFilter('certified',this)">⭐ Certifiés</button>
-          <button class="filter-btn" data-filter="SN" onclick="setFilter('SN',this)">🇸🇳 Sénégal</button>
-          <button class="filter-btn" data-filter="CI" onclick="setFilter('CI',this)">🇨🇮 Côte d'Ivoire</button>
-          <button class="filter-btn" data-filter="ML" onclick="setFilter('ML',this)">🇲🇱 Mali</button>
-          <button class="filter-btn" data-filter="BF" onclick="setFilter('BF',this)">🇧🇫 Burkina</button>
           
           ${AppState.morphologyResult ? `
           <button class="filter-btn" data-filter="compat" onclick="setFilter('compat',this)">
@@ -95,16 +102,17 @@ function getFilteredTailors() {
   if (currentFilter === 'certified') list = list.filter(t => t.certified);
   else if (currentFilter === 'compat' && AppState.morphologyResult) {
     list = list.filter(t => t.morphologies.includes(AppState.morphologyResult.type));
-    // Mettre en premier les compatibles
   }
-  else if (['SN','CI','ML','BF','GN'].includes(currentFilter)) {
-    list = list.filter(t => t.pays === currentFilter);
+  else if (SERVICES[currentFilter]) {
+    list = list.filter(t => t.service === currentFilter);
   }
+  if (currentCity) list = list.filter(t => t.ville === currentCity);
   
   if (currentSearch) {
     list = list.filter(t => 
       t.nom.toLowerCase().includes(currentSearch) ||
       t.ville.toLowerCase().includes(currentSearch) ||
+      (t.quartier || '').toLowerCase().includes(currentSearch) ||
       t.specialites.some(s => s.toLowerCase().includes(currentSearch))
     );
   }
@@ -138,8 +146,8 @@ function renderTailorCards() {
   
   grid.innerHTML = list.map(t => `
     <div class="tailor-card" onclick="openTailorDetail(${t.id})" id="tailor-${t.id}">
-      <div class="tailor-card__cover" style="background:linear-gradient(135deg, ${getCoverGradient(t.id)})">
-        <div class="tailor-card__avatar">${t.initiale}</div>
+      <div class="tailor-card__cover" style="background:${t.photo ? `url('${t.photo}') center/cover` : `linear-gradient(135deg, ${getCoverGradient(t.id)})`}">
+        ${t.service ? `<span class="service-chip">${SERVICES[t.service].icon} ${SERVICES[t.service].label}</span>` : ''}
         ${t.certified ? `<span class="tailor-card__badge-certified badge badge-gold">✓ Certifié</span>` : ''}
         ${isCompat && t.morphologies.includes(isCompat) ? `
           <span style="position:absolute;top:10px;left:10px;" class="badge badge-primary">🎯 Compatible ${isCompat}</span>
@@ -147,7 +155,7 @@ function renderTailorCards() {
       </div>
       <div class="tailor-card__body">
         <div class="tailor-card__name">${t.nom}</div>
-        <div class="tailor-card__city">${t.flag} ${t.ville}</div>
+        <div class="tailor-card__city">📍 ${t.quartier ? t.quartier + ', ' : ''}${t.ville}${t.distance_km ? ` · ${t.distance_km < 50 ? t.distance_km + ' km' : 'hors Lomé'}` : ''}</div>
         <div class="tailor-card__rating">
           <div class="stars">${'★'.repeat(Math.floor(t.note))}${'☆'.repeat(5-Math.floor(t.note))}</div>
           <span>${t.note} (${t.nb_avis} avis)</span>
@@ -211,11 +219,12 @@ function renderTailorDetailPage(tailor) {
       <div class="tailor-detail">
         <!-- Header info -->
         <div class="tailor-detail__header">
-          <div class="tailor-detail__avatar">${tailor.initiale}</div>
+          <div class="tailor-detail__avatar" style="${tailor.photo ? `background:url('${tailor.photo}') center/cover;color:transparent;` : ''}">${tailor.initiale}</div>
           <div class="tailor-detail__info">
             <div class="tailor-detail__name">${tailor.nom}</div>
             <div class="tailor-detail__meta">
-              <span>${tailor.flag} ${tailor.ville}</span>
+              <span>📍 ${tailor.quartier ? tailor.quartier + ', ' : ''}${tailor.ville} ${tailor.flag || ''}</span>
+              ${tailor.telephone ? `<a class="badge badge-success" href="https://wa.me/${tailor.telephone.replace(/\D/g,'')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
               ${tailor.certified ? '<span class="badge badge-gold">✓ Certifié FitAdvisor</span>' : ''}
               <div class="stars">${'★'.repeat(Math.floor(tailor.note))}</div>
               <span>${tailor.note} (${tailor.nb_avis} avis)</span>
@@ -404,9 +413,8 @@ function renderTailorDetailPage(tailor) {
           <div class="form-group">
             <label class="form-label">Mode de paiement</label>
             <select class="form-input form-select" id="order-payment-${tailor.id}">
-              <option value="wave">Wave Money</option>
-              <option value="orange">Orange Money</option>
-              <option value="mtn">MTN Mobile Money</option>
+              <option value="tmoney">T-Money (Togocom)</option>
+              <option value="flooz">Flooz (Moov Africa)</option>
               <option value="cash">Paiement en personne</option>
             </select>
           </div>

@@ -37,14 +37,18 @@ function goToPage(page) {
       html = `
         <div style="position:sticky;top:0;z-index:10;background:rgba(15,17,23,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:12px;">
           <button class="page-back-btn" onclick="goToPage('home')">←</button>
-          <div class="page-title">Marketplace Couturiers</div>
+          <div class="page-title">Prestataires près de chez vous</div>
         </div>
         ${renderMarketplacePage()}
       `;
       break;
     
     case 'profile':
-      html = renderProfilePage();
+      html = AppState.user?.role === 'prestataire' ? renderProviderDashboard() : renderProfilePage();
+      break;
+
+    case 'dashboard':
+      html = renderProviderDashboard();
       break;
   }
   

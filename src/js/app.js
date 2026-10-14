@@ -22,43 +22,51 @@ function showToast(message, type = 'info', duration = 4000) {
 
 // ---- INIT HOME PAGE ----
 function initHomePage() {
-  // Init silhouette demo dans le hero
-  const sil = document.getElementById('sil-svg-main');
-  if (sil) {
-    sil.innerHTML = generateMorphSVG('X', 'femme', 120, true);
+  // Services
+  const servicesGrid = document.getElementById('services-grid');
+  if (servicesGrid) {
+    servicesGrid.innerHTML = Object.entries(SERVICES).map(([key, s]) => {
+      const count = COUTURIERS.filter(t => t.service === key).length;
+      return `
+        <div class="service-card" onclick="currentFilter='${key}';goToPage('marketplace')">
+          <img src="${s.photo}" alt="${s.label} au Togo" loading="lazy"/>
+          <div class="service-card__body">
+            <strong>${s.icon} ${s.label}</strong>
+            <span>${s.desc}</span>
+            <em>${count} prestataire${count > 1 ? 's' : ''} disponible${count > 1 ? 's' : ''} →</em>
+          </div>
+        </div>`;
+    }).join('');
   }
-  
-  // Init grille morphologies
+
+  // Morphologies : conseils concrets, sans silhouettes dessinées
   const morphGrid = document.getElementById('morph-grid');
   if (morphGrid) {
     morphGrid.innerHTML = Object.entries(MORPHOLOGIES).map(([type, morph]) => `
-      <div class="morph-card ${AppState.morphologyResult?.type === type ? 'active' : ''}" 
+      <div class="morph-card morph-card--human ${AppState.morphologyResult?.type === type ? 'active' : ''}" 
            onclick="goToPage('scan')">
-        <div class="morph-card__type">${type}</div>
-        <div class="morph-card__name">${morph.name} ${morph.icon}</div>
-        <div style="width:80px;height:130px;margin:8px auto;">
-          ${generateMorphSVG(type, 'femme', 80, false)}
-        </div>
+        <div class="morph-card__name">${morph.name}</div>
         <div class="morph-card__desc">${morph.desc}</div>
+        <div class="morph-card__tip">💡 ${morph.recommendations?.femme?.conseil || ''}</div>
         ${AppState.morphologyResult?.type === type ? 
-          '<div class="morph-card__example">← Votre morphologie</div>' : ''}
+          '<div class="morph-card__example">✓ Votre silhouette</div>' : ''}
       </div>
     `).join('');
   }
   
-  // Init couturiers vedettes (3 premiers certifiés)
+  // Prestataires vedettes
   const tailorsGrid = document.getElementById('tailors-featured');
   if (tailorsGrid) {
     const featured = COUTURIERS.filter(t => t.certified).slice(0, 3);
     tailorsGrid.innerHTML = featured.map(t => `
-      <div class="tailor-card" onclick="goToPage('marketplace')" style="cursor:pointer;">
-        <div class="tailor-card__cover" style="background:linear-gradient(135deg, ${getCoverGradient(t.id)})">
-          <div class="tailor-card__avatar">${t.initiale}</div>
-          <span class="tailor-card__badge-certified badge badge-gold">✓ Certifié</span>
+      <div class="tailor-card" onclick="openTailorDetail(${t.id})" style="cursor:pointer;">
+        <div class="tailor-card__cover" style="background:url('${t.photo}') center/cover">
+          <span class="service-chip">${SERVICES[t.service].icon} ${SERVICES[t.service].label}</span>
+          <span class="tailor-card__badge-certified badge badge-gold">✓ Vérifié</span>
         </div>
         <div class="tailor-card__body">
           <div class="tailor-card__name">${t.nom}</div>
-          <div class="tailor-card__city">${t.flag} ${t.ville}</div>
+          <div class="tailor-card__city">📍 ${t.quartier}, ${t.ville} · ${t.distance_km} km</div>
           <div class="tailor-card__rating">
             <div class="stars">${'★'.repeat(Math.floor(t.note))}</div>
             <span>${t.note} (${t.nb_avis} avis)</span>
@@ -66,10 +74,7 @@ function initHomePage() {
           <div class="tailor-card__styles">
             ${t.specialites.slice(0,2).map(s => `<span class="badge badge-indigo">${s}</span>`).join('')}
           </div>
-          <div class="tailor-card__price">À partir de <strong>${t.prix_min.toLocaleString()} ${t.devise}</strong></div>
-        </div>
-        <div class="tailor-card__footer">
-          <button class="btn btn-primary btn-sm" style="flex:1;" onclick="event.stopPropagation();goToPage('marketplace')">Voir le profil</button>
+          <div class="tailor-card__price">À partir de <strong>${t.prix_min.toLocaleString('fr-FR')} ${t.devise}</strong></div>
         </div>
       </div>
     `).join('');

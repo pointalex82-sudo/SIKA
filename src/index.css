@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+/* ═══════════════════════════════════════════════════════════
+   FitAdvisor — Design system
+   Inspiration : Airbnb / Fresha / SSENSE — contraste fort,
+   typographie éditoriale, noir encre + jaune safran + vert confiance
+   ═══════════════════════════════════════════════════════════ */
+
+@theme {
+  --font-sans: 'Inter Tight', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Inter Tight', system-ui, sans-serif;
+  --font-editorial: 'Instrument Serif', Georgia, serif;
+
+  --color-ink: #0E0E0C;
+  --color-ink-2: #2A2925;
+  --color-paper: #F6F4EF;
+  --color-card: #FFFFFF;
+  --color-muted: #6E6C66;
+  --color-line: #E6E2D9;
+  --color-saffron: #FFC21A;
+  --color-saffron-deep: #E6A800;
+  --color-trust: #0F7A4C;
+  --color-trust-soft: #E7F4ED;
+  --color-blush: #FFE9DF;
+  --color-danger: #D7372B;
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    letter-spacing: -0.005em;
+  }
+  h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.03em; }
+  /* Compat composants importés */
+  .font-serif-heading { font-family: var(--font-display); letter-spacing: -0.025em; }
+  .font-cormorant, .font-editorial { font-family: var(--font-editorial); font-weight: 400; letter-spacing: -0.01em; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+}
+
+@layer components {
+  .btn, .btn-ink, .btn-saffron, .btn-ghost, .btn-wa {
+    @apply inline-flex items-center justify-center gap-2 rounded-full font-semibold text-sm transition-all duration-200 select-none disabled:opacity-40 disabled:pointer-events-none;
+    padding: 0.8rem 1.35rem;
+  }
+  .btn-ink { @apply bg-ink text-white hover:bg-ink-2 active:scale-[.98]; }
+  .btn-saffron { @apply bg-saffron text-ink hover:bg-saffron-deep active:scale-[.98]; }
+  .btn-ghost { @apply bg-white text-ink border border-line hover:border-ink; }
+  .btn-wa { @apply bg-[#25D366] text-white hover:brightness-95; }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-sm font-medium text-ink transition-all hover:border-ink whitespace-nowrap;
+  }
+  .chip-active { @apply bg-ink text-white border-ink; }
+
+  .eyebrow { @apply text-[11px] font-bold uppercase tracking-[0.18em] text-muted; }
+
+  .card { @apply bg-card rounded-3xl border border-line; }
+
+  /* Formulaires */
+  .field-label { @apply block text-[13px] font-semibold text-ink mb-1.5; }
+  .field {
+    @apply w-full rounded-2xl border border-line bg-white px-4 py-3.5 text-[15px] text-ink placeholder:text-[#A9A69E] transition-all outline-none;
+  }
+  .field:hover { border-color: #C9C4B8; }
+  .field:focus { border-color: var(--color-ink); box-shadow: 0 0 0 4px rgba(14,14,12,.06); }
+  .field-hint { @apply mt-1.5 text-xs text-muted; }
+
+  .verified-badge {
+    @apply inline-flex items-center gap-1 rounded-full bg-trust-soft text-trust text-[11px] font-bold px-2 py-0.5;
+  }
+}
+
+/* Animations */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheetUp { from { opacity: 0; transform: translateY(40px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes scanPulse { 0%,100% { transform: translateY(0%); opacity: .9; } 50% { transform: translateY(380px); opacity: 1; } }
+
+.animate-fadeUp { animation: fadeUp .6s cubic-bezier(.2,.7,.2,1) both; }
+.animate-fadeIn { animation: fadeIn .3s ease both; }
+.animate-sheet { animation: sheetUp .45s cubic-bezier(.2,.8,.2,1) both; }
+.animate-marquee { animation: marquee 40s linear infinite; }
+.animate-scan-laser { animation: scanPulse 3s ease-in-out infinite; }
+.delay-1 { animation-delay: .08s; } .delay-2 { animation-delay: .16s; } .delay-3 { animation-delay: .24s; }
+
+.img-zoom { transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+.group:hover .img-zoom { transform: scale(1.05); }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #D6D1C6; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #0E0E0C; }

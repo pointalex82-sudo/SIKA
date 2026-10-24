@@ -1,0 +1,6 @@
+{
+  "name": "FitAdvisor",
+  "description": "Plateforme d'artisans d'art mode & beauté avec scanner morphologique IA, portfolio Instagram, messagerie hybride et CRM pro.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

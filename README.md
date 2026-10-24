@@ -1,108 +1,24 @@
-# FitAdvisor 🌍
+# FitAdvisor
 
-**Analyse morphologique intelligente + Marketplace de couturiers d'Afrique de l'Ouest**
+Plateforme togolaise qui met en relation les clients avec des **artisans de la mode et de la beauté vérifiés** (couture, coiffure, maquillage, barbier).
 
-> Découvrez votre type morphologique (A/V/H/X/O), recevez des recommandations de styles adaptées aux tissus africains (wax, bazin, bogolan...) et connectez-vous directement avec des couturiers locaux certifiés.
+## Stack
+React 19 · Vite · TypeScript · Tailwind v4 · lucide-react
 
----
-
-## ✨ Fonctionnalités
-
-### 🔍 Analyse Morphologique
-- Scan via webcam avec IA (MediaPipe Pose Detection)
-- Saisie manuelle des mensurations
-- Estimation rapide (taille + poids)
-- 5 types de morphologies : A, V, H, X, O
-- Recommandations adaptées aux morphologies africaines
-- Guide des tailles ajusté (pas seulement EU/US)
-
-### ✂️ Marketplace Couturiers
-- Annuaire géolocalisé (Sénégal, Côte d'Ivoire, Mali, Burkina Faso...)
-- Filtrage par pays, certification, compatibilité morphologique
-- Portfolios de réalisations
-- Messagerie intégrée client ↔ couturier
-- Sélection de tissus africains (wax, bazin, bogolan, kente, faso dan fani...)
-- Commande avec paiement mobile money (Wave, Orange Money, MTN)
-- Système de notation et avis
-
-### 🌍 Adapté à l'Afrique de l'Ouest
-- Interface en français
-- Tissus et styles africains intégrés
-- Paiement mobile money
-- Morphologies adaptées (pas les seuls standards occidentaux)
-- Couturiers locaux de 6+ pays
-
----
-
-## 🚀 Lancement rapide
-
+## Lancer le projet
 ```bash
-# Ouvrir directement dans le navigateur
-open index.html
-
-# Ou avec un serveur local (recommandé pour la webcam)
-npx serve .
-# puis ouvrir http://localhost:3000
+npm install --legacy-peer-deps
+npm run dev   # http://localhost:3000
 ```
 
-> **Note** : Le scan webcam nécessite HTTPS ou localhost pour accéder à la caméra.
+## Fonctionnalités
+- **Inscription client** en 3 étapes : le sexe choisi configure la plateforme (artisans, métiers, boutique, visuels)
+- **Vérification des prestataires** : identité (recto/verso), selfie, GPS + photo de l'atelier, diplôme, formulaire → dossier envoyé à l'admin, notification « analyse sous 2 à 3 jours »
+- **Console admin** : examen des pièces, checklist qualité, validation/refus motivé → notification au prestataire
+- **Espace pro** réservé aux prestataires validés : boutique (produits, prix FCFA, stock) + CRM
+- **Boutique** : tissus, soins, cosmétiques… contact par chat intégré ou WhatsApp pré-rempli
+- Scanner morphologique, carte, réservation, chat
 
----
+Démo admin : pied de page → « Accès administrateur » → code `admin`.
 
-## 📁 Structure du projet
-
-```
-FitAdvisor/
-├── index.html              # Page principale
-├── src/
-│   ├── styles/
-│   │   ├── main.css        # Design system (tokens, composants)
-│   │   └── pages.css       # Styles des pages
-│   └── js/
-│       ├── data.js         # Données (couturiers, morphologies, tissus)
-│       ├── morphology.js   # Algorithme de calcul morphologique + SVG
-│       ├── scanner.js      # Scanner webcam + formulaire manuel
-│       ├── marketplace.js  # Marketplace des couturiers
-│       ├── pages.js        # Navigation SPA
-│       ├── auth.js         # Authentification
-│       └── app.js          # Init + utilitaires
-└── backend/                # (Futur) API Node.js
-```
-
----
-
-## 🛣️ Roadmap
-
-### V1 (Actuelle) — MVP Web
-- [x] Analyse morphologique (3 méthodes)
-- [x] Marketplace couturiers
-- [x] Messagerie simulée
-- [x] Commande avec mobile money
-- [x] Profil utilisateur
-
-### V2 — Backend & Temps réel
-- [ ] API Node.js + Firebase
-- [ ] Messagerie temps réel (WebSocket)
-- [ ] Paiement mobile money (Wave API, Orange API)
-- [ ] Géolocalisation GPS réelle
-- [ ] Upload portfolio couturiers
-
-### V3 — Mobile & IA avancée
-- [ ] App React Native
-- [ ] Vrai scan MediaPipe
-- [ ] Recommandations IA personnalisées
-- [ ] Catalogue tissu avec AR (voir le tissu sur soi)
-
----
-
-## 🌈 Design
-
-Palette inspirée de l'Afrique de l'Ouest :
-- **Terre brûlée** `#C8531A` — Primaire
-- **Or sahélien** `#E8B86D` — Accent
-- **Indigo wax** `#2D3A8C` — Secondaire
-- Typographie : Outfit + Playfair Display
-
----
-
-*Fait avec ❤️ pour l'Afrique de l'Ouest*
+L'ancienne version vanilla JS est dans `legacy-vanilla/`.

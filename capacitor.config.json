@@ -1,0 +1,15 @@
+{
+  "appId": "com.sika228.app",
+  "appName": "SIKA",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#0E0E0C"
+    }
+  }
+}

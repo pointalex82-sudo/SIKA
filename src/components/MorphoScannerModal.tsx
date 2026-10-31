@@ -568,7 +568,7 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-semibold tracking-wider uppercase text-[#FFC21A]">
-                          Fiche Morpho Certifiée FitAdvisor
+                          Fiche Morpho Certifiée SIKA
                         </span>
                         <span className="text-[10px] bg-white/10 px-2 py-0.5 rounded text-[#D8CCC4]">
                           {analyzedProfile.scannedAt}

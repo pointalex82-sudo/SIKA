@@ -60,7 +60,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [selectedDate, setSelectedDate] = useState<string>(availableDates[0].full);
   const [selectedSlot, setSelectedSlot] = useState<string>(availableSlots[1]);
   const [locationType, setLocationType] = useState<'atelier' | 'domicile'>('atelier');
-  const [clientName, setClientName] = useState<string>('Client FitAdvisor');
+  const [clientName, setClientName] = useState<string>('Membre SIKA');
   const [clientPhone, setClientPhone] = useState<string>('+33 6 12 34 56 78');
   const [notes, setNotes] = useState<string>('');
   const [attachMorpho, setAttachMorpho] = useState<boolean>(true);
@@ -98,7 +98,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   const handleSendToWhatsApp = () => {
-    let msg = `Bonjour ${artisan.name},\n\nJe confirme ma réservation sur FitAdvisor (${createdOrderId}) :\n`;
+    let msg = `Bonjour ${artisan.name},\n\nJe confirme ma réservation sur SIKA (${createdOrderId}) :\n`;
     msg += `📅 Date : ${selectedDate} à ${selectedSlot}\n`;
     msg += `✨ Prestation : ${selectedService.name}\n`;
     msg += `📍 Lieu : ${locationType === 'atelier' ? `À votre atelier (${artisan.address})` : 'À mon domicile'}\n`;

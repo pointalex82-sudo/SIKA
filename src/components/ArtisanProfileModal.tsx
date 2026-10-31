@@ -47,19 +47,19 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
   const [customReviews, setCustomReviews] = useState<Array<{ id: string; author: string; rating: number; date: string; comment: string; service: string }>>([
     {
       id: 'rev-1',
-      author: 'Fatou K.',
+      author: 'Sena K.',
       rating: 5,
       date: 'Il y a 3 jours',
-      comment: 'Confection exceptionnelle. Grâce au scan morphologique FitAdvisor, les épaules et la taille tombaient au millimètre sans aucun essayage intermédiaire !',
+      comment: 'Confection exceptionnelle. Grâce au Passeport Morphologique SIKA, les épaules et la taille tombaient au millimètre dès le premier essayage !',
       service: 'Sur-mesure',
     },
     {
       id: 'rev-2',
-      author: 'Jean-Marc D.',
+      author: 'Mawuli D.',
       rating: 5,
       date: 'La semaine dernière',
-      comment: 'Artisan d\'une rare minutie. L\'accueil à l\'atelier est digne des plus grandes maisons de couture.',
-      service: 'Costume & Coupe',
+      comment: 'Une Maison d’une rare exigence à Lomé. L’accueil privé et le choix des étoffes sont dignes des plus grands salons.',
+      service: 'Sartorial & Coupe',
     },
   ]);
   const [newReviewAuthor, setNewReviewAuthor] = useState('');
@@ -170,14 +170,30 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                   <p className="text-sm text-[#84786F] font-medium">{artisan.title}</p>
                 </div>
 
-                {/* Primary Dual Actions: In-App Chat & WhatsApp */}
-                <div className="flex items-center justify-center md:justify-end gap-2.5">
+                {/* Primary Dual Actions: In-App Chat (with Pinterest) & WhatsApp */}
+                <div className="flex flex-wrap items-center justify-center md:justify-end gap-2">
+                  <button
+                    onClick={() =>
+                      onOpenChat(artisan, {
+                        id: `pin-req-${Date.now()}`,
+                        image: artisan.coverImage,
+                        title: 'Modèle d’inspiration Pinterest',
+                        likes: 0,
+                        comments: 0,
+                        tag: 'Pinterest',
+                      })
+                    }
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFC21A] hover:bg-[#E6A800] text-[#0E0E0C] text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                  >
+                    <span>📌 J’ai un modèle Pinterest</span>
+                  </button>
+
                   <button
                     onClick={() => onOpenChat(artisan)}
                     className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0E0E0C] hover:bg-[#2A2624] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
-                    <span>Discuter (In-app)</span>
+                    <span>Conciergerie</span>
                   </button>
 
                   <button
@@ -508,7 +524,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                       </span>
                     ) : (
                       <span className="text-[10px] text-[#8C8075]">
-                        Avis vérifié par FitAdvisor
+                        Avis certifié par SIKA
                       </span>
                     )}
 
@@ -658,7 +674,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
 
                 <button
                   onClick={() => {
-                    const msg = `Bonjour ${artisan.name}, j'ai vu votre réalisation "${selectedPost.title}" sur FitAdvisor (${formatPrice(selectedPost.priceEUR || 0, currentCurrency)}). Est-elle disponible ?`;
+                    const msg = `Bonjour ${artisan.name}, j'ai vu votre création "${selectedPost.title}" sur SIKA (${formatPrice(selectedPost.priceEUR || 0, currentCurrency)}). Est-elle disponible ?`;
                     onOpenWhatsApp(artisan, msg);
                   }}
                   className="w-full py-2.5 rounded-xl bg-[#25D366]/20 hover:bg-[#25D366] text-[#69E89D] hover:text-white border border-[#25D366]/40 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-all"

@@ -216,7 +216,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
             <span className="text-xs text-[#7B7067]">Tableau de bord de gestion artisanale</span>
           </div>
           <h1 className="font-serif-heading text-2xl sm:text-3xl font-bold text-[#0E0E0C] mt-1">
-            FitAdvisor Pro · Atelier & Salon
+            SIKA Pro · Maison & Studio
           </h1>
         </div>
 

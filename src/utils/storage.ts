@@ -17,7 +17,7 @@ export function usePersisted<T>(key: string, initial: T | (() => T)) {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {
       // quota (images base64 volumineuses) — on ignore silencieusement
-      console.warn(`[FitAdvisor] Impossible de persister ${key}`);
+      console.warn(`[SIKA] Impossible de persister ${key}`);
     }
   }, [key, value]);
 

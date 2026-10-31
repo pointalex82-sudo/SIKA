@@ -151,8 +151,8 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
           </div>
           <h2 className="mt-6 text-3xl sm:text-4xl font-extrabold animate-fadeUp delay-1">Dossier bien reçu, {done.firstName}.</h2>
           <p className="mt-3 text-muted max-w-md mx-auto animate-fadeUp delay-2">
-            Votre demande a été transmise à l’équipe de vérification FitAdvisor. L’analyse prend <strong className="text-ink">2 à 3 jours ouvrés</strong>.
-            Vous recevrez une notification dès la décision pour finaliser votre inscription.
+            Votre demande a été transmise au comité de sélection SIKA. L’inspection prend <strong className="text-ink">2 à 3 jours ouvrés</strong>.
+            Vous recevrez une notification dès la décision pour ouvrir votre Maison sur SIKA.
           </p>
 
           <div className="mt-8 card p-5 text-left max-w-md mx-auto animate-fadeUp delay-3">
@@ -181,23 +181,46 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
           </button>
         </div>
       ) : step === -1 ? (
-        /* ───────── INTRO ───────── */
-        <div className="grid md:grid-cols-[1fr_1.1fr]">
-          <div className="relative hidden md:block min-h-[560px]">
-            <img src="/images/tailleur.png" alt="Tailleur à Lomé" className="absolute inset-0 w-full h-full object-cover rounded-l-[28px]" />
-            <div className="absolute inset-0 bg-gradient-to-t from-ink/90 to-transparent rounded-l-[28px]" />
-            <div className="absolute bottom-8 left-8 right-8 text-white">
-              <div className="text-5xl font-extrabold">1 sur 3</div>
-              <p className="text-white/75 text-sm mt-1">candidatures acceptées. C’est ce qui fait la valeur du badge.</p>
+        /* ───────── INTRO TYPOGRAPHIQUE (SANS PHOTO IA) ───────── */
+        <div className="grid md:grid-cols-[1fr_1.15fr]">
+          <div className="relative hidden md:flex flex-col justify-between min-h-[560px] bg-ink text-white p-10 rounded-l-[28px] overflow-hidden">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-saffron">
+                <ShieldCheck className="w-4 h-4" /> Label SIKA Lomé
+              </span>
+              <span className="font-mono text-xs text-white/40">ÉDITION 228</span>
+            </div>
+
+            <div className="my-auto py-8">
+              <p className="font-editorial italic text-3xl text-saffron">L’Or du savoir-faire.</p>
+              <div className="mt-3 text-6xl font-black tracking-tight leading-[0.95]">
+                1 maison
+                <br />
+                sur 3
+              </div>
+              <p className="text-white/70 text-sm mt-4 leading-relaxed max-w-xs">
+                est retenue après contrôle de l’atelier à Lomé. Ce standard exigeant garantit à votre maison une clientèle qualifiée et fidèle.
+              </p>
+            </div>
+
+            <div className="pt-6 border-t border-white/10 grid grid-cols-2 gap-4 text-xs">
+              <div>
+                <div className="font-bold text-white">0% commission</div>
+                <div className="text-white/50 mt-0.5">Encaissement direct T-Money / Flooz</div>
+              </div>
+              <div>
+                <div className="font-bold text-white">Scanner Morpho IA</div>
+                <div className="text-white/50 mt-0.5">Mensurations clients avant RDV</div>
+              </div>
             </div>
           </div>
           <div className="p-6 sm:p-10">
-            <p className="eyebrow">Espace prestataire</p>
+            <p className="eyebrow">Cercle des Maisons & Studios SIKA</p>
             <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold leading-[1.05]">
-              Rejoignez les artisans <span className="font-editorial italic font-normal">de confiance.</span>
+              Élevez votre atelier au rang de <span className="font-editorial italic font-normal">Maison Vérifiée.</span>
             </h2>
             <p className="mt-3 text-muted">
-              Chaque prestataire est contrôlé avant d’apparaître. Les clients savent qu’ils peuvent vous confier leurs tissus, leurs cheveux, leur jour J.
+              Chaque maison partenaire est auditée avant publication. Les clients savent qu’ils peuvent vous confier leurs étoffes précieuses, leur coiffure et leurs grands événements.
             </p>
             <ul className="mt-7 space-y-4">
               {[
@@ -503,7 +526,7 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
               <label className={`mt-5 flex gap-3 items-start rounded-2xl border p-4 cursor-pointer ${has('consent') ? 'border-danger bg-danger/5' : 'border-line bg-white'}`}>
                 <input id="pro-consent" type="checkbox" className="mt-1 w-4 h-4 accent-ink" checked={d.consent} onChange={(e) => set('consent', e.target.checked)} />
                 <span className="text-sm text-ink-2 leading-relaxed">
-                  Je certifie l’exactitude des informations et documents fournis, et j’accepte qu’ils soient examinés par l’équipe FitAdvisor. Je m’engage à respecter la charte qualité (délais, propreté, honnêteté des prix).
+                  Je certifie l’exactitude des informations et documents fournis, et j’accepte qu’ils soient examinés par le comité SIKA. Je m’engage à respecter la charte d’excellence (délais, finitions, transparence des tarifs).
                 </span>
               </label>
 

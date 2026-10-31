@@ -10,7 +10,7 @@ interface TikTokFeedProps {
 export const TikTokFeed: React.FC<TikTokFeedProps> = ({ handle, videos }) => {
   if (!handle && (!videos || videos.length === 0)) return null;
 
-  const cleanHandle = handle ? (handle.startsWith('@') ? handle : `@${handle}`) : '@artisan_fitadvisor';
+  const cleanHandle = handle ? (handle.startsWith('@') ? handle : `@${handle}`) : '@maison_sika_lome';
   const tiktokUrl = `https://www.tiktok.com/${cleanHandle}`;
 
   return (

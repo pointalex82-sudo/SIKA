@@ -32,7 +32,7 @@ export const MorphoPassportModal: React.FC<MorphoPassportModalProps> = ({
   };
 
   const handleCopy = () => {
-    const text = `PASSEPORT MORPHOLOGIQUE FITADVISOR CERTIFIÉ
+    const text = `PASSEPORT MORPHOLOGIQUE SIKA CERTIFIÉ
 Morphotype : ${morpho.silhouette}
 Certifié le : ${morpho.scannedAt}
 
@@ -107,7 +107,7 @@ ${morpho.fabrics.join(', ')}`;
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b-2 border-[#EADFCF] pb-5 gap-4">
               <div>
                 <span className="text-[10px] uppercase font-bold tracking-[0.25em] text-[#0F7A4C] block">
-                  FitAdvisor Official Certification
+                  SIKA Official Certification
                 </span>
                 <h2 className="font-serif-heading text-2xl sm:text-3xl font-bold text-[#0E0E0C]">
                   Passeport Morphologique
@@ -209,11 +209,11 @@ ${morpho.fabrics.join(', ')}`;
                 <span className="text-[10px] uppercase font-bold text-[#8C8075] block">
                   Sceau de Conformité Couture
                 </span>
-                <span>Accepté par les maîtres tailleurs FitAdvisor</span>
+                <span>Accepté par les Maisons & Maîtres Tailleurs SIKA</span>
               </div>
               <div className="text-right">
                 <span className="font-serif-heading italic text-sm text-[#0E0E0C]">
-                  FitAdvisor Haute Atelier
+                  SIKA Haute Couture · Lomé
                 </span>
               </div>
             </div>

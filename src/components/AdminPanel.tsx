@@ -40,7 +40,7 @@ export const AdminPanel: React.FC<Props> = ({ applications, onDecide, onExit }) 
 
   const decide = (status: 'verifie' | 'refuse') => {
     if (!current) return;
-    onDecide(current.id, status, note.trim() || (status === 'verifie' ? 'Dossier conforme. Bienvenue sur FitAdvisor !' : 'Dossier incomplet ou non conforme.'));
+    onDecide(current.id, status, note.trim() || (status === 'verifie' ? 'Dossier conforme aux standards d’excellence. Bienvenue sur SIKA !' : 'Dossier incomplet ou non conforme.'));
     setOpenId(null);
     setNote('');
     setChecks({});

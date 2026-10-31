@@ -46,6 +46,9 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   const [isMorphoAttached, setIsMorphoAttached] = useState<boolean>(false);
   const [selectedModel, setSelectedModel] = useState<InstagramPost | null>(null);
   const [selectedFabric, setSelectedFabric] = useState<FabricItem | null>(null);
+  const [pinterestOpen, setPinterestOpen] = useState<boolean>(false);
+  const [pinterestUrl, setPinterestUrl] = useState<string>('');
+  const [pinterestNote, setPinterestNote] = useState<string>('');
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -129,13 +132,15 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
 
   // Build the intelligent pre-filled WhatsApp message
   const generateWhatsAppMessage = (): string => {
-    let msg = `Bonjour ${activeArtisan.name},\n\nJe vous contacte via FitAdvisor (${currentCurrency}).\n`;
+    let msg = `Bonjour ${activeArtisan.name},\n\nJe vous contacte via SIKA (${currentCurrency}).\n`;
 
     if (selectedModel) {
-      msg += `📌 Modèle souhaité : "${selectedModel.title}" (${formatPrice(
-        selectedModel.priceEUR || 0,
-        currentCurrency
-      )})\n`;
+      msg += `📌 Modèle / Inspiration : "${selectedModel.title}"${
+        selectedModel.priceEUR ? ` (${formatPrice(selectedModel.priceEUR, currentCurrency)})` : ''
+      }\n`;
+      if (selectedModel.image && selectedModel.image.startsWith('http')) {
+        msg += `🔗 Lien visuel : ${selectedModel.image}\n`;
+      }
     }
 
     if (selectedFabric) {
@@ -236,6 +241,36 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     }
   };
 
+  const handleAttachPinterest = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pinterestUrl.trim() && !pinterestNote.trim()) return;
+    const cleanUrl = pinterestUrl.trim();
+    const isDirectImg = /\.(jpg|jpeg|png|webp|avif)/i.test(cleanUrl) || cleanUrl.includes('pinimg.com') || cleanUrl.includes('images.unsplash.com');
+    const pinModel: InstagramPost = {
+      id: `pin-${Date.now()}`,
+      image: isDirectImg ? cleanUrl : 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=600&auto=format&fit=crop&q=80',
+      title: pinterestNote.trim() || 'Inspiration Pinterest Client',
+      likes: 0,
+      comments: 0,
+      tag: 'Pinterest',
+    };
+    setSelectedModel(pinModel);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `msg-pin-${Date.now()}`,
+        sender: 'client',
+        text: `📌 J’ai joint une inspiration Pinterest : "${pinModel.title}"${cleanUrl ? ` (${cleanUrl})` : ''}. Pouvez-vous réaliser ce modèle ?`,
+        timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+        attachmentType: 'model',
+        attachmentData: pinModel,
+      },
+    ]);
+    setPinterestUrl('');
+    setPinterestNote('');
+    setPinterestOpen(false);
+  };
+
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/75 backdrop-blur-xs flex justify-end animate-fadeIn">
       <div className="relative w-full max-w-lg bg-[#141312] border-l border-[#262421] h-full shadow-2xl flex flex-col">
@@ -255,7 +290,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                 {activeArtisan.name}
               </h4>
               <p className="text-[11px] text-[#A69B91]">
-                En ligne · Artisan Agréé FitAdvisor
+                En ligne · Maison Vérifiée SIKA
               </p>
             </div>
           </div>
@@ -389,7 +424,41 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         </div>
 
         {/* Quick Suggestion Pills */}
+        {pinterestOpen && (
+          <form onSubmit={handleAttachPinterest} className="p-4 bg-[#201D1A] border-t border-[#332F2A] space-y-2.5 text-xs">
+            <div className="flex items-center justify-between text-[#FFC21A] font-bold">
+              <span>📌 Partager une épingle ou un lien Pinterest</span>
+              <button type="button" onClick={() => setPinterestOpen(false)} className="text-[#A69B91] hover:text-white">
+                Fermer
+              </button>
+            </div>
+            <input
+              type="text"
+              placeholder="Lien Pinterest (pin.it/... ou i.pinimg.com/...)"
+              value={pinterestUrl}
+              onChange={(e) => setPinterestUrl(e.target.value)}
+              className="w-full bg-[#141312] border border-[#332F2A] rounded-lg px-3 py-2 text-white placeholder-[#786E65] focus:outline-none focus:border-[#FFC21A]"
+            />
+            <input
+              type="text"
+              placeholder="Note (ex : Kaba en Bazin avec ce col, tresses boho mi-dos...)"
+              value={pinterestNote}
+              onChange={(e) => setPinterestNote(e.target.value)}
+              className="w-full bg-[#141312] border border-[#332F2A] rounded-lg px-3 py-2 text-white placeholder-[#786E65] focus:outline-none focus:border-[#FFC21A]"
+            />
+            <button type="submit" className="w-full py-2 rounded-lg bg-[#FFC21A] text-[#0E0E0C] font-bold">
+              Joindre au message & à WhatsApp
+            </button>
+          </form>
+        )}
         <div className="px-4 py-2 border-t border-[#23201D] bg-[#171514] flex items-center gap-2 overflow-x-auto scrollbar-none text-xs">
+          <button
+            type="button"
+            onClick={() => setPinterestOpen((v) => !v)}
+            className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFC21A]/15 border border-[#FFC21A]/40 text-[#FFC21A] hover:bg-[#FFC21A] hover:text-[#0E0E0C] font-semibold shrink-0 transition-all"
+          >
+            <span>📌 Modèle Pinterest</span>
+          </button>
           {isCouture ? (
             <>
               <button

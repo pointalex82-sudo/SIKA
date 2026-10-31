@@ -24,8 +24,11 @@ export const CURRENCY_RATES: Record<Currency, { rate: number; symbol: string; la
 export function convertPrice(amountInEUR: number, targetCurrency: Currency): number {
   const rate = CURRENCY_RATES[targetCurrency].rate;
   if (targetCurrency === 'XOF') {
-    // Round to nearest 500 FCFA for practical local commerce
-    return Math.round((amountInEUR * rate) / 500) * 500;
+    const raw = amountInEUR * rate;
+    if (raw >= 10000) {
+      return Math.round(raw / 1000) * 1000;
+    }
+    return Math.round(raw / 500) * 500;
   }
   if (targetCurrency === 'USD') {
     return Math.round(amountInEUR * rate);

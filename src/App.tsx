@@ -21,7 +21,7 @@ import { SEED_PRODUCTS } from './data/products';
 import { calculateDistanceKm } from './utils/geo';
 import { formatPrice } from './utils/currency';
 import { usePersisted, uid } from './utils/storage';
-import { ensureSeedApplications, getSuspendedArtisanIds, onBackendSync } from './services/backendService';
+import { ensureSeedApplications, getSuspendedArtisanIds, onBackendSync, submitProviderApplication } from './services/backendService';
 import { Header, View } from './components/Header';
 import { ArtisanCard } from './components/ArtisanCard';
 import { ArtisanProfileModal } from './components/ArtisanProfileModal';
@@ -38,6 +38,7 @@ import { ProductManager } from './components/ProductManager';
 import { Sheet, Toast } from './components/ui';
 import {
   ArrowRight,
+  CheckCircle2,
   Clock,
   LayoutGrid,
   Map as MapIcon,
@@ -89,12 +90,14 @@ export default function App() {
         if (rawApproved) setApprovedArtisans(JSON.parse(rawApproved));
         const rawNotifs = localStorage.getItem('sika_notifications');
         if (rawNotifs) setNotifications(JSON.parse(rawNotifs));
+        const rawAccounts = localStorage.getItem('sika_accounts');
+        if (rawAccounts) setAccounts(JSON.parse(rawAccounts));
         setSuspendedIds(getSuspendedArtisanIds());
       } catch {
         // ignore
       }
     });
-  }, [setApplications, setApprovedArtisans, setNotifications]);
+  }, [setApplications, setApprovedArtisans, setNotifications, setAccounts]);
 
   const account = accounts.find((a) => a.id === sessionId && a.role !== 'admin') || null;
   const gender: GenderPersona | null = account?.role === 'client' ? account.gender : guestGender;
@@ -114,6 +117,9 @@ export default function App() {
   const [signupOpen, setSignupOpen] = useState(false);
   const [applyOpen, setApplyOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [profile, setProfile] = useState<Artisan | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
@@ -217,54 +223,72 @@ export default function App() {
   });
 
   const login = (acc: Account) => {
-    setAccounts((p) => (p.some((x) => x.id === acc.id) ? p : [...p, acc]));
+    setAccounts((p) => (p.some((x) => x.id === acc.id) ? p.map((x) => (x.id === acc.id ? acc : x)) : [...p, acc]));
     setSessionId(acc.id);
   };
 
-  const loginDemo = (kind: 'femme' | 'homme' | 'pro') => {
-    if (kind === 'femme') {
-      login({
-        role: 'client',
-        id: 'demo-cli-femme',
-        firstName: 'Sena',
-        lastName: 'Dogbé',
-        gender: 'femme',
-        phone: '+228 91 12 90 45',
-        city: 'Lomé',
-        interests: ['couture', 'coiffure', 'maquillage'],
-        createdAt: new Date().toISOString(),
-      });
-      setLoginOpen(false);
-      showToast('Connectée : Sena');
-    } else if (kind === 'homme') {
-      login({
-        role: 'client',
-        id: 'demo-cli-homme',
-        firstName: 'Mawuli',
-        lastName: 'Olympio',
-        gender: 'homme',
-        phone: '+228 90 45 78 91',
-        city: 'Lomé',
-        interests: ['couture', 'barbier'],
-        createdAt: new Date().toISOString(),
-      });
-      setLoginOpen(false);
-      showToast('Connecté : Mawuli');
-    } else {
-      login({
-        role: 'provider',
-        id: 'demo-pro-koffi',
-        applicationId: 'dos-koffi',
-        artisanId: 'artisan-1',
-        firstName: 'Maître Koffi',
-        businessName: 'Maison Koffi Sartorial',
-        category: 'couture',
-        createdAt: new Date().toISOString(),
-      });
-      setLoginOpen(false);
-      navigate('pro');
-      showToast('Espace Maison Koffi');
+  const handleEmailPasswordLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = loginEmail.trim().toLowerCase();
+    const cleanPassword = loginPassword.trim();
+
+    if (!cleanEmail || !cleanPassword) {
+      setLoginError('Veuillez renseigner votre adresse e-mail et votre mot de passe.');
+      return;
     }
+
+    // 1. Recherche dans les dossiers prestataires (inscrits via le formulaire Maison)
+    const matchedApp = applications.find(
+      (app) => app.email.trim().toLowerCase() === cleanEmail && (!app.password || app.password === cleanPassword)
+    );
+    if (matchedApp) {
+      const proAccount: ProviderAccount = {
+        role: 'provider',
+        id: `pro-${matchedApp.id}`,
+        applicationId: matchedApp.id,
+        artisanId: matchedApp.status === 'verifie' ? `artisan-${matchedApp.id}` : undefined,
+        firstName: matchedApp.firstName,
+        businessName: matchedApp.businessName,
+        email: matchedApp.email.trim().toLowerCase(),
+        password: matchedApp.password,
+        category: matchedApp.category,
+        createdAt: matchedApp.createdAt,
+      };
+      login(proAccount);
+      setLoginOpen(false);
+      setLoginError(null);
+      setLoginEmail('');
+      setLoginPassword('');
+      navigate('pro');
+      showToast(
+        matchedApp.status === 'verifie'
+          ? `Bienvenue — ${matchedApp.businessName} (Compte Validé)`
+          : `Connecté — Dossier ${matchedApp.businessName}`
+      );
+      return;
+    }
+
+    // 2. Recherche dans les comptes clients ou prestataires existants
+    const matchedAcc = accounts.find(
+      (acc) =>
+        acc.role !== 'admin' &&
+        acc.email?.trim().toLowerCase() === cleanEmail &&
+        (!acc.password || acc.password === cleanPassword)
+    );
+    if (matchedAcc) {
+      login(matchedAcc);
+      setLoginOpen(false);
+      setLoginError(null);
+      setLoginEmail('');
+      setLoginPassword('');
+      if (matchedAcc.role === 'provider') {
+        navigate('pro');
+      }
+      showToast(`Bienvenue ${matchedAcc.firstName} !`);
+      return;
+    }
+
+    setLoginError('E-mail ou mot de passe incorrect. Vérifiez vos identifiants ou créez votre compte.');
   };
 
   const handleClientCreated = (c: ClientAccount) => {
@@ -275,18 +299,21 @@ export default function App() {
   };
 
   const handleApplication = (app: ProviderApplication) => {
-    setApplications((p) => [app, ...p]);
+    const nextApps = submitProviderApplication(app);
+    setApplications(nextApps);
     const acc: ProviderAccount = {
       role: 'provider',
-      id: uid('pro'),
+      id: `pro-${app.id}`,
       applicationId: app.id,
       firstName: app.firstName,
       businessName: app.businessName,
+      email: app.email.trim().toLowerCase(),
+      password: app.password,
       category: app.category,
       createdAt: app.createdAt,
     };
     login(acc);
-    notify(acc.id, 'Dossier transmis', `Votre dossier ${app.id.toUpperCase()} est en cours d’examen (48 à 72 h).`, 'info');
+    notify(acc.id, 'Dossier transmis', `Votre dossier ${app.id.toUpperCase()} est en cours d’examen.`, 'info');
   };
 
   const logout = () => {
@@ -606,19 +633,44 @@ export default function App() {
               <ShieldCheck className="w-12 h-12 mx-auto text-trust" />
               <h1 className="text-3xl font-extrabold mt-4">Espace Maison Partenaire</h1>
               <p className="text-base text-muted mt-2 leading-relaxed">
-                L’espace professionnel s’ouvre après vérification de votre atelier par l’équipe SIKA.
+                Connectez-vous avec l’adresse e-mail et le mot de passe renseignés lors de votre inscription, ou déposez le dossier de votre établissement.
               </p>
-              <div className="mt-7 flex justify-center gap-3">
-                <button onClick={() => setApplyOpen(true)} className="btn-ink">
-                  Inscrire ma Maison
+              <div className="mt-7 flex flex-wrap justify-center gap-3">
+                <button onClick={() => setLoginOpen(true)} className="btn-ink">
+                  Se connecter à ma Maison
                 </button>
-                <button onClick={() => loginDemo('pro')} className="btn-ghost">
-                  Démo Maison Koffi
+                <button onClick={() => setApplyOpen(true)} className="btn-ghost">
+                  Inscrire ma Maison
                 </button>
               </div>
             </div>
           ) : providerArtisan ? (
             <>
+              {/* Bannière officielle de notification de compte validé et actif */}
+              <div className="bg-[#E6F4EC] border-b border-trust/25">
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start sm:items-center gap-3">
+                    <CheckCircle2 className="w-6 h-6 text-trust shrink-0 mt-0.5 sm:mt-0" />
+                    <div>
+                      <div className="text-sm sm:text-base font-extrabold text-trust">
+                        Compte Validé & Activé — Votre Maison est en ligne sur SIKA
+                      </div>
+                      <p className="text-xs sm:text-sm text-ink-2 mt-0.5">
+                        {providerApp?.adminNote
+                          ? `Message de validation : « ${providerApp.adminNote} »`
+                          : 'Votre profil et vos créations sont désormais visibles par tous les clients.'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setProfile(providerArtisan)}
+                    className="text-xs sm:text-sm font-bold text-trust underline underline-offset-4 shrink-0"
+                  >
+                    Voir ma fiche publique →
+                  </button>
+                </div>
+              </div>
+
               <div className="bg-white border-b border-line">
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                   <div className="flex items-center gap-3.5">
@@ -676,31 +728,57 @@ export default function App() {
               )}
             </>
           ) : (
-            <div className="max-w-lg mx-auto px-4 py-16">
+            <div className="max-w-xl mx-auto px-4 py-16">
               {providerApp?.status === 'refuse' ? (
-                <div className="text-center">
-                  <span className="w-14 h-14 rounded-full bg-danger/10 text-danger inline-flex items-center justify-center">
-                    <ShieldX className="w-7 h-7" />
-                  </span>
-                  <h1 className="text-2xl font-extrabold mt-4">Dossier non retenu</h1>
-                  <p className="text-base text-muted mt-2">{providerApp.adminNote}</p>
-                  <button onClick={() => setApplyOpen(true)} className="btn-ink mt-6">
-                    Soumettre une nouvelle demande
+                <div className="card p-8 border-2 border-danger/30">
+                  <div className="flex items-center gap-3.5">
+                    <span className="w-12 h-12 rounded-2xl bg-danger/10 text-danger inline-flex items-center justify-center shrink-0">
+                      <ShieldX className="w-6 h-6" />
+                    </span>
+                    <div>
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-danger">
+                        Décision du comité · Dossier rejeté
+                      </span>
+                      <h1 className="text-2xl font-extrabold mt-0.5">{providerApp.businessName}</h1>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 p-4 rounded-2xl bg-danger/5 border border-danger/20">
+                    <div className="text-xs font-bold uppercase tracking-wider text-danger">
+                      Motif communiqué par le gestionnaire SIKA :
+                    </div>
+                    <p className="text-base font-medium text-ink mt-1">
+                      « {providerApp.adminNote || 'Pièces justificatives incomplètes ou non conformes.'} »
+                    </p>
+                  </div>
+
+                  <p className="text-sm text-muted mt-4 leading-relaxed">
+                    Votre compte n’est pas encore activé sur le site public. Vous pouvez mettre à jour vos pièces justificatives et soumettre une nouvelle demande.
+                  </p>
+
+                  <button onClick={() => setApplyOpen(true)} className="btn-ink mt-6 w-full sm:w-auto">
+                    Soumettre un nouveau dossier corrigé
                   </button>
                 </div>
               ) : (
-                <div className="card p-7">
+                <div className="card p-8">
                   <div className="flex items-center gap-3.5">
-                    <span className="w-11 h-11 rounded-full bg-saffron inline-flex items-center justify-center shrink-0">
-                      <Clock className="w-5 h-5" />
+                    <span className="w-12 h-12 rounded-2xl bg-saffron inline-flex items-center justify-center shrink-0">
+                      <Clock className="w-6 h-6" />
                     </span>
                     <div>
-                      <h1 className="text-xl font-extrabold">Dossier en cours de vérification</h1>
-                      <p className="text-sm text-muted">Réf. {providerApp?.id.toUpperCase()} · Délai : 48 à 72 h</p>
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-ink-2">
+                        En attente de validation
+                      </span>
+                      <h1 className="text-2xl font-extrabold">Dossier en cours d’examen</h1>
+                      <p className="text-sm text-muted">
+                        Réf. {providerApp?.id.toUpperCase()} · Compte : {providerApp?.email || account.email}
+                      </p>
                     </div>
                   </div>
-                  <p className="text-base text-muted mt-4 leading-relaxed">
-                    Merci {account.firstName}. Vos pièces justificatives et les coordonnées de votre atelier ont été transmises à notre équipe de vérification. Votre espace pro s’ouvrira automatiquement dès validation.
+                  <p className="text-base text-ink-2 mt-5 leading-relaxed">
+                    Merci <strong>{account.firstName}</strong>. Votre candidature pour{' '}
+                    <strong>{providerApp?.businessName || account.businessName}</strong> a bien été reçue. Dès que le gestionnaire valide votre compte dans le backend, votre fiche sera publiée directement sur SIKA et un message de confirmation s’affichera ici.
                   </p>
                 </div>
               )}
@@ -752,7 +830,7 @@ export default function App() {
         onSubmit={handleApplication}
       />
 
-      {/* CONNEXION & INSCRIPTION ÉDITORIALE (CLIENT & PRESTATAIRE UNIQUEMENT) */}
+      {/* CONNEXION PAR E-MAIL & MOT DE PASSE (SANS BOUTONS DÉMO) */}
       <Sheet open={loginOpen} onClose={() => setLoginOpen(false)} size="lg" label="Connexion & Inscription">
         <div className="grid md:grid-cols-[1fr_1.15fr] min-h-[480px]">
           {/* Colonne gauche : Créer un compte Client ou Maison */}
@@ -766,12 +844,13 @@ export default function App() {
                 Nouveau sur <span className="font-editorial italic font-normal text-saffron">SIKA ?</span>
               </h2>
               <p className="text-base text-white/75 mt-2 leading-relaxed">
-                Créez votre profil client en 30 secondes ou soumettez le dossier de votre Maison pour obtenir le label Vérifié.
+                Créez votre profil client ou déposez le dossier d’inscription de votre Maison pour obtenir le label Vérifié.
               </p>
             </div>
 
             <div className="mt-8 space-y-3">
               <button
+                type="button"
                 onClick={() => {
                   setLoginOpen(false);
                   setSignupOpen(true);
@@ -786,6 +865,7 @@ export default function App() {
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   setLoginOpen(false);
                   setApplyOpen(true);
@@ -801,54 +881,59 @@ export default function App() {
             </div>
           </div>
 
-          {/* Colonne droite : Connexion rapide */}
-          <div className="p-7 sm:p-9 flex flex-col justify-between">
-            <div>
-              <span className="eyebrow">Accès rapide</span>
-              <h3 className="text-2xl font-extrabold mt-1">Se connecter</h3>
-              <p className="text-sm text-muted mt-1">
-                Choisissez un compte de démonstration pour explorer immédiatement l’expérience SIKA :
-              </p>
-
-              <div className="mt-6 space-y-3">
-                <button
-                  onClick={() => loginDemo('femme')}
-                  className="w-full flex items-center justify-between p-4 rounded-2xl border-2 border-line bg-white hover:border-ink text-left transition"
-                >
-                  <div>
-                    <div className="text-base font-bold">Sena Dogbé · Cliente</div>
-                    <div className="text-sm text-muted mt-0.5">Vestiaire Femme · Couture, Coiffure & Make-up</div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-muted" />
-                </button>
-
-                <button
-                  onClick={() => loginDemo('homme')}
-                  className="w-full flex items-center justify-between p-4 rounded-2xl border-2 border-line bg-white hover:border-ink text-left transition"
-                >
-                  <div>
-                    <div className="text-base font-bold">Mawuli Olympio · Client</div>
-                    <div className="text-sm text-muted mt-0.5">Vestiaire Homme · Sénateur & Barbier</div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-muted" />
-                </button>
-
-                <button
-                  onClick={() => loginDemo('pro')}
-                  className="w-full flex items-center justify-between p-4 rounded-2xl border-2 border-ink bg-white hover:bg-paper text-left transition"
-                >
-                  <div>
-                    <div className="text-base font-bold">Maison Koffi Sartorial · Espace Pro</div>
-                    <div className="text-sm text-muted mt-0.5">Gérer le catalogue d’étoffes & les commandes</div>
-                  </div>
-                  <span className="verified-badge shrink-0">Pro</span>
-                </button>
-              </div>
-            </div>
-
-            <p className="text-xs text-muted mt-6">
-              Vos préférences et mensurations sont sauvegardées automatiquement sur votre appareil.
+          {/* Colonne droite : Connexion E-mail & Mot de passe */}
+          <div className="p-7 sm:p-9 flex flex-col justify-center">
+            <span className="eyebrow">Espace Membre & Partenaire</span>
+            <h3 className="text-2xl sm:text-3xl font-extrabold mt-1">Se connecter</h3>
+            <p className="text-sm sm:text-base text-muted mt-1">
+              Saisissez l’adresse e-mail et le mot de passe renseignés lors de votre inscription.
             </p>
+
+            <form onSubmit={handleEmailPasswordLogin} className="mt-6 space-y-4">
+              <div>
+                <label className="field-label">Adresse e-mail</label>
+                <input
+                  id="login-email"
+                  type="email"
+                  required
+                  value={loginEmail}
+                  onChange={(e) => {
+                    setLoginEmail(e.target.value);
+                    setLoginError(null);
+                  }}
+                  placeholder="vous@exemple.com"
+                  className="field"
+                  autoComplete="email"
+                />
+              </div>
+
+              <div>
+                <label className="field-label">Mot de passe</label>
+                <input
+                  id="login-password"
+                  type="password"
+                  required
+                  value={loginPassword}
+                  onChange={(e) => {
+                    setLoginPassword(e.target.value);
+                    setLoginError(null);
+                  }}
+                  placeholder="Votre mot de passe"
+                  className="field"
+                  autoComplete="current-password"
+                />
+              </div>
+
+              {loginError && (
+                <div className="p-3.5 rounded-xl bg-danger/10 border border-danger/25 text-sm font-medium text-danger">
+                  {loginError}
+                </div>
+              )}
+
+              <button type="submit" className="btn-ink w-full !py-3.5 !text-base mt-2">
+                Se connecter <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
           </div>
         </div>
       </Sheet>

@@ -1,5 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { Artisan, AppNotification, ProviderApplication, VerificationStatus } from '../types';
+import { Account, Artisan, AppNotification, ProviderApplication, VerificationStatus } from '../types';
 import { INITIAL_ARTISANS } from '../data/mockArtisans';
 import { uid } from '../utils/storage';
 
@@ -7,7 +7,7 @@ import { uid } from '../utils/storage';
  * SIKA Backend Service (Hybride : Supabase Cloud + Temps Réel Local Cross-Tab)
  * - Si VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY sont définis dans .env, synchronise avec Supabase.
  * - Sinon, utilise une couche persistée temps réel (localStorage + BroadcastChannel) permettant
- *   de tester immédiatement la séparation entre le site public (/) et la console (/console.html).
+ *   la synchronisation immédiate entre le site public (/) et la console (/console.html).
  */
 
 const supabaseUrl = (import.meta as any).env?.VITE_SUPABASE_URL as string | undefined;
@@ -33,6 +33,7 @@ const KEYS = {
   suspended: 'sika_suspended_ids',
   notifs: 'sika_notifications',
   audit: 'sika_admin_audit_logs',
+  accounts: 'sika_accounts',
 };
 
 const channel = typeof window !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('sika_realtime_sync') : null;
@@ -72,12 +73,12 @@ function writeJSON<T>(key: string, value: T) {
   }
 }
 
-/** Crée un dossier de démonstration initial s'il n'y en a aucun pour que la Console ait un dossier prêt à inspecter. */
+/** Crée un dossier initial s'il n'y en a aucun pour que la Console ait un dossier prêt à inspecter. */
 export function ensureSeedApplications(): ProviderApplication[] {
   const current = readJSON<ProviderApplication[]>(KEYS.apps, []);
   if (current.length > 0) return current;
 
-  const seed: ProviderApplication = {
+  const seedPending: ProviderApplication = {
     id: 'dos-228-dela',
     createdAt: new Date(Date.now() - 36 * 3600 * 1000).toISOString(),
     status: 'en_attente_examen',
@@ -88,6 +89,7 @@ export function ensureSeedApplications(): ProviderApplication[] {
     phone: '+228 99 00 11 22',
     whatsapp: '+228 99 00 11 22',
     email: 'dela.couture@sika.tg',
+    password: 'password123',
     businessName: 'Atelier Dela — Soie & Wax',
     category: 'couture',
     clientele: 'femme',
@@ -109,12 +111,20 @@ export function ensureSeedApplications(): ProviderApplication[] {
     diplomaSchool: 'Chambre Régionale de Métiers de Lomé',
     consent: true,
   };
-  writeJSON(KEYS.apps, [seed]);
-  return [seed];
+
+  writeJSON(KEYS.apps, [seedPending]);
+  return [seedPending];
 }
 
 export function getApplications(): ProviderApplication[] {
   return ensureSeedApplications();
+}
+
+export function submitProviderApplication(app: ProviderApplication): ProviderApplication[] {
+  const current = getApplications();
+  const next = [app, ...current.filter((x) => x.id !== app.id)];
+  writeJSON(KEYS.apps, next);
+  return next;
 }
 
 export function getSuspendedArtisanIds(): string[] {
@@ -145,13 +155,16 @@ export async function recordDecision(params: {
 
   const reviewedAt = new Date().toISOString();
   const updatedApps = apps.map((a) =>
-    a.id === params.applicationId ? { ...a, status: params.status, adminNote: params.note, reviewedAt } : a
+    a.id === params.applicationId
+      ? { ...a, status: params.status, adminNote: params.note, reviewedAt, reviewedBy: params.adminEmail }
+      : a
   );
   writeJSON(KEYS.apps, updatedApps);
 
+  const artisanId = `artisan-${app.id}`;
   let approved = readJSON<Artisan[]>(KEYS.approved, []);
+
   if (params.status === 'verifie') {
-    const artisanId = `artisan-${app.id}`;
     const newArtisan: Artisan = {
       id: artisanId,
       name: `${app.businessName} — ${app.firstName}`,
@@ -177,7 +190,7 @@ export async function recordDecision(params: {
       },
       avatar: app.portrait || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
       coverImage: app.workshopPhoto || 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=900&auto=format&fit=crop&q=80',
-      bio: app.bio,
+      bio: app.bio || `${app.businessName} — Maison spécialisée en ${app.specialties.join(', ')} à ${app.district}, ${app.city}.`,
       phone: app.phone,
       whatsapp: (app.whatsapp || app.phone).replace(/\D/g, ''),
       address: `${app.address}, Quartier ${app.district}, ${app.city}`,
@@ -202,6 +215,49 @@ export async function recordDecision(params: {
     };
     approved = [...approved.filter((a) => a.id !== artisanId), newArtisan];
     writeJSON(KEYS.approved, approved);
+
+    // S'assurer que la maison n'est pas suspendue
+    const suspended = getSuspendedArtisanIds();
+    if (suspended.includes(artisanId)) {
+      writeJSON(
+        KEYS.suspended,
+        suspended.filter((id) => id !== artisanId)
+      );
+    }
+  } else {
+    // En cas de refus, retirer des maisons publiées si elle y était
+    approved = approved.filter((a) => a.id !== artisanId);
+    writeJSON(KEYS.approved, approved);
+  }
+
+  // Mettre à jour le compte prestataire associé dans sika_accounts
+  const accounts = readJSON<Account[]>(KEYS.accounts, []);
+  const existingAccIdx = accounts.findIndex((acc) => acc.role === 'provider' && acc.applicationId === app.id);
+  if (existingAccIdx >= 0) {
+    const existing = accounts[existingAccIdx];
+    if (existing.role === 'provider') {
+      accounts[existingAccIdx] = {
+        ...existing,
+        artisanId: params.status === 'verifie' ? artisanId : undefined,
+        email: app.email.trim().toLowerCase(),
+        password: app.password,
+      };
+      writeJSON(KEYS.accounts, accounts);
+    }
+  } else {
+    accounts.push({
+      role: 'provider',
+      id: `pro-${app.id}`,
+      applicationId: app.id,
+      artisanId: params.status === 'verifie' ? artisanId : undefined,
+      firstName: app.firstName,
+      businessName: app.businessName,
+      email: app.email.trim().toLowerCase(),
+      password: app.password,
+      category: app.category,
+      createdAt: app.createdAt,
+    });
+    writeJSON(KEYS.accounts, accounts);
   }
 
   // Notification au prestataire
@@ -209,7 +265,10 @@ export async function recordDecision(params: {
   notifs.unshift({
     id: uid('ntf'),
     to: 'all_providers',
-    title: params.status === 'verifie' ? `Label SIKA accordé à ${app.businessName}` : `Dossier ${app.businessName} non retenu`,
+    title:
+      params.status === 'verifie'
+        ? `✓ Compte validé : ${app.businessName} est en ligne sur SIKA`
+        : `✕ Dossier refusé : ${app.businessName}`,
     body: params.note,
     createdAt: reviewedAt,
     read: false,
@@ -272,4 +331,3 @@ export function toggleSuspendArtisan(params: {
 
   return next;
 }
-

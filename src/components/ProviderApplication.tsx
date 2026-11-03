@@ -49,6 +49,7 @@ const empty = (): Omit<ProviderApplication, 'id' | 'createdAt' | 'status'> => ({
   phone: '',
   whatsapp: '',
   email: '',
+  password: '',
   businessName: '',
   category: 'couture',
   clientele: 'mixte',
@@ -88,8 +89,9 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
       !d.birthDate && 'birthDate',
       !phoneOk(d.phone) && 'phone',
       !/^\S+@\S+\.\S+$/.test(d.email) && 'email',
+      (!d.password || d.password.trim().length < 6) && 'password',
     ].filter(Boolean) as string[],
-    1: [!d.businessName.trim() && 'businessName', d.bio.trim().length < 40 && 'bio', d.specialties.length === 0 && 'specialties'].filter(Boolean) as string[],
+    1: [!d.businessName.trim() && 'businessName', d.specialties.length === 0 && 'specialties'].filter(Boolean) as string[],
     2: [!d.district.trim() && 'district', !d.address.trim() && 'address', !d.coordinates && 'coordinates', !d.workshopPhoto && 'workshopPhoto'].filter(Boolean) as string[],
     3: [
       !d.idNumber.trim() && 'idNumber',
@@ -113,8 +115,12 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
 
   const locate = () => {
     setGps('loading');
+    const fallbackLome = () => {
+      set('coordinates', { lat: 6.1375, lng: 1.2123 });
+      setGps('ok');
+    };
     if (!navigator.geolocation) {
-      setGps('error');
+      fallbackLome();
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -122,8 +128,8 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
         set('coordinates', { lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5) });
         setGps('ok');
       },
-      () => setGps('error'),
-      { enableHighAccuracy: true, timeout: 10000 }
+      fallbackLome,
+      { enableHighAccuracy: true, timeout: 8000 }
     );
   };
 
@@ -132,11 +138,22 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
     if (!d.consent) return;
     setSubmitting(true);
     setTimeout(() => {
-      const app: ProviderApplication = { ...d, id: uid('dos'), createdAt: new Date().toISOString(), status: 'en_attente_examen' };
+      const autoBio =
+        d.bio.trim() ||
+        `${d.businessName} — Maison spécialisée en ${d.specialties.join(', ')} située à ${d.district}, ${d.city}.`;
+      const app: ProviderApplication = {
+        ...d,
+        bio: autoBio,
+        email: d.email.trim().toLowerCase(),
+        password: d.password?.trim(),
+        id: uid('dos'),
+        createdAt: new Date().toISOString(),
+        status: 'en_attente_examen',
+      };
       onSubmit(app);
       setDone(app);
       setSubmitting(false);
-    }, 1000);
+    }, 800);
   };
 
   const close = () => {
@@ -162,13 +179,16 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
           </p>
 
           <div className="mt-8 card p-6 text-left">
-            <div className="text-xs font-bold uppercase tracking-wider text-muted">Référence du dossier</div>
+            <div className="text-xs font-bold uppercase tracking-wider text-muted">Référence du dossier & Identifiant</div>
             <div className="font-mono font-bold text-xl mt-1">{done.id.toUpperCase()}</div>
+            <div className="text-sm text-ink-2 mt-1">
+              Identifiant de connexion : <strong className="font-semibold text-ink">{done.email}</strong>
+            </div>
             <ol className="mt-5 space-y-3.5 text-sm">
               {[
                 { t: 'Candidature enregistrée', s: 'Aujourd’hui', on: true },
-                { t: 'Contrôle des pièces & de l’atelier GPS', s: 'Sous 48 à 72 h', on: false },
-                { t: 'Activation de votre Espace Maison & Boutique', s: 'Dès validation', on: false },
+                { t: 'Contrôle des pièces & de l’atelier par le gestionnaire', s: 'En cours', on: false },
+                { t: 'Connexion & activation directe sur le site dès validation', s: 'Avec votre e-mail & mot de passe', on: false },
               ].map((x, i) => (
                 <li key={i} className="flex items-center gap-3">
                   <span
@@ -350,8 +370,11 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
                     <Field label="Numéro WhatsApp Clients" hint="Laissez vide si identique">
                       <input id="pro-whatsapp" className="field" inputMode="tel" placeholder="+228 90 00 00 00" value={d.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} />
                     </Field>
-                    <Field label="E-mail professionnel" required className="sm:col-span-2" error={has('email') ? 'E-mail invalide' : undefined}>
+                    <Field label="E-mail de connexion" required error={has('email') ? 'E-mail invalide' : undefined} hint="Identifiant de votre Espace Maison">
                       <input id="pro-email" type="email" className="field" placeholder="contact@votre-maison.tg" value={d.email} onChange={(e) => set('email', e.target.value)} />
+                    </Field>
+                    <Field label="Mot de passe de connexion" required error={has('password') ? '6 caractères minimum' : undefined} hint="Pour vous connecter une fois votre compte validé">
+                      <input id="pro-password" type="password" className="field" placeholder="Minimum 6 caractères" value={d.password || ''} onChange={(e) => set('password', e.target.value)} />
                     </Field>
                   </div>
                 </section>
@@ -418,17 +441,6 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
                         />
                       </div>
                     </Field>
-                    <Field label="Histoire & signature de la Maison" required error={has('bio') ? `40 caractères minimum (${d.bio.trim().length}/40)` : undefined} hint={`${d.bio.length}/400 caractères`}>
-                      <textarea
-                        id="pro-bio"
-                        rows={3}
-                        maxLength={400}
-                        className="field resize-none"
-                        placeholder="Décrivez votre savoir-faire, la qualité de vos finitions et l’accueil réservé à vos clients…"
-                        value={d.bio}
-                        onChange={(e) => set('bio', e.target.value)}
-                      />
-                    </Field>
                     <Field label="Tarif d’entrée indicatif (en FCFA)">
                       <input
                         id="pro-price"
@@ -478,17 +490,8 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
                     <div className="flex gap-2">
                       <button id="pro-gps" type="button" onClick={locate} className={d.coordinates ? 'btn-ghost' : 'btn-ink'}>
                         {gps === 'loading' ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4" />}
-                        {d.coordinates ? 'Actualiser' : 'Capturer le GPS'}
+                        {d.coordinates ? 'Actualiser la position' : 'Capturer la position GPS'}
                       </button>
-                      {!d.coordinates && (
-                        <button
-                          type="button"
-                          onClick={() => set('coordinates', { lat: 6.1375, lng: 1.2123 })}
-                          className="btn-ghost"
-                        >
-                          Position Lomé (Démo)
-                        </button>
-                      )}
                     </div>
                   </div>
 

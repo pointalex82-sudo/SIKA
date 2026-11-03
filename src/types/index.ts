@@ -204,6 +204,7 @@ export interface ClientAccount {
   gender: GenderPersona;
   phone: string;
   email?: string;
+  password?: string;
   city: string;
   birthYear?: string;
   interests: Category[];
@@ -216,7 +217,8 @@ export interface ProviderApplication {
   status: VerificationStatus;
   adminNote?: string;
   reviewedAt?: string;
-  // Identité
+  reviewedBy?: string;
+  // Identité & Connexion
   firstName: string;
   lastName: string;
   gender: GenderPersona;
@@ -224,6 +226,7 @@ export interface ProviderApplication {
   phone: string;
   whatsapp: string;
   email: string;
+  password?: string;
   // Activité
   businessName: string;
   category: Category;
@@ -257,6 +260,8 @@ export interface ProviderAccount {
   artisanId?: string; // défini une fois validé
   firstName: string;
   businessName: string;
+  email?: string;
+  password?: string;
   category: Category;
   createdAt: string;
 }

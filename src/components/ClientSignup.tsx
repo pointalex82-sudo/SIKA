@@ -42,12 +42,16 @@ export const ClientSignup: React.FC<Props> = ({ open, onClose, onCreated, onSwit
   const [gender, setGender] = useState<GenderPersona | null>(null);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('Lomé');
   const [tried, setTried] = useState(false);
 
   const phoneOk = /^\+?\d[\d\s]{7,}$/.test(phone.trim());
-  const infoOk = firstName.trim() && lastName.trim() && phoneOk;
+  const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
+  const passwordOk = password.trim().length >= 6;
+  const infoOk = firstName.trim() && lastName.trim() && phoneOk && emailOk && passwordOk;
 
   const submit = () => {
     if (!gender) return;
@@ -59,6 +63,8 @@ export const ClientSignup: React.FC<Props> = ({ open, onClose, onCreated, onSwit
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       gender,
+      email: email.trim().toLowerCase(),
+      password: password.trim(),
       phone: phone.trim(),
       city: city.trim(),
       interests: defaultInterests,
@@ -264,6 +270,36 @@ export const ClientSignup: React.FC<Props> = ({ open, onClose, onCreated, onSwit
                       onChange={(e) => setLastName(e.target.value)}
                       placeholder="Ex : Olympio"
                       autoComplete="family-name"
+                    />
+                  </Field>
+                  <Field
+                    label="Adresse e-mail"
+                    required
+                    error={tried && !emailOk ? 'E-mail invalide' : undefined}
+                  >
+                    <input
+                      id="cli-email"
+                      type="email"
+                      className="field"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="vous@exemple.com"
+                      autoComplete="email"
+                    />
+                  </Field>
+                  <Field
+                    label="Mot de passe"
+                    required
+                    error={tried && !passwordOk ? '6 caractères minimum' : undefined}
+                  >
+                    <input
+                      id="cli-password"
+                      type="password"
+                      className="field"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Minimum 6 caractères"
+                      autoComplete="new-password"
                     />
                   </Field>
                   <Field

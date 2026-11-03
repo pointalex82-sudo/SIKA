@@ -144,3 +144,4 @@ alter table public.admin_audit_logs enable row level security;
 create policy "only_admin_reads_and_inserts_audit_logs"
   on public.admin_audit_logs for all
   using (public.is_active_admin());
+

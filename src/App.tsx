@@ -321,67 +321,67 @@ export default function App() {
         onOpenScanner={() => setScannerOpen(true)}
       />
 
-      {/* ═════════ ACCUEIL ÉPURÉ ═════════ */}
+      {/* ═════════ ACCUEIL ÉPURÉ & HARMONIEUX (TYPOGRAPHIE CONFORTABLE) ═════════ */}
       {view === 'home' && (
         <main className="flex-1">
-          {/* HERO COMPACT & CLAIR */}
-          <section className="max-w-5xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-10">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white border border-line px-3 py-1 text-xs font-medium">
-              <ShieldCheck className="w-3.5 h-3.5 text-trust" />
+          {/* HERO LISIBLE & HARMONIEUX */}
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-12">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white border border-line px-4 py-1.5 text-sm font-semibold">
+              <ShieldCheck className="w-4 h-4 text-trust" />
               <span>Maisons & Studios vérifiés sur place à Lomé</span>
             </div>
 
-            <h1 className="mt-4 text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] max-w-2xl">
+            <h1 className="mt-5 text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.06] max-w-3xl">
               L’or du style, façonné à <span className="font-editorial italic font-normal">Lomé.</span>
             </h1>
 
-            <p className="mt-3 text-sm sm:text-base text-muted max-w-xl">
+            <p className="mt-4 text-base sm:text-lg text-muted max-w-2xl leading-relaxed">
               Couture sur-mesure, coiffure, make-up et barbier : réservez auprès d’adresses contrôlées et commandez leurs étoffes en direct.
             </p>
 
-            {/* Barre de recherche unique */}
+            {/* Barre de recherche unique & confortable */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 navigate('explore');
               }}
-              className="mt-6 bg-white rounded-full border border-line p-1.5 flex items-center gap-1 max-w-lg shadow-xs"
+              className="mt-7 bg-white rounded-full border border-line p-2 flex items-center gap-1.5 max-w-xl shadow-xs"
             >
-              <div className="flex-1 flex items-center gap-2 pl-3.5 min-w-0">
-                <Search className="w-4 h-4 text-muted shrink-0" />
+              <div className="flex-1 flex items-center gap-2.5 pl-4 min-w-0">
+                <Search className="w-5 h-5 text-muted shrink-0" />
                 <input
                   id="hero-search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Kaba, Sénateur, Knotless, Tokoin…"
-                  className="w-full py-1.5 bg-transparent outline-none text-sm placeholder:text-[#A9A69E]"
+                  className="w-full py-2 bg-transparent outline-none text-base placeholder:text-[#A9A69E]"
                 />
               </div>
               <button
                 type="button"
                 onClick={locate}
-                className="p-2 rounded-full hover:bg-paper text-muted hover:text-ink"
+                className="p-2.5 rounded-full hover:bg-paper text-muted hover:text-ink"
                 title="Autour de moi"
               >
-                <Crosshair className="w-4 h-4" />
+                <Crosshair className="w-5 h-5" />
               </button>
-              <button type="submit" className="btn-ink !py-2 !px-4">
+              <button type="submit" className="btn-ink !py-2.5 !px-5">
                 Rechercher
               </button>
             </form>
 
             {/* Filtres rapides : Vestiaire + Métiers sur une seule ligne claire */}
-            <div className="mt-5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <div className="mt-6 flex items-center gap-2.5 overflow-x-auto no-scrollbar">
               {(['femme', 'homme'] as GenderPersona[]).map((g) => (
                 <button
                   key={g}
                   onClick={() => setGuestGender(gender === g ? null : g)}
                   className={`chip ${gender === g ? 'chip-active' : ''}`}
                 >
-                  {g === 'femme' ? 'Femme' : 'Homme'}
+                  {g === 'femme' ? 'Vestiaire Femme' : 'Vestiaire Homme'}
                 </button>
               ))}
-              <span className="h-4 w-px bg-line mx-1 shrink-0" />
+              <span className="h-5 w-px bg-line mx-1 shrink-0" />
               {cats.map((c) => (
                 <button
                   key={c}
@@ -398,13 +398,15 @@ export default function App() {
           </section>
 
           {/* LES MAISONS & STUDIOS À LOMÉ */}
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-14">
-            <div className="flex items-end justify-between gap-4 mb-5">
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
+            <div className="flex items-end justify-between gap-4 mb-6">
               <div>
-                <h2 className="text-xl sm:text-2xl font-bold">Maisons & Studios à Lomé</h2>
-                <p className="text-xs sm:text-sm text-muted">Sélectionnez une adresse pour voir ses créations, tarifs et réserver.</p>
+                <h2 className="text-2xl sm:text-3xl font-extrabold">Maisons & Studios à Lomé</h2>
+                <p className="text-sm sm:text-base text-muted mt-1">
+                  Sélectionnez une adresse pour voir ses créations, tarifs et réserver.
+                </p>
               </div>
-              <button onClick={() => navigate('explore')} className="text-xs sm:text-sm font-semibold underline underline-offset-4 shrink-0">
+              <button onClick={() => navigate('explore')} className="text-sm sm:text-base font-bold underline underline-offset-4 shrink-0">
                 Tout voir ({visible.length})
               </button>
             </div>
@@ -416,32 +418,32 @@ export default function App() {
             </div>
           </section>
 
-          {/* BANDEAU COMPACT : MESURES IA & DEVENIR PARTENAIRE */}
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 grid md:grid-cols-2 gap-4">
-            <div className="rounded-2xl bg-saffron p-6 flex flex-col justify-between">
+          {/* BANDEAU HARMONIEUX : MESURES IA & DEVENIR PARTENAIRE */}
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 grid md:grid-cols-2 gap-6">
+            <div className="rounded-3xl bg-saffron p-7 sm:p-8 flex flex-col justify-between">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-ink/70">Sur-mesure</span>
-                <h3 className="text-lg sm:text-xl font-bold mt-1">Passeport Morphologique IA</h3>
-                <p className="text-xs sm:text-sm text-ink-2 mt-1">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-ink/75">Sur-mesure</span>
+                <h3 className="text-2xl sm:text-3xl font-extrabold mt-2">Passeport Morphologique IA</h3>
+                <p className="text-sm sm:text-base text-ink-2 mt-2 leading-relaxed">
                   Enregistrez vos mensurations une seule fois et joignez-les à vos commandes couture ou inspirations Pinterest.
                 </p>
               </div>
-              <div className="mt-5">
+              <div className="mt-6">
                 <button onClick={() => setScannerOpen(true)} className="btn-ink">
                   <Ruler className="w-4 h-4" /> {savedMorpho ? 'Voir mes mesures' : 'Calculer mes mesures'}
                 </button>
               </div>
             </div>
 
-            <div className="rounded-2xl bg-ink text-white p-6 flex flex-col justify-between">
+            <div className="rounded-3xl bg-ink text-white p-7 sm:p-8 flex flex-col justify-between">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-saffron">Espace Professionnel</span>
-                <h3 className="text-lg sm:text-xl font-bold mt-1">Vous dirigez un atelier ou un salon ?</h3>
-                <p className="text-xs sm:text-sm text-white/70 mt-1">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-saffron">Espace Professionnel</span>
+                <h3 className="text-2xl sm:text-3xl font-extrabold mt-2">Vous dirigez un atelier ou un salon ?</h3>
+                <p className="text-sm sm:text-base text-white/75 mt-2 leading-relaxed">
                   Obtenez le badge Vérifié SIKA après contrôle de votre atelier à Lomé et vendez vos étoffes ou prestations.
                 </p>
               </div>
-              <div className="mt-5">
+              <div className="mt-6">
                 <button onClick={() => setApplyOpen(true)} className="btn-saffron">
                   Inscrire ma Maison <ArrowRight className="w-4 h-4" />
                 </button>
@@ -450,13 +452,15 @@ export default function App() {
           </section>
 
           {/* APERÇU BOUTIQUE */}
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
-            <div className="flex items-end justify-between gap-4 mb-5">
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
+            <div className="flex items-end justify-between gap-4 mb-6">
               <div>
-                <h2 className="text-xl sm:text-2xl font-bold">Étoffes & soins des Maisons</h2>
-                <p className="text-xs sm:text-sm text-muted">Bazin Getzner, Pagne tissé de Kpalimé, Vlisco, Karité de Sokodé.</p>
+                <h2 className="text-2xl sm:text-3xl font-extrabold">Étoffes & soins des Maisons</h2>
+                <p className="text-sm sm:text-base text-muted mt-1">
+                  Bazin Getzner, Pagne tissé de Kpalimé, Vlisco, Karité de Sokodé.
+                </p>
               </div>
-              <button onClick={() => navigate('shop')} className="text-xs sm:text-sm font-semibold underline underline-offset-4 shrink-0">
+              <button onClick={() => navigate('shop')} className="text-sm sm:text-base font-bold underline underline-offset-4 shrink-0">
                 Voir la boutique
               </button>
             </div>
@@ -478,37 +482,37 @@ export default function App() {
 
       {/* ═════════ EXPLORE (MAISONS) ═════════ */}
       {view === 'explore' && (
-        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold">
+              <h1 className="text-3xl sm:text-4xl font-extrabold">
                 {category === 'all' ? 'Maisons & Studios Vérifiés' : CATEGORY_META[category].label}
               </h1>
-              <p className="text-xs sm:text-sm text-muted mt-0.5">{visible.length} adresse(s) à Lomé</p>
+              <p className="text-sm sm:text-base text-muted mt-1">{visible.length} adresse(s) vérifiée(s) à Lomé</p>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1 sm:w-64">
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+            <div className="flex items-center gap-2.5">
+              <div className="relative flex-1 sm:w-72">
+                <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
                 <input
-                  className="field !rounded-full !py-2 !pl-9 text-sm"
-                  placeholder="Rechercher…"
+                  className="field !rounded-full !py-2.5 !pl-10 text-base"
+                  placeholder="Rechercher une Maison…"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
               </div>
-              <div className="flex rounded-full border border-line bg-white p-0.5">
+              <div className="flex rounded-full border border-line bg-white p-1">
                 <button
                   onClick={() => setDisplayMode('grid')}
                   aria-label="Grille"
-                  className={`w-8 h-8 rounded-full flex items-center justify-center ${displayMode === 'grid' ? 'bg-ink text-white' : ''}`}
+                  className={`w-9 h-9 rounded-full flex items-center justify-center ${displayMode === 'grid' ? 'bg-ink text-white' : ''}`}
                 >
                   <LayoutGrid className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => setDisplayMode('map')}
                   aria-label="Carte"
-                  className={`w-8 h-8 rounded-full flex items-center justify-center ${displayMode === 'map' ? 'bg-ink text-white' : ''}`}
+                  className={`w-9 h-9 rounded-full flex items-center justify-center ${displayMode === 'map' ? 'bg-ink text-white' : ''}`}
                 >
                   <MapIcon className="w-4 h-4" />
                 </button>
@@ -517,7 +521,7 @@ export default function App() {
           </div>
 
           {/* Filtres épurés */}
-          <div className="mt-5 flex gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="mt-6 flex gap-2 overflow-x-auto no-scrollbar">
             <button onClick={() => setCategory('all')} className={`chip ${category === 'all' ? 'chip-active' : ''}`}>
               Tous
             </button>
@@ -526,7 +530,7 @@ export default function App() {
                 {CATEGORY_META[c].label}
               </button>
             ))}
-            <span className="h-4 w-px bg-line mx-1 self-center shrink-0" />
+            <span className="h-5 w-px bg-line mx-1 self-center shrink-0" />
             {LOME_DISTRICTS.map((d) => (
               <button
                 key={d}
@@ -538,7 +542,7 @@ export default function App() {
             ))}
           </div>
 
-          <div className="mt-6">
+          <div className="mt-7">
             {displayMode === 'map' ? (
               <InteractiveMapView
                 artisans={visible}
@@ -555,17 +559,17 @@ export default function App() {
                 ))}
               </div>
             ) : (
-              <div className="card p-10 text-center">
-                <p className="font-semibold">Aucune Maison ne correspond.</p>
+              <div className="card p-12 text-center">
+                <p className="text-lg font-bold">Aucune Maison ne correspond à votre recherche.</p>
                 <button
                   onClick={() => {
                     setQuery('');
                     setCategory('all');
                     setDistrictFilter('Tous');
                   }}
-                  className="btn-ink mt-3"
+                  className="btn-ink mt-4"
                 >
-                  Réinitialiser
+                  Réinitialiser les filtres
                 </button>
               </div>
             )}
@@ -575,9 +579,9 @@ export default function App() {
 
       {/* ═════════ BOUTIQUE ═════════ */}
       {view === 'shop' && (
-        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
-          <h1 className="text-2xl sm:text-3xl font-bold">Boutique des Maisons</h1>
-          <p className="text-xs sm:text-sm text-muted mt-1 mb-6">
+        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10">
+          <h1 className="text-3xl sm:text-4xl font-extrabold">Boutique des Maisons</h1>
+          <p className="text-sm sm:text-base text-muted mt-1.5 mb-7">
             Étoffes nobles, soins capillaires et accessoires vendus directement par les artisans vérifiés.
           </p>
           <Shop
@@ -598,13 +602,13 @@ export default function App() {
       {view === 'pro' && (
         <main className="flex-1">
           {account?.role !== 'provider' ? (
-            <div className="max-w-md mx-auto px-4 py-20 text-center">
-              <ShieldCheck className="w-10 h-10 mx-auto text-trust" />
-              <h1 className="text-2xl font-bold mt-3">Espace Maison Partenaire</h1>
-              <p className="text-sm text-muted mt-2">
+            <div className="max-w-lg mx-auto px-4 py-20 text-center">
+              <ShieldCheck className="w-12 h-12 mx-auto text-trust" />
+              <h1 className="text-3xl font-extrabold mt-4">Espace Maison Partenaire</h1>
+              <p className="text-base text-muted mt-2 leading-relaxed">
                 L’espace professionnel s’ouvre après vérification de votre atelier par l’équipe SIKA.
               </p>
-              <div className="mt-6 flex justify-center gap-2.5">
+              <div className="mt-7 flex justify-center gap-3">
                 <button onClick={() => setApplyOpen(true)} className="btn-ink">
                   Inscrire ma Maison
                 </button>
@@ -616,22 +620,22 @@ export default function App() {
           ) : providerArtisan ? (
             <>
               <div className="bg-white border-b border-line">
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-                  <div className="flex items-center gap-3">
-                    <img src={providerArtisan.avatar} className="w-11 h-11 rounded-xl object-cover" alt="" />
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+                  <div className="flex items-center gap-3.5">
+                    <img src={providerArtisan.avatar} className="w-12 h-12 rounded-xl object-cover" alt="" />
                     <div>
-                      <div className="font-bold text-base">{providerArtisan.name}</div>
+                      <div className="font-bold text-lg">{providerArtisan.name}</div>
                       <span className="verified-badge">
-                        <ShieldCheck className="w-3 h-3" /> Maison Vérifiée SIKA
+                        <ShieldCheck className="w-3.5 h-3.5" /> Maison Vérifiée SIKA
                       </span>
                     </div>
                   </div>
-                  <div className="flex gap-1.5">
+                  <div className="flex gap-2">
                     <button onClick={() => setProTab('shop')} className={`chip ${proTab === 'shop' ? 'chip-active' : ''}`}>
-                      <Store className="w-3.5 h-3.5" /> Produits
+                      <Store className="w-4 h-4" /> Produits
                     </button>
                     <button onClick={() => setProTab('crm')} className={`chip ${proTab === 'crm' ? 'chip-active' : ''}`}>
-                      <ClipboardList className="w-3.5 h-3.5" /> Commandes & Mesures
+                      <ClipboardList className="w-4 h-4" /> Commandes & Mesures
                     </button>
                   </div>
                 </div>
@@ -675,27 +679,27 @@ export default function App() {
             <div className="max-w-lg mx-auto px-4 py-16">
               {providerApp?.status === 'refuse' ? (
                 <div className="text-center">
-                  <span className="w-12 h-12 rounded-full bg-danger/10 text-danger inline-flex items-center justify-center">
-                    <ShieldX className="w-6 h-6" />
+                  <span className="w-14 h-14 rounded-full bg-danger/10 text-danger inline-flex items-center justify-center">
+                    <ShieldX className="w-7 h-7" />
                   </span>
-                  <h1 className="text-2xl font-bold mt-4">Dossier non retenu</h1>
-                  <p className="text-sm text-muted mt-2">{providerApp.adminNote}</p>
+                  <h1 className="text-2xl font-extrabold mt-4">Dossier non retenu</h1>
+                  <p className="text-base text-muted mt-2">{providerApp.adminNote}</p>
                   <button onClick={() => setApplyOpen(true)} className="btn-ink mt-6">
                     Soumettre une nouvelle demande
                   </button>
                 </div>
               ) : (
-                <div className="card p-6">
-                  <div className="flex items-center gap-3">
-                    <span className="w-10 h-10 rounded-full bg-saffron inline-flex items-center justify-center shrink-0">
+                <div className="card p-7">
+                  <div className="flex items-center gap-3.5">
+                    <span className="w-11 h-11 rounded-full bg-saffron inline-flex items-center justify-center shrink-0">
                       <Clock className="w-5 h-5" />
                     </span>
                     <div>
-                      <h1 className="text-xl font-bold">Dossier en cours de vérification</h1>
-                      <p className="text-xs text-muted">Réf. {providerApp?.id.toUpperCase()} · Délai : 48 à 72 h</p>
+                      <h1 className="text-xl font-extrabold">Dossier en cours de vérification</h1>
+                      <p className="text-sm text-muted">Réf. {providerApp?.id.toUpperCase()} · Délai : 48 à 72 h</p>
                     </div>
                   </div>
-                  <p className="text-sm text-muted mt-4 leading-relaxed">
+                  <p className="text-base text-muted mt-4 leading-relaxed">
                     Merci {account.firstName}. Vos pièces justificatives et les coordonnées de votre atelier ont été transmises à notre équipe de vérification. Votre espace pro s’ouvrira automatiquement dès validation.
                   </p>
                 </div>
@@ -707,15 +711,15 @@ export default function App() {
 
       {/* ═════════ PIED DE PAGE ÉPURÉ (SANS AUCUNE TRACE ADMIN) ═════════ */}
       <footer className="mt-auto border-t border-line bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted">
-          <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-md bg-ink text-saffron flex items-center justify-center font-editorial italic text-sm">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-9 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted">
+          <div className="flex items-center gap-2.5">
+            <span className="w-7 h-7 rounded-lg bg-ink text-saffron flex items-center justify-center font-editorial italic text-base">
               S
             </span>
             <span className="font-bold text-ink">SIKA</span>
             <span>· Maisons & Studios vérifiés à Lomé · Paiements T-Money & Flooz</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-5 font-medium">
             <button onClick={() => navigate('explore')} className="hover:text-ink">
               Maisons
             </button>
@@ -748,66 +752,103 @@ export default function App() {
         onSubmit={handleApplication}
       />
 
-      {/* CONNEXION SIMPLIFIÉE (CLIENT & PRESTATAIRE UNIQUEMENT) */}
-      <Sheet open={loginOpen} onClose={() => setLoginOpen(false)} size="sm" label="Connexion">
-        <div className="p-6">
-          <h2 className="text-xl font-bold">Connexion à SIKA</h2>
-          <p className="text-xs text-muted mt-1">Choisissez un profil ou créez votre compte.</p>
-
-          <div className="mt-5 space-y-2">
-            <button
-              onClick={() => loginDemo('femme')}
-              className="w-full flex items-center justify-between p-3 rounded-xl border border-line bg-white hover:border-ink text-left text-sm"
-            >
-              <div>
-                <div className="font-semibold">Sena Dogbé (Cliente)</div>
-                <div className="text-xs text-muted">Couture, Coiffure & Make-up</div>
+      {/* CONNEXION & INSCRIPTION ÉDITORIALE (CLIENT & PRESTATAIRE UNIQUEMENT) */}
+      <Sheet open={loginOpen} onClose={() => setLoginOpen(false)} size="lg" label="Connexion & Inscription">
+        <div className="grid md:grid-cols-[1fr_1.15fr] min-h-[480px]">
+          {/* Colonne gauche : Créer un compte Client ou Maison */}
+          <div className="bg-ink text-white p-7 sm:p-9 flex flex-col justify-between md:rounded-l-[24px]">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-saffron">
+                <ShieldCheck className="w-4 h-4" />
+                <span>SIKA · Lomé</span>
               </div>
-              <span className="text-xs text-muted">→</span>
-            </button>
+              <h2 className="text-3xl font-extrabold mt-5 leading-tight">
+                Nouveau sur <span className="font-editorial italic font-normal text-saffron">SIKA ?</span>
+              </h2>
+              <p className="text-base text-white/75 mt-2 leading-relaxed">
+                Créez votre profil client en 30 secondes ou soumettez le dossier de votre Maison pour obtenir le label Vérifié.
+              </p>
+            </div>
 
-            <button
-              onClick={() => loginDemo('homme')}
-              className="w-full flex items-center justify-between p-3 rounded-xl border border-line bg-white hover:border-ink text-left text-sm"
-            >
-              <div>
-                <div className="font-semibold">Mawuli Olympio (Client)</div>
-                <div className="text-xs text-muted">Tailleur Sénateur & Barbier</div>
-              </div>
-              <span className="text-xs text-muted">→</span>
-            </button>
+            <div className="mt-8 space-y-3">
+              <button
+                onClick={() => {
+                  setLoginOpen(false);
+                  setSignupOpen(true);
+                }}
+                className="w-full rounded-2xl bg-saffron text-ink p-4 text-left hover:brightness-105 transition flex items-center justify-between"
+              >
+                <div>
+                  <div className="text-base font-extrabold">Créer mon compte Client</div>
+                  <div className="text-xs text-ink/75 mt-0.5">Réserver, enregistrer mes mesures & commander</div>
+                </div>
+                <ArrowRight className="w-5 h-5 shrink-0" />
+              </button>
 
-            <button
-              onClick={() => loginDemo('pro')}
-              className="w-full flex items-center justify-between p-3 rounded-xl border border-ink bg-ink text-white text-left text-sm"
-            >
-              <div>
-                <div className="font-semibold text-saffron">Maison Koffi (Espace Pro)</div>
-                <div className="text-xs text-white/70">Gérer la boutique & les commandes</div>
-              </div>
-              <span className="text-xs text-saffron">→</span>
-            </button>
+              <button
+                onClick={() => {
+                  setLoginOpen(false);
+                  setApplyOpen(true);
+                }}
+                className="w-full rounded-2xl bg-white/10 border border-white/15 text-white p-4 text-left hover:bg-white/15 transition flex items-center justify-between"
+              >
+                <div>
+                  <div className="text-base font-bold text-saffron">Inscrire ma Maison (Pro)</div>
+                  <div className="text-xs text-white/70 mt-0.5">Couture, coiffure, make-up ou barbier à Lomé</div>
+                </div>
+                <ArrowRight className="w-5 h-5 text-saffron shrink-0" />
+              </button>
+            </div>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-line flex flex-col gap-2">
-            <button
-              onClick={() => {
-                setLoginOpen(false);
-                setSignupOpen(true);
-              }}
-              className="btn-ink w-full"
-            >
-              Créer un compte client
-            </button>
-            <button
-              onClick={() => {
-                setLoginOpen(false);
-                setApplyOpen(true);
-              }}
-              className="btn-ghost w-full"
-            >
-              Inscrire ma Maison (Pro)
-            </button>
+          {/* Colonne droite : Connexion rapide */}
+          <div className="p-7 sm:p-9 flex flex-col justify-between">
+            <div>
+              <span className="eyebrow">Accès rapide</span>
+              <h3 className="text-2xl font-extrabold mt-1">Se connecter</h3>
+              <p className="text-sm text-muted mt-1">
+                Choisissez un compte de démonstration pour explorer immédiatement l’expérience SIKA :
+              </p>
+
+              <div className="mt-6 space-y-3">
+                <button
+                  onClick={() => loginDemo('femme')}
+                  className="w-full flex items-center justify-between p-4 rounded-2xl border-2 border-line bg-white hover:border-ink text-left transition"
+                >
+                  <div>
+                    <div className="text-base font-bold">Sena Dogbé · Cliente</div>
+                    <div className="text-sm text-muted mt-0.5">Vestiaire Femme · Couture, Coiffure & Make-up</div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-muted" />
+                </button>
+
+                <button
+                  onClick={() => loginDemo('homme')}
+                  className="w-full flex items-center justify-between p-4 rounded-2xl border-2 border-line bg-white hover:border-ink text-left transition"
+                >
+                  <div>
+                    <div className="text-base font-bold">Mawuli Olympio · Client</div>
+                    <div className="text-sm text-muted mt-0.5">Vestiaire Homme · Sénateur & Barbier</div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-muted" />
+                </button>
+
+                <button
+                  onClick={() => loginDemo('pro')}
+                  className="w-full flex items-center justify-between p-4 rounded-2xl border-2 border-ink bg-white hover:bg-paper text-left transition"
+                >
+                  <div>
+                    <div className="text-base font-bold">Maison Koffi Sartorial · Espace Pro</div>
+                    <div className="text-sm text-muted mt-0.5">Gérer le catalogue d’étoffes & les commandes</div>
+                  </div>
+                  <span className="verified-badge shrink-0">Pro</span>
+                </button>
+              </div>
+            </div>
+
+            <p className="text-xs text-muted mt-6">
+              Vos préférences et mensurations sont sauvegardées automatiquement sur votre appareil.
+            </p>
           </div>
         </div>
       </Sheet>

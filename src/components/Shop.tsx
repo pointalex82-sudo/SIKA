@@ -34,22 +34,22 @@ export const ProductCard: React.FC<{ p: Product; artisan?: Artisan; currency: Cu
   <button onClick={onOpen} className="group text-left">
     <div className="relative aspect-[4/5] rounded-2xl overflow-hidden bg-line">
       <img src={p.image} alt={p.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover img-zoom" />
-      <span className="absolute top-3 left-3 bg-white/95 text-ink text-[11px] font-bold px-2.5 py-1 rounded-full">{PRODUCT_KIND_LABEL[p.kind]}</span>
-      {p.stock <= 10 && <span className="absolute top-3 right-3 bg-saffron text-ink text-[11px] font-bold px-2.5 py-1 rounded-full">Plus que {p.stock}</span>}
+      <span className="absolute top-3 left-3 bg-white/95 text-ink text-xs font-bold px-3 py-1 rounded-full">{PRODUCT_KIND_LABEL[p.kind]}</span>
+      {p.stock <= 10 && <span className="absolute top-3 right-3 bg-saffron text-ink text-xs font-bold px-3 py-1 rounded-full">Plus que {p.stock}</span>}
     </div>
-    <div className="mt-3 flex items-start justify-between gap-3">
+    <div className="mt-3.5 flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h3 className="font-semibold text-[15px] leading-snug line-clamp-2 group-hover:underline underline-offset-4">{p.name}</h3>
+        <h3 className="font-bold text-base leading-snug line-clamp-2 group-hover:underline underline-offset-4">{p.name}</h3>
         {artisan && (
-          <p className="text-xs text-muted mt-1 flex items-center gap-1 truncate">
-            {artisan.verified && <ShieldCheck className="w-3.5 h-3.5 text-trust shrink-0" />}
+          <p className="text-sm text-muted mt-1 flex items-center gap-1.5 truncate">
+            {artisan.verified && <ShieldCheck className="w-4 h-4 text-trust shrink-0" />}
             {artisan.name.split('—')[0].trim()}
           </p>
         )}
       </div>
       <div className="text-right shrink-0">
-        <div className="font-extrabold">{formatPrice(p.priceEUR, currency)}</div>
-        <div className="text-[11px] text-muted">{p.unit}</div>
+        <div className="font-extrabold text-[15px]">{formatPrice(p.priceEUR, currency)}</div>
+        <div className="text-xs text-muted">{p.unit}</div>
       </div>
     </div>
   </button>

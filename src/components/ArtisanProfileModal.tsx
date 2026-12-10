@@ -112,7 +112,10 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
   if (!isOpen || !artisan) return null;
 
   const isCouture = artisan.category === 'couture';
-  const houseName = artisan.name.split('—')[0].trim();
+  const nameParts = artisan.name.split('—').map((s) => s.trim());
+  const houseName = nameParts[0] || artisan.name;
+  const masterName = nameParts[1] || '';
+  const district = artisan.address.split(',').slice(-2, -1)[0]?.replace('Quartier', '').trim() || artisan.city;
   const displayCover = artisan.coverImage || artisan.instagramFeed[0]?.image;
   const primaryService = artisan.services[0];
 
@@ -161,19 +164,19 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
         {/* Contenu scrollable */}
         <div className="overflow-y-auto flex-1">
           {/* BANNIÈRE COUVERTURE ARCHITECTURALE */}
-          <div className="relative h-36 sm:h-48 w-full bg-[#EAEAE6] border-b border-[#E0E0DB] overflow-hidden">
+          <div className="relative h-32 sm:h-44 w-full bg-[#EAEAE6] border-b border-[#E0E0DB] overflow-hidden">
             {displayCover ? (
               <img src={displayCover} alt={houseName} className="w-full h-full object-cover" />
             ) : (
               <div className="relative w-full h-full flex items-center justify-center">
                 <div className="pointer-events-none absolute inset-4 rounded-2xl border border-[#D4D4CE]/80" />
-                <span className="pointer-events-none font-editorial italic text-[120px] sm:text-[150px] leading-none text-[#1E1F21]/[0.05] select-none">
+                <span className="pointer-events-none font-editorial italic text-[116px] sm:text-[148px] leading-none text-[#1E1F21]/[0.05] select-none">
                   {houseName[0] || 'S'}
                 </span>
               </div>
             )}
-            <div className="absolute top-3.5 left-4 sm:left-6 flex flex-wrap items-center gap-2">
-              <span className="bg-white/92 backdrop-blur-xs text-[#1E1F21] border border-[#DCDCD6] text-xs font-semibold px-3 py-1 rounded-full">
+            <div className="absolute top-3.5 left-4 sm:left-6 right-4 sm:right-6 flex flex-wrap items-center justify-between gap-2">
+              <span className="bg-white/94 backdrop-blur-xs text-[#1E1F21] border border-[#DCDCD6] text-xs font-semibold px-3 py-1 rounded-full">
                 {CAT_LABEL[artisan.category]}
               </span>
               {artisan.verified && (
@@ -185,124 +188,185 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
           </div>
 
           <div className="px-4 sm:px-8 pb-8 space-y-6">
-            {/* EN-TÊTE PRESTATAIRE EN FLEXBOX */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 -mt-10 sm:-mt-12 relative z-10 pb-6 border-b border-[#E0E0DB]">
-              <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-                {/* Avatar / Monogramme */}
-                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl p-1 bg-white border border-[#E0E0DB] shadow-md shrink-0 overflow-hidden">
-                  {artisan.avatar ? (
-                    <img
-                      src={artisan.avatar}
-                      alt={artisan.name}
-                      className="w-full h-full object-cover rounded-xl"
-                    />
-                  ) : (
-                    <div className="w-full h-full rounded-xl bg-[#232426] text-[#D8C194] flex items-center justify-center font-editorial italic text-3xl sm:text-4xl font-bold">
-                      {houseName[0] || 'S'}
-                    </div>
-                  )}
+            {/* CARTE D'IDENTITÉ PRESTATAIRE BIEN POSITIONNÉE (SANS CHEVAUCHEMENT) */}
+            <div className="bg-white rounded-2xl border border-[#E0E0DB] p-5 sm:p-6 -mt-8 relative z-10 shadow-xs">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+                <div className="flex items-start gap-4 min-w-0">
+                  {/* Avatar / Monogramme encadré proprement */}
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl p-1 bg-[#F4F4F2] border border-[#E0E0DB] shrink-0 overflow-hidden">
+                    {artisan.avatar ? (
+                      <img
+                        src={artisan.avatar}
+                        alt={houseName}
+                        className="w-full h-full object-cover rounded-xl"
+                      />
+                    ) : (
+                      <div className="w-full h-full rounded-xl bg-[#232426] text-[#D8C194] flex items-center justify-center font-editorial italic text-2xl sm:text-3xl font-bold">
+                        {houseName[0] || 'S'}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="min-w-0 space-y-1">
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-[#1E1F21] leading-tight">
+                      {houseName}
+                    </h2>
+                    {masterName && (
+                      <p className="text-xs sm:text-sm font-semibold text-[#9B7D48]">{masterName}</p>
+                    )}
+                    <p className="text-sm text-[#66686D] leading-snug">{artisan.title}</p>
+                  </div>
                 </div>
 
-                <div className="space-y-1 sm:pb-1">
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1E1F21] leading-tight">
-                    {artisan.name}
-                  </h2>
-                  <p className="text-sm sm:text-base text-[#66686D] font-medium">{artisan.title}</p>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-[#66686D] pt-0.5">
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-[#B5945B] shrink-0" />
-                      {artisan.address}
-                    </span>
-                    {artisan.phone && (
-                      <span className="inline-flex items-center gap-1">
-                        <Phone className="w-3.5 h-3.5 text-[#B5945B] shrink-0" />
-                        {artisan.phone}
+                {/* Actions Desktop / Tablette bien alignées */}
+                <div className="hidden sm:flex flex-wrap items-center gap-2 shrink-0">
+                  {primaryService && (
+                    <button
+                      onClick={() => onBookService(artisan, primaryService)}
+                      className="btn-saffron !py-2.5 !px-4 !text-sm"
+                    >
+                      <Calendar className="w-4 h-4" /> Réserver
+                    </button>
+                  )}
+                  <button
+                    onClick={() => onOpenChat(artisan)}
+                    className="btn-ink !py-2.5 !px-4 !text-sm"
+                  >
+                    <MessageSquare className="w-4 h-4" /> Conciergerie
+                  </button>
+                  <button
+                    onClick={() => onOpenWhatsApp(artisan)}
+                    className="btn-ghost !py-2.5 !px-4 !text-sm"
+                  >
+                    <Phone className="w-4 h-4 text-[#B5945B]" /> WhatsApp
+                  </button>
+                </div>
+              </div>
+
+              {/* Barre de chiffres clés équilibrée en 4 colonnes */}
+              <div className="mt-5 pt-4 border-t border-[#ECECE7] grid grid-cols-2 sm:grid-cols-4 gap-3 text-center sm:text-left">
+                <div className="rounded-xl bg-[#F4F4F2] px-3.5 py-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#66686D]">Note</div>
+                  <div className="text-base font-extrabold text-[#1E1F21] flex items-center justify-center sm:justify-start gap-1 mt-0.5">
+                    <Star className="w-4 h-4 fill-[#B5945B] text-[#B5945B]" />
+                    <span>{artisan.rating.toFixed(1)}</span>
+                    <span className="text-xs font-medium text-[#66686D]">({artisan.reviewsCount})</span>
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-[#F4F4F2] px-3.5 py-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#66686D]">Tarif d’entrée</div>
+                  <div className="text-base font-extrabold text-[#9B7D48] mt-0.5 truncate">
+                    {formatPrice(artisan.basePriceEUR, currentCurrency)}
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-[#F4F4F2] px-3.5 py-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#66686D]">Quartier</div>
+                  <div className="text-sm font-bold text-[#1E1F21] mt-1 truncate">
+                    {district}, {artisan.city}
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-[#F4F4F2] px-3.5 py-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#66686D]">Clients servis</div>
+                  <div className="text-base font-extrabold text-[#1E1F21] mt-0.5">
+                    {artisan.stats.clients > 0 ? `${artisan.stats.clients}+` : 'Nouveau'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION À PROPOS + INFOS PRATIQUES STRUCTURÉES */}
+            <div className="flex flex-col lg:flex-row gap-5 items-stretch">
+              <div className="flex-1 bg-white rounded-2xl border border-[#E0E0DB] p-5 space-y-4">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#B5945B]">
+                    À propos de la Maison
+                  </span>
+                  <p className="mt-2 text-sm sm:text-base text-[#3A3C40] leading-relaxed">{artisan.bio}</p>
+                </div>
+
+                <div className="pt-2 border-t border-[#ECECE7] space-y-2.5">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#66686D] block">
+                    Spécialités & Savoir-faire
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {artisan.specialties.map((spec) => (
+                      <span
+                        key={spec}
+                        className="text-xs font-medium px-3 py-1 rounded-full bg-[#EAEAE6] text-[#1E1F21] border border-[#DCDCD6]"
+                      >
+                        {spec}
                       </span>
+                    ))}
+                    {isCouture && (
+                      <button
+                        onClick={() =>
+                          onOpenChat(artisan, {
+                            id: `pin-req-${Date.now()}`,
+                            image: artisan.coverImage,
+                            title: 'Modèle d’inspiration personnel',
+                            likes: 0,
+                            comments: 0,
+                            tag: 'Inspiration',
+                          })
+                        }
+                        className="text-xs font-semibold px-3 py-1 rounded-full bg-[#232426] text-[#D8C194] hover:bg-[#35373A] transition inline-flex items-center gap-1.5"
+                      >
+                        <Scissors className="w-3 h-3" /> Envoyer un modèle d’inspiration
+                      </button>
                     )}
                   </div>
                 </div>
               </div>
 
-              {/* Actions Desktop / Tablette */}
-              <div className="hidden sm:flex flex-wrap items-center gap-2 shrink-0">
-                {primaryService && (
-                  <button
-                    onClick={() => onBookService(artisan, primaryService)}
-                    className="btn-saffron !py-2.5 !px-4 !text-sm"
-                  >
-                    <Calendar className="w-4 h-4" /> Réserver
-                  </button>
-                )}
-                <button
-                  onClick={() => onOpenChat(artisan)}
-                  className="btn-ink !py-2.5 !px-4 !text-sm"
-                >
-                  <MessageSquare className="w-4 h-4" /> Conciergerie
-                </button>
-                <button
-                  onClick={() => onOpenWhatsApp(artisan)}
-                  className="btn-ghost !py-2.5 !px-4 !text-sm"
-                >
-                  <Phone className="w-4 h-4 text-[#B5945B]" /> WhatsApp
-                </button>
-              </div>
-            </div>
+              {/* Bloc Infos pratiques bien aligné */}
+              <div className="lg:w-[310px] shrink-0 bg-white rounded-2xl border border-[#E0E0DB] p-5 flex flex-col justify-between gap-4">
+                <div className="space-y-3.5">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#B5945B] block">
+                    Infos pratiques
+                  </span>
 
-            {/* BIO + SPÉCIALITÉS + MÉTRIQUES */}
-            <div className="flex flex-col lg:flex-row gap-5 items-stretch">
-              <div className="flex-1 bg-white rounded-2xl border border-[#E0E0DB] p-4 sm:p-5 space-y-3">
-                <p className="text-sm sm:text-base text-[#3A3C40] leading-relaxed">{artisan.bio}</p>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {artisan.specialties.map((spec) => (
-                    <span
-                      key={spec}
-                      className="text-xs font-medium px-3 py-1 rounded-full bg-[#EAEAE6] text-[#1E1F21] border border-[#DCDCD6]"
+                  <div className="flex items-start gap-2.5 text-sm">
+                    <MapPin className="w-4 h-4 text-[#B5945B] shrink-0 mt-0.5" />
+                    <div>
+                      <div className="font-semibold text-[#1E1F21] leading-snug">{artisan.address}</div>
+                      <div className="text-xs text-[#66686D]">{artisan.city}, {artisan.country}</div>
+                    </div>
+                  </div>
+
+                  {artisan.phone && (
+                    <a
+                      href={`tel:${artisan.phone.replace(/\s+/g, '')}`}
+                      className="flex items-center gap-2.5 text-sm font-semibold text-[#1E1F21] hover:text-[#9B7D48] transition"
                     >
-                      {spec}
-                    </span>
-                  ))}
-                  {isCouture && (
-                    <button
-                      onClick={() =>
-                        onOpenChat(artisan, {
-                          id: `pin-req-${Date.now()}`,
-                          image: artisan.coverImage,
-                          title: 'Modèle d’inspiration personnel',
-                          likes: 0,
-                          comments: 0,
-                          tag: 'Inspiration',
-                        })
-                      }
-                      className="text-xs font-semibold px-3 py-1 rounded-full bg-[#232426] text-[#D8C194] hover:bg-[#35373A] transition inline-flex items-center gap-1.5"
-                    >
-                      <Scissors className="w-3 h-3" /> Envoyer un modèle d’inspiration
-                    </button>
+                      <Phone className="w-4 h-4 text-[#B5945B] shrink-0" />
+                      <span>{artisan.phone}</span>
+                    </a>
                   )}
-                </div>
-              </div>
 
-              {/* Carte chiffres clés */}
-              <div className="lg:w-[300px] shrink-0 bg-white rounded-2xl border border-[#E0E0DB] p-4 sm:p-5 flex items-center justify-between gap-3 text-center">
-                <div className="flex-1">
-                  <div className="text-lg sm:text-xl font-extrabold text-[#1E1F21] flex items-center justify-center gap-1">
-                    <Star className="w-4 h-4 fill-[#B5945B] text-[#B5945B]" />
-                    {artisan.rating.toFixed(1)}
-                  </div>
-                  <div className="text-xs text-[#66686D] mt-0.5">{artisan.reviewsCount} avis</div>
+                  {artisan.verificationDossier?.yearsExperience ? (
+                    <div className="flex items-center gap-2.5 text-sm text-[#3A3C40]">
+                      <ShieldCheck className="w-4 h-4 text-[#B5945B] shrink-0" />
+                      <span>{artisan.verificationDossier.yearsExperience} ans d’expérience</span>
+                    </div>
+                  ) : null}
                 </div>
-                <span className="h-9 w-px bg-[#E0E0DB]" />
-                <div className="flex-1">
-                  <div className="text-lg sm:text-xl font-extrabold text-[#1E1F21]">
-                    {artisan.stats.clients}+
-                  </div>
-                  <div className="text-xs text-[#66686D] mt-0.5">Clients</div>
-                </div>
-                <span className="h-9 w-px bg-[#E0E0DB]" />
-                <div className="flex-1">
-                  <div className="text-sm sm:text-base font-extrabold text-[#9B7D48] leading-tight">
-                    {formatPrice(artisan.basePriceEUR, currentCurrency)}
-                  </div>
-                  <div className="text-xs text-[#66686D] mt-0.5">À partir de</div>
+
+                <div className="pt-3 border-t border-[#ECECE7] flex items-center gap-2">
+                  <button
+                    onClick={() => onOpenWhatsApp(artisan)}
+                    className="flex-1 py-2 px-3 rounded-xl bg-[#F4F4F2] hover:bg-[#EAEAE6] border border-[#DCDCD6] text-xs font-semibold text-[#1E1F21] transition text-center"
+                  >
+                    WhatsApp direct
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('map')}
+                    className="flex-1 py-2 px-3 rounded-xl bg-[#F4F4F2] hover:bg-[#EAEAE6] border border-[#DCDCD6] text-xs font-semibold text-[#1E1F21] transition text-center"
+                  >
+                    Voir la carte
+                  </button>
                 </div>
               </div>
             </div>

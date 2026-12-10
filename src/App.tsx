@@ -46,7 +46,9 @@ import {
   CheckCircle2,
   Clock,
   LayoutGrid,
+  Mail,
   Map as MapIcon,
+  Phone,
   Ruler,
   Search,
   ShieldCheck,
@@ -1001,17 +1003,50 @@ export default function App() {
         </main>
       )}
 
-      {/* ═════════ PIED DE PAGE ÉPURÉ GRIS & OR BROSSÉ ═════════ */}
-      <footer className="mt-auto border-t border-[#E0E0DB] bg-[#F4F4F2] text-[#66686D]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-9 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
-          <div className="flex items-center gap-2.5">
-            <span className="w-7 h-7 rounded-lg bg-[#232426] text-[#D8C194] flex items-center justify-center font-editorial italic text-base font-bold">
-              S
-            </span>
-            <span className="font-bold text-[#1E1F21]">SIKA</span>
-            <span>· Maisons & Studios à Lomé · Paiements T-Money & Flooz</span>
+      {/* ═════════ PIED DE PAGE & CONTACTS — GRIS MINÉRAL, GRAPHITE & OR BROSSÉ ═════════ */}
+      <footer id="contacts" className="mt-auto border-t border-[#E0E0DB] bg-[#EAEAE6]/70 text-[#66686D]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+          {/* Identité SIKA */}
+          <div className="space-y-2 max-w-sm">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-lg bg-[#232426] text-[#D8C194] flex items-center justify-center font-editorial italic text-lg font-bold border border-[#B5945B]/35">
+                S
+              </span>
+              <span className="font-bold text-lg text-[#1E1F21]">SIKA</span>
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#B5945B]">Lomé</span>
+            </div>
+            <p className="text-sm text-[#66686D] leading-relaxed">
+              Maisons de couture, studios de coiffure, make-up et barbiers vérifiés à Lomé.
+            </p>
           </div>
-          <div className="flex items-center gap-6 font-medium text-[#66686D]">
+
+          {/* Section Contacts */}
+          <div className="rounded-2xl bg-white border border-[#DCDCD6] px-5 py-4 flex flex-col gap-2.5 w-full md:w-auto">
+            <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#B5945B]">Contacts</span>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 text-sm">
+              <a
+                href="tel:+22893895722"
+                className="inline-flex items-center gap-2 font-semibold text-[#1E1F21] hover:text-[#9B7D48] transition"
+              >
+                <span className="w-8 h-8 rounded-full bg-[#F4F4F2] border border-[#E0E0DB] flex items-center justify-center shrink-0">
+                  <Phone className="w-4 h-4 text-[#B5945B]" />
+                </span>
+                <span>+228 93895722</span>
+              </a>
+              <a
+                href="mailto:pointalex82@gmail.com"
+                className="inline-flex items-center gap-2 font-semibold text-[#1E1F21] hover:text-[#9B7D48] transition"
+              >
+                <span className="w-8 h-8 rounded-full bg-[#F4F4F2] border border-[#E0E0DB] flex items-center justify-center shrink-0">
+                  <Mail className="w-4 h-4 text-[#B5945B]" />
+                </span>
+                <span>pointalex82@gmail.com</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Navigation rapide */}
+          <div className="flex flex-wrap items-center gap-5 text-sm font-medium text-[#66686D]">
             <button onClick={() => navigate('explore')} className="hover:text-[#1E1F21] transition">
               Maisons
             </button>

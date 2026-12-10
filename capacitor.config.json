@@ -9,7 +9,7 @@
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 1200,
-      "backgroundColor": "#0E0E0C"
+      "backgroundColor": "#232426"
     }
   }
 }

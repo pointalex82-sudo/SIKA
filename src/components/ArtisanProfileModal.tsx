@@ -1,15 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Artisan, Currency, InstagramPost, ServiceItem, MorphoProfile } from '../types';
+import { Artisan, Category, Currency, InstagramPost, ServiceItem, MorphoProfile } from '../types';
 import { formatPrice } from '../utils/currency';
 import { addArtisanReview, getReviewsForArtisan } from '../services/chatService';
 import {
   X,
   Star,
   MapPin,
-  CheckCircle,
+  ShieldCheck,
   Heart,
   MessageCircle,
-  Share2,
   Calendar,
   Phone,
   MessageSquare,
@@ -17,8 +16,7 @@ import {
   Sparkles,
   ExternalLink,
   Clock,
-  ChevronRight,
-  Info,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 interface ArtisanProfileModalProps {
@@ -32,6 +30,13 @@ interface ArtisanProfileModalProps {
   onBookService: (artisan: Artisan, service: ServiceItem) => void;
 }
 
+const CAT_LABEL: Record<Category, string> = {
+  couture: 'Maison de Couture',
+  coiffure: 'Studio Capillaire',
+  maquillage: 'Studio Make-up',
+  barbier: 'Barber Club',
+};
+
 export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
   artisan,
   isOpen,
@@ -42,16 +47,18 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
   onOpenWhatsApp,
   onBookService,
 }) => {
-  const [activeTab, setActiveTab] = useState<'feed' | 'services' | 'map' | 'reviews'>('feed');
+  const [activeTab, setActiveTab] = useState<'feed' | 'services' | 'map' | 'reviews'>('services');
   const [selectedPost, setSelectedPost] = useState<InstagramPost | null>(null);
   const [likesState, setLikesState] = useState<Record<string, { count: number; liked: boolean }>>({});
+
   const DEFAULT_REVIEWS = [
     {
       id: 'rev-1',
       author: 'Sena K.',
       rating: 5,
       date: 'Il y a 3 jours',
-      comment: 'Confection exceptionnelle. Grâce au Passeport Morphologique SIKA, les épaules et la taille tombaient au millimètre dès le premier essayage !',
+      comment:
+        'Confection exceptionnelle. Grâce au Passeport Morphologique SIKA, les épaules et la taille tombaient au millimètre dès le premier essayage !',
       service: 'Sur-mesure',
     },
     {
@@ -59,16 +66,21 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
       author: 'Mawuli D.',
       rating: 5,
       date: 'La semaine dernière',
-      comment: 'Une Maison d’une rare exigence à Lomé. L’accueil privé et le choix des étoffes sont dignes des plus grands salons.',
-      service: 'Sartorial & Coupe',
+      comment:
+        'Une Maison d’une rare exigence à Lomé. L’accueil privé et la qualité des finitions sont remarquables.',
+      service: 'Prestation Signature',
     },
   ];
-  const [customReviews, setCustomReviews] = useState<Array<{ id: string; author: string; rating: number; date: string; comment: string; service: string }>>(DEFAULT_REVIEWS);
+  const [customReviews, setCustomReviews] =
+    useState<Array<{ id: string; author: string; rating: number; date: string; comment: string; service: string }>>(
+      DEFAULT_REVIEWS
+    );
 
   useEffect(() => {
     if (!artisan) return;
     const stored = getReviewsForArtisan(artisan.id);
     setCustomReviews([...stored, ...DEFAULT_REVIEWS]);
+    setActiveTab(artisan.instagramFeed.length > 0 ? 'feed' : 'services');
   }, [artisan?.id]);
 
   const [newReviewAuthor, setNewReviewAuthor] = useState('');
@@ -100,6 +112,9 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
   if (!isOpen || !artisan) return null;
 
   const isCouture = artisan.category === 'couture';
+  const houseName = artisan.name.split('—')[0].trim();
+  const displayCover = artisan.coverImage || artisan.instagramFeed[0]?.image;
+  const primaryService = artisan.services[0];
 
   const handleToggleLike = (post: InstagramPost) => {
     const current = likesState[post.id] || { count: post.likes, liked: false };
@@ -112,319 +127,276 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
     });
   };
 
-  const getPostLikes = (post: InstagramPost) => {
-    return likesState[post.id] ? likesState[post.id].count : post.likes;
-  };
+  const getPostLikes = (post: InstagramPost) => (likesState[post.id] ? likesState[post.id].count : post.likes);
+  const isPostLiked = (post: InstagramPost) => likesState[post.id]?.liked || false;
 
-  const isPostLiked = (post: InstagramPost) => {
-    return likesState[post.id]?.liked || false;
-  };
-
-  // Google Maps embed URL
   const googleMapsUrl = `https://maps.google.com/maps?q=${encodeURIComponent(
     `${artisan.address}, ${artisan.city}`
   )}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 md:p-6 animate-fadeIn">
-      <div className="relative w-full max-w-4xl bg-[#F4F4F2] rounded-3xl shadow-2xl border border-[#E0E0DB] overflow-hidden flex flex-col max-h-[94vh]">
-        {/* Modal Top Bar */}
-        <div className="sticky top-0 z-20 bg-[#F4F4F2]/95 backdrop-blur-md border-b border-[#E0E0DB] px-6 py-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs text-[#6E6C66]">
-            <span className="font-semibold text-[#1E1F21]">{artisan.city}</span>
+    <div className="fixed inset-0 z-50 bg-[#1E1F21]/75 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6 animate-fadeIn">
+      <div className="relative w-full max-w-4xl bg-[#F4F4F2] rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-[#E0E0DB] overflow-hidden flex flex-col max-h-[96vh] sm:max-h-[92vh]">
+        {/* Poignée mobile */}
+        <div className="sm:hidden pt-2.5 pb-1 bg-[#F4F4F2] flex justify-center shrink-0">
+          <span className="w-10 h-1 rounded-full bg-[#CFCFC8]" />
+        </div>
+
+        {/* Barre supérieure sticky */}
+        <div className="sticky top-0 z-20 bg-[#F4F4F2]/95 backdrop-blur-md border-b border-[#E0E0DB] px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2 text-xs sm:text-sm text-[#66686D] min-w-0">
+            <span className="font-bold text-[#1E1F21] truncate">{houseName}</span>
             <span>·</span>
-            <span className="capitalize">{artisan.category}</span>
+            <span className="truncate">{artisan.city}</span>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full text-[#6E6C66] hover:text-[#1E1F21] hover:bg-[#EAE1D7] transition-colors"
+            aria-label="Fermer la fiche"
+            className="w-9 h-9 rounded-full bg-white border border-[#E0E0DB] text-[#1E1F21] hover:border-[#232426] flex items-center justify-center transition shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Scrollable Container */}
-        <div className="overflow-y-auto flex-1 p-5 sm:p-8 space-y-8">
-          {/* INSTAGRAM PROFILE HEADER */}
-          <div className="flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-10 pb-6 border-b border-[#E8DFD6]">
-            {/* Avatar with luxury ring */}
-            <div className="relative shrink-0">
-              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 bg-gradient-to-tr from-[#232426] via-[#B5945B] to-[#1E1F21]">
-                {artisan.avatar ? (
-                  <img
-                    src={artisan.avatar}
-                    alt={artisan.name}
-                    className="w-full h-full object-cover rounded-full border-2 border-white"
-                  />
-                ) : (
-                  <div className="w-full h-full rounded-full border-2 border-white bg-[#1E1F21] text-[#B5945B] flex items-center justify-center font-editorial italic text-3xl font-bold">
-                    {artisan.name[0] || 'S'}
-                  </div>
-                )}
+        {/* Contenu scrollable */}
+        <div className="overflow-y-auto flex-1">
+          {/* BANNIÈRE COUVERTURE ARCHITECTURALE */}
+          <div className="relative h-36 sm:h-48 w-full bg-[#EAEAE6] border-b border-[#E0E0DB] overflow-hidden">
+            {displayCover ? (
+              <img src={displayCover} alt={houseName} className="w-full h-full object-cover" />
+            ) : (
+              <div className="relative w-full h-full flex items-center justify-center">
+                <div className="pointer-events-none absolute inset-4 rounded-2xl border border-[#D4D4CE]/80" />
+                <span className="pointer-events-none font-editorial italic text-[120px] sm:text-[150px] leading-none text-[#1E1F21]/[0.05] select-none">
+                  {houseName[0] || 'S'}
+                </span>
               </div>
-              {artisan.verified && (
-                <div
-                  className="absolute bottom-1 right-1 w-6 h-6 rounded-full bg-[#232426] text-white flex items-center justify-center border-2 border-white"
-                  title="Artisan Vérifié"
-                >
-                  <CheckCircle className="w-4 h-4" />
-                </div>
-              )}
-            </div>
-
-            {/* Profile Info & Metrics */}
-            <div className="flex-1 text-center md:text-left space-y-4">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <div>
-                  <div className="flex items-center justify-center md:justify-start gap-2">
-                    <h2 className="font-serif-heading text-2xl sm:text-3xl font-bold text-[#1E1F21]">
-                      {artisan.name}
-                    </h2>
-                  </div>
-                  <p className="text-sm text-[#84786F] font-medium">{artisan.title}</p>
-                </div>
-
-                {/* Primary Dual Actions: In-App Chat (with Pinterest) & WhatsApp */}
-                <div className="flex flex-wrap items-center justify-center md:justify-end gap-2">
-                  <button
-                    onClick={() =>
-                      onOpenChat(artisan, {
-                        id: `pin-req-${Date.now()}`,
-                        image: artisan.coverImage,
-                        title: 'Modèle d’inspiration Pinterest',
-                        likes: 0,
-                        comments: 0,
-                        tag: 'Pinterest',
-                      })
-                    }
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#B5945B] hover:bg-[#9D7F4B] text-[#1E1F21] text-xs font-bold shadow-xs transition-colors cursor-pointer"
-                  >
-                    <span>📌 J’ai un modèle Pinterest</span>
-                  </button>
-
-                  <button
-                    onClick={() => onOpenChat(artisan)}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1E1F21] hover:bg-[#2A2624] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                  >
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    <span>Conciergerie</span>
-                  </button>
-
-                  <button
-                    onClick={() => onOpenWhatsApp(artisan)}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#25D366] hover:bg-[#20BA5A] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                  >
-                    <Phone className="w-3.5 h-3.5" />
-                    <span>WhatsApp</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Instagram Stats Row */}
-              <div className="flex items-center justify-center md:justify-start gap-6 sm:gap-10 text-xs sm:text-sm">
-                <div>
-                  <strong className="text-base sm:text-lg font-bold text-[#1E1F21] block">
-                    {artisan.stats.posts}
-                  </strong>
-                  <span className="text-[#84786F]">publications</span>
-                </div>
-                <div>
-                  <strong className="text-base sm:text-lg font-bold text-[#1E1F21] block">
-                    {artisan.stats.clients}+
-                  </strong>
-                  <span className="text-[#84786F]">clients servis</span>
-                </div>
-                <div>
-                  <strong className="text-base sm:text-lg font-bold text-[#1E1F21] flex items-center gap-1">
-                    <Star className="w-4 h-4 fill-[#232426] text-[#232426]" />
-                    <span>{artisan.rating.toFixed(1)}</span>
-                  </strong>
-                  <span className="text-[#84786F]">{artisan.reviewsCount} avis certifiés</span>
-                </div>
-              </div>
-
-              {/* Bio & Specialties */}
-              <div className="space-y-2 text-xs sm:text-sm text-[#4E4640] max-w-xl">
-                <p className="leading-relaxed">{artisan.bio}</p>
-                <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 text-xs text-[#847971]">
-                  <MapPin className="w-3.5 h-3.5 text-[#232426]" />
-                  <span>{artisan.address}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Navigation Tabs (Feed / Services / Maps) */}
-          <div className="flex items-center justify-center gap-8 border-b border-[#E8DFD6] text-xs uppercase tracking-wider font-semibold">
-            <button
-              onClick={() => setActiveTab('feed')}
-              className={`pb-3 border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
-                activeTab === 'feed'
-                  ? 'border-[#1E1F21] text-[#1E1F21]'
-                  : 'border-transparent text-[#968C83] hover:text-[#1E1F21]'
-              }`}
-            >
-              <span>Feed Réalisations</span>
-              <span className="text-[10px] bg-[#EAE1D7] px-1.5 py-0.5 rounded-full">
-                {artisan.instagramFeed.length}
+            )}
+            <div className="absolute top-3.5 left-4 sm:left-6 flex flex-wrap items-center gap-2">
+              <span className="bg-white/92 backdrop-blur-xs text-[#1E1F21] border border-[#DCDCD6] text-xs font-semibold px-3 py-1 rounded-full">
+                {CAT_LABEL[artisan.category]}
               </span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('services')}
-              className={`pb-3 border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
-                activeTab === 'services'
-                  ? 'border-[#1E1F21] text-[#1E1F21]'
-                  : 'border-transparent text-[#968C83] hover:text-[#1E1F21]'
-              }`}
-            >
-              <span>Grille Tarifaire ({artisan.services.length})</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('map')}
-              className={`pb-3 border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
-                activeTab === 'map'
-                  ? 'border-[#1E1F21] text-[#1E1F21]'
-                  : 'border-transparent text-[#968C83] hover:text-[#1E1F21]'
-              }`}
-            >
-              <MapPin className="w-3.5 h-3.5" />
-              <span>Atelier & Carte Maps</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('reviews')}
-              className={`pb-3 border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
-                activeTab === 'reviews'
-                  ? 'border-[#1E1F21] text-[#1E1F21]'
-                  : 'border-transparent text-[#968C83] hover:text-[#1E1F21]'
-              }`}
-            >
-              <Star className="w-3.5 h-3.5" />
-              <span>Avis Vérifiés ({customReviews.length})</span>
-            </button>
+              {artisan.verified && (
+                <span className="inline-flex items-center gap-1 bg-[#232426]/92 text-[#D8C194] text-xs font-semibold px-3 py-1 rounded-full">
+                  <ShieldCheck className="w-3.5 h-3.5" /> Maison Vérifiée
+                </span>
+              )}
+            </div>
           </div>
 
-          {/* TAB 1: INSTAGRAM 3-COLUMN FEED */}
-          {activeTab === 'feed' && (
-            <div className="space-y-6">
-              {isCouture && savedMorpho && (
-                <div className="bg-[#EAEAE6] border border-[#E9D5C8] rounded-xl p-3.5 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2 text-[#35373A]">
-                    <Sparkles className="w-4 h-4 text-[#232426]" />
-                    <span>
-                      <strong>Votre Fiche Morpho IA ({savedMorpho.silhouette})</strong> est prête : commandez n'importe quel modèle ci-dessous à vos mesures exactes.
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {artisan.instagramFeed.length === 0 ? (
-                <div className="p-10 text-center rounded-2xl bg-white border border-[#E0E0DB] text-xs text-[#6E6C66]">
-                  Aucune photo publiée pour le moment. Les réalisations ajoutées depuis l’onglet + apparaîtront ici.
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-4">
-                  {artisan.instagramFeed.map((post) => (
-                    <div
-                      key={post.id}
-                      onClick={() => setSelectedPost(post)}
-                      className="group relative aspect-square rounded-xl overflow-hidden bg-[#E2D8CF] cursor-pointer shadow-xs hover:shadow-md transition-all"
-                    >
-                      {post.image ? (
-                        <img
-                          src={post.image}
-                          alt={post.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center p-4 text-center text-xs font-semibold text-[#1E1F21]">
-                          {post.title}
-                        </div>
-                      )}
-
-                    {/* Dark gradient overlay on hover */}
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center p-3 text-white text-center">
-                      <div className="flex items-center gap-4 text-xs font-bold mb-2">
-                        <span className="flex items-center gap-1">
-                          <Heart className="w-4 h-4 fill-white" />
-                          <span>{getPostLikes(post)}</span>
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <MessageCircle className="w-4 h-4 fill-white" />
-                          <span>{post.comments}</span>
-                        </span>
-                      </div>
-                      <p className="text-[11px] font-medium line-clamp-2 px-1">
-                        {post.title}
-                      </p>
-                      {post.priceEUR && (
-                        <div className="mt-2 text-xs font-bold bg-[#232426] text-white px-2 py-0.5 rounded">
-                          {formatPrice(post.priceEUR, currentCurrency)}
-                        </div>
-                      )}
+          <div className="px-4 sm:px-8 pb-8 space-y-6">
+            {/* EN-TÊTE PRESTATAIRE EN FLEXBOX */}
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 -mt-10 sm:-mt-12 relative z-10 pb-6 border-b border-[#E0E0DB]">
+              <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+                {/* Avatar / Monogramme */}
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl p-1 bg-white border border-[#E0E0DB] shadow-md shrink-0 overflow-hidden">
+                  {artisan.avatar ? (
+                    <img
+                      src={artisan.avatar}
+                      alt={artisan.name}
+                      className="w-full h-full object-cover rounded-xl"
+                    />
+                  ) : (
+                    <div className="w-full h-full rounded-xl bg-[#232426] text-[#D8C194] flex items-center justify-center font-editorial italic text-3xl sm:text-4xl font-bold">
+                      {houseName[0] || 'S'}
                     </div>
+                  )}
+                </div>
 
-                    {/* Couture exclusive pill tag */}
-                    {isCouture && post.isCoutureModel && (
-                      <div className="absolute bottom-2 left-2 text-[9px] font-bold uppercase tracking-wider bg-black/80 backdrop-blur-xs text-white px-2 py-0.5 rounded flex items-center gap-1">
-                        <Scissors className="w-2.5 h-2.5 text-[#232426]" />
-                        <span>Sur-mesure</span>
-                      </div>
+                <div className="space-y-1 sm:pb-1">
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1E1F21] leading-tight">
+                    {artisan.name}
+                  </h2>
+                  <p className="text-sm sm:text-base text-[#66686D] font-medium">{artisan.title}</p>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-[#66686D] pt-0.5">
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-[#B5945B] shrink-0" />
+                      {artisan.address}
+                    </span>
+                    {artisan.phone && (
+                      <span className="inline-flex items-center gap-1">
+                        <Phone className="w-3.5 h-3.5 text-[#B5945B] shrink-0" />
+                        {artisan.phone}
+                      </span>
                     )}
                   </div>
-                ))}
                 </div>
-              )}
-            </div>
-          )}
-
-          {/* TAB 2: SERVICES & TARIFFS */}
-          {activeTab === 'services' && (
-            <div className="space-y-4 max-w-2xl mx-auto">
-              <div className="text-center pb-2">
-                <h4 className="font-serif-heading text-xl font-bold text-[#1E1F21]">
-                  Prestations & Tarifs Officiels
-                </h4>
-                <p className="text-xs text-[#6E6C66]">
-                  Tarifs garantis convertis en temps réel dans votre devise sélectionnée.
-                </p>
               </div>
 
-              <div className="space-y-3">
+              {/* Actions Desktop / Tablette */}
+              <div className="hidden sm:flex flex-wrap items-center gap-2 shrink-0">
+                {primaryService && (
+                  <button
+                    onClick={() => onBookService(artisan, primaryService)}
+                    className="btn-saffron !py-2.5 !px-4 !text-sm"
+                  >
+                    <Calendar className="w-4 h-4" /> Réserver
+                  </button>
+                )}
+                <button
+                  onClick={() => onOpenChat(artisan)}
+                  className="btn-ink !py-2.5 !px-4 !text-sm"
+                >
+                  <MessageSquare className="w-4 h-4" /> Conciergerie
+                </button>
+                <button
+                  onClick={() => onOpenWhatsApp(artisan)}
+                  className="btn-ghost !py-2.5 !px-4 !text-sm"
+                >
+                  <Phone className="w-4 h-4 text-[#B5945B]" /> WhatsApp
+                </button>
+              </div>
+            </div>
+
+            {/* BIO + SPÉCIALITÉS + MÉTRIQUES */}
+            <div className="flex flex-col lg:flex-row gap-5 items-stretch">
+              <div className="flex-1 bg-white rounded-2xl border border-[#E0E0DB] p-4 sm:p-5 space-y-3">
+                <p className="text-sm sm:text-base text-[#3A3C40] leading-relaxed">{artisan.bio}</p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {artisan.specialties.map((spec) => (
+                    <span
+                      key={spec}
+                      className="text-xs font-medium px-3 py-1 rounded-full bg-[#EAEAE6] text-[#1E1F21] border border-[#DCDCD6]"
+                    >
+                      {spec}
+                    </span>
+                  ))}
+                  {isCouture && (
+                    <button
+                      onClick={() =>
+                        onOpenChat(artisan, {
+                          id: `pin-req-${Date.now()}`,
+                          image: artisan.coverImage,
+                          title: 'Modèle d’inspiration personnel',
+                          likes: 0,
+                          comments: 0,
+                          tag: 'Inspiration',
+                        })
+                      }
+                      className="text-xs font-semibold px-3 py-1 rounded-full bg-[#232426] text-[#D8C194] hover:bg-[#35373A] transition inline-flex items-center gap-1.5"
+                    >
+                      <Scissors className="w-3 h-3" /> Envoyer un modèle d’inspiration
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Carte chiffres clés */}
+              <div className="lg:w-[300px] shrink-0 bg-white rounded-2xl border border-[#E0E0DB] p-4 sm:p-5 flex items-center justify-between gap-3 text-center">
+                <div className="flex-1">
+                  <div className="text-lg sm:text-xl font-extrabold text-[#1E1F21] flex items-center justify-center gap-1">
+                    <Star className="w-4 h-4 fill-[#B5945B] text-[#B5945B]" />
+                    {artisan.rating.toFixed(1)}
+                  </div>
+                  <div className="text-xs text-[#66686D] mt-0.5">{artisan.reviewsCount} avis</div>
+                </div>
+                <span className="h-9 w-px bg-[#E0E0DB]" />
+                <div className="flex-1">
+                  <div className="text-lg sm:text-xl font-extrabold text-[#1E1F21]">
+                    {artisan.stats.clients}+
+                  </div>
+                  <div className="text-xs text-[#66686D] mt-0.5">Clients</div>
+                </div>
+                <span className="h-9 w-px bg-[#E0E0DB]" />
+                <div className="flex-1">
+                  <div className="text-sm sm:text-base font-extrabold text-[#9B7D48] leading-tight">
+                    {formatPrice(artisan.basePriceEUR, currentCurrency)}
+                  </div>
+                  <div className="text-xs text-[#66686D] mt-0.5">À partir de</div>
+                </div>
+              </div>
+            </div>
+
+            {/* ONGLETS SCROLLABLES SUR TÉLÉPHONE */}
+            <div className="flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-[#E0E0DB] text-xs sm:text-sm uppercase tracking-wider font-semibold -mx-4 px-4 sm:mx-0 sm:px-0">
+              <button
+                onClick={() => setActiveTab('services')}
+                className={`pb-3 border-b-2 transition whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                  activeTab === 'services'
+                    ? 'border-[#B5945B] text-[#1E1F21]'
+                    : 'border-transparent text-[#66686D] hover:text-[#1E1F21]'
+                }`}
+              >
+                <span>Prestations ({artisan.services.length})</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('feed')}
+                className={`pb-3 border-b-2 transition whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                  activeTab === 'feed'
+                    ? 'border-[#B5945B] text-[#1E1F21]'
+                    : 'border-transparent text-[#66686D] hover:text-[#1E1F21]'
+                }`}
+              >
+                <span>Galerie</span>
+                <span className="text-[11px] bg-[#EAEAE6] border border-[#DCDCD6] px-2 py-0.5 rounded-full">
+                  {artisan.instagramFeed.length}
+                </span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('map')}
+                className={`pb-3 border-b-2 transition whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                  activeTab === 'map'
+                    ? 'border-[#B5945B] text-[#1E1F21]'
+                    : 'border-transparent text-[#66686D] hover:text-[#1E1F21]'
+                }`}
+              >
+                <MapPin className="w-3.5 h-3.5" />
+                <span>Localisation</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('reviews')}
+                className={`pb-3 border-b-2 transition whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                  activeTab === 'reviews'
+                    ? 'border-[#B5945B] text-[#1E1F21]'
+                    : 'border-transparent text-[#66686D] hover:text-[#1E1F21]'
+                }`}
+              >
+                <Star className="w-3.5 h-3.5" />
+                <span>Avis ({customReviews.length})</span>
+              </button>
+            </div>
+
+            {/* TAB 1 : PRESTATIONS & TARIFS */}
+            {activeTab === 'services' && (
+              <div className="space-y-3.5">
+                {isCouture && savedMorpho && (
+                  <div className="bg-[#EAEAE6] border border-[#DCDCD6] rounded-2xl p-3.5 flex items-center gap-2.5 text-xs sm:text-sm text-[#1E1F21]">
+                    <Sparkles className="w-4 h-4 text-[#B5945B] shrink-0" />
+                    <span>
+                      <strong>Passeport Morpho IA ({savedMorpho.silhouette})</strong> prêt : vos mesures seront jointes
+                      automatiquement à votre réservation.
+                    </span>
+                  </div>
+                )}
+
                 {artisan.services.map((service) => (
                   <div
                     key={service.id}
-                    className="p-5 rounded-2xl bg-white border border-[#E0E0DB] shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:border-[#232426] transition-all"
+                    className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E0E0DB] flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#B5945B]/65 transition"
                   >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <h5 className="font-serif-heading text-base font-semibold text-[#1E1F21]">
-                          {service.name}
-                        </h5>
-                      </div>
-                      <p className="text-xs text-[#6F665F] leading-relaxed max-w-md">
-                        {service.description}
-                      </p>
-                      <div className="flex items-center gap-1.5 text-[11px] text-[#9A8F85] pt-1">
-                        <Clock className="w-3.5 h-3.5 text-[#232426]" />
+                    <div className="space-y-1 min-w-0">
+                      <h5 className="text-base sm:text-lg font-bold text-[#1E1F21]">{service.name}</h5>
+                      <p className="text-xs sm:text-sm text-[#66686D] leading-relaxed">{service.description}</p>
+                      <div className="flex items-center gap-1.5 text-xs text-[#66686D] pt-0.5">
+                        <Clock className="w-3.5 h-3.5 text-[#B5945B]" />
                         <span>Durée estimée : {service.durationMinutes} min</span>
                       </div>
                     </div>
 
-                    <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto shrink-0 gap-3">
-                      <div className="text-right">
-                        <span className="font-serif-heading text-xl font-bold text-[#1E1F21] block">
+                    <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto shrink-0 gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-[#ECECE7]">
+                      <div className="sm:text-right">
+                        <span className="text-lg sm:text-xl font-extrabold text-[#1E1F21] block">
                           {formatPrice(service.priceEUR, currentCurrency)}
                         </span>
-                        <span className="text-[10px] text-[#8C8075]">Tout compris</span>
+                        <span className="text-[11px] text-[#66686D]">Tarif indicatif</span>
                       </div>
 
                       <button
                         onClick={() => onBookService(artisan, service)}
-                        className="px-4 py-2 rounded-xl bg-[#1E1F21] hover:bg-[#232426] text-white text-xs font-semibold transition-colors cursor-pointer"
+                        className="btn-ink !py-2 !px-4 !text-sm"
                       >
                         Réserver
                       </button>
@@ -432,289 +404,290 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            )}
 
-          {/* TAB 3: LOCATION & MAPS */}
-          {activeTab === 'map' && (
-            <div className="space-y-4 max-w-2xl mx-auto">
-              <div className="p-4 rounded-2xl bg-white border border-[#E0E0DB] flex items-center justify-between">
-                <div>
-                  <h4 className="font-serif-heading text-base font-semibold text-[#1E1F21]">
-                    {artisan.name}
-                  </h4>
-                  <p className="text-xs text-[#6F665F]">{artisan.address}</p>
-                </div>
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                    `${artisan.address}, ${artisan.city}`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F4F4F2] border border-[#DCD7CC] text-xs font-medium text-[#1E1F21] hover:border-[#232426]"
-                >
-                  <span>Ouvrir Maps</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
-
-              {/* Embedded Google Maps iFrame */}
-              <div className="w-full h-80 rounded-2xl overflow-hidden border border-[#E0E0DB] shadow-xs relative bg-[#EFE9DF]">
-                <iframe
-                  title={`Localisation Maps de ${artisan.name}`}
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  loading="lazy"
-                  allowFullScreen
-                  src={googleMapsUrl}
-                ></iframe>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 4: REVIEWS & TESTIMONIALS */}
-          {activeTab === 'reviews' && (
-            <div className="space-y-6 max-w-2xl mx-auto">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-5 rounded-2xl bg-white border border-[#E0E0DB]">
-                <div>
-                  <h4 className="font-serif-heading text-xl font-bold text-[#1E1F21]">
-                    Avis & Retours d'Expérience
-                  </h4>
-                  <p className="text-xs text-[#786D65]">
-                    Clients certifiés ayant fait confectionner ou réaliser leurs prestations chez {artisan.name}.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 bg-[#EAEAE6] px-3.5 py-2 rounded-xl text-center">
-                  <Star className="w-5 h-5 fill-[#232426] text-[#232426]" />
-                  <div>
-                    <span className="font-serif-heading font-bold text-lg text-[#1E1F21]">
-                      {artisan.rating.toFixed(1)} / 5
-                    </span>
-                    <span className="text-[10px] text-[#8C8075] block">
-                      {artisan.reviewsCount} avis au total
-                    </span>
+            {/* TAB 2 : GALERIE RÉALISATIONS */}
+            {activeTab === 'feed' && (
+              <div className="space-y-4">
+                {artisan.instagramFeed.length === 0 ? (
+                  <div className="p-10 text-center rounded-2xl bg-white border border-[#E0E0DB] text-sm text-[#66686D]">
+                    <ImageIcon className="w-7 h-7 mx-auto mb-2 text-[#B5945B] opacity-70" />
+                    <p className="font-medium text-[#1E1F21]">Aucune photo publiée pour le moment.</p>
+                    <p className="text-xs mt-1">Les réalisations ajoutées depuis l’espace Pro ou l’onglet + apparaîtront ici.</p>
                   </div>
-                </div>
-              </div>
-
-              {/* Leave Review Form */}
-              <div className="p-5 rounded-2xl bg-[#EAEAE6] border border-[#ECD9CC] space-y-3">
-                <h5 className="font-serif-heading font-bold text-sm text-[#1E1F21]">
-                  Laisser un avis certifié
-                </h5>
-                <form onSubmit={handleAddReview} className="space-y-3 text-xs">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <input
-                      type="text"
-                      required
-                      placeholder="Votre nom / prénom..."
-                      value={newReviewAuthor}
-                      onChange={(e) => setNewReviewAuthor(e.target.value)}
-                      className="px-3 py-2 bg-white border border-[#DCD7CC] rounded-lg focus:outline-none"
-                    />
-                    <div className="flex items-center gap-2 bg-white px-3 py-2 border border-[#DCD7CC] rounded-lg">
-                      <span className="text-[#7A6F66]">Note :</span>
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <button
-                          type="button"
-                          key={s}
-                          onClick={() => setNewReviewRating(s)}
-                          className="focus:outline-none"
-                        >
-                          <Star
-                            className={`w-4 h-4 ${
-                              s <= newReviewRating
-                                ? 'fill-[#232426] text-[#232426]'
-                                : 'text-slate-300'
-                            }`}
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
+                    {artisan.instagramFeed.map((post) => (
+                      <button
+                        type="button"
+                        key={post.id}
+                        onClick={() => setSelectedPost(post)}
+                        className="group relative aspect-square rounded-2xl overflow-hidden bg-[#EAEAE6] border border-[#E0E0DB] text-left"
+                      >
+                        {post.image ? (
+                          <img
+                            src={post.image}
+                            alt={post.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            loading="lazy"
                           />
-                        </button>
-                      ))}
-                    </div>
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center p-4 text-center text-xs font-semibold text-[#1E1F21]">
+                            {post.title}
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-[#1E1F21]/55 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center p-3 text-white text-center">
+                          <div className="flex items-center gap-3 text-xs font-bold mb-1.5">
+                            <span className="flex items-center gap-1">
+                              <Heart className="w-3.5 h-3.5 fill-white" /> {getPostLikes(post)}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <MessageCircle className="w-3.5 h-3.5 fill-white" /> {post.comments}
+                            </span>
+                          </div>
+                          <p className="text-xs font-medium line-clamp-2">{post.title}</p>
+                        </div>
+                      </button>
+                    ))}
                   </div>
-
-                  <textarea
-                    rows={2}
-                    required
-                    placeholder="Partagez votre expérience sur la coupe, le tombé du vêtement ou le service..."
-                    value={newReviewComment}
-                    onChange={(e) => setNewReviewComment(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-[#DCD7CC] rounded-lg focus:outline-none"
-                  ></textarea>
-
-                  <div className="flex items-center justify-between">
-                    {showReviewSuccess ? (
-                      <span className="text-emerald-700 font-semibold text-xs">
-                        ✓ Merci ! Votre avis a été publié.
-                      </span>
-                    ) : (
-                      <span className="text-[10px] text-[#8C8075]">
-                        Avis certifié par SIKA
-                      </span>
-                    )}
-
-                    <button
-                      type="submit"
-                      className="px-4 py-2 bg-[#232426] hover:bg-[#35373A] text-white font-semibold rounded-lg text-xs"
-                    >
-                      Publier l'Avis
-                    </button>
-                  </div>
-                </form>
+                )}
               </div>
+            )}
 
-              {/* Reviews List */}
-              <div className="space-y-3">
-                {customReviews.map((rev) => (
-                  <div
-                    key={rev.id}
-                    className="p-4 rounded-xl bg-white border border-[#E0E0DB] shadow-xs space-y-2"
+            {/* TAB 3 : LOCALISATION & CARTE */}
+            {activeTab === 'map' && (
+              <div className="space-y-4">
+                <div className="p-4 rounded-2xl bg-white border border-[#E0E0DB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h4 className="text-base font-bold text-[#1E1F21]">{houseName}</h4>
+                    <p className="text-sm text-[#66686D]">{artisan.address}</p>
+                  </div>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                      `${artisan.address}, ${artisan.city}`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-ghost !py-2 !px-4 !text-xs self-start sm:self-auto"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-[#1E1F21] text-[#F4F4F2] font-serif-heading font-bold flex items-center justify-center text-xs">
-                          {rev.author[0]}
-                        </div>
-                        <div>
-                          <span className="font-semibold text-xs text-[#1E1F21] block">
-                            {rev.author}
-                          </span>
-                          <span className="text-[10px] text-[#9A8F85]">{rev.service}</span>
-                        </div>
-                      </div>
+                    <span>Ouvrir dans Maps</span>
+                    <ExternalLink className="w-3.5 h-3.5 text-[#B5945B]" />
+                  </a>
+                </div>
 
-                      <div className="flex items-center gap-1">
-                        {Array.from({ length: rev.rating }).map((_, i) => (
-                          <Star key={i} className="w-3.5 h-3.5 fill-[#232426] text-[#232426]" />
+                <div className="w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-[#E0E0DB] bg-[#EAEAE6]">
+                  <iframe
+                    title={`Localisation Maps de ${artisan.name}`}
+                    width="100%"
+                    height="100%"
+                    style={{ border: 0 }}
+                    loading="lazy"
+                    allowFullScreen
+                    src={googleMapsUrl}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* TAB 4 : AVIS VÉRIFIÉS */}
+            {activeTab === 'reviews' && (
+              <div className="space-y-5">
+                <div className="p-4 sm:p-5 rounded-2xl bg-[#EAEAE6] border border-[#DCDCD6] space-y-3">
+                  <h5 className="font-bold text-sm sm:text-base text-[#1E1F21]">Laisser un avis</h5>
+                  <form onSubmit={handleAddReview} className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        type="text"
+                        required
+                        placeholder="Votre prénom / nom…"
+                        value={newReviewAuthor}
+                        onChange={(e) => setNewReviewAuthor(e.target.value)}
+                        className="field !py-2.5 !text-sm"
+                      />
+                      <div className="flex items-center gap-2 bg-white px-3.5 py-2.5 border border-[#E0E0DB] rounded-2xl text-sm">
+                        <span className="text-[#66686D]">Note :</span>
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <button type="button" key={s} onClick={() => setNewReviewRating(s)}>
+                            <Star
+                              className={`w-4 h-4 ${
+                                s <= newReviewRating ? 'fill-[#B5945B] text-[#B5945B]' : 'text-[#D4D4CE]'
+                              }`}
+                            />
+                          </button>
                         ))}
                       </div>
                     </div>
 
-                    <p className="text-xs text-[#524943] leading-relaxed">
-                      "{rev.comment}"
-                    </p>
-                    <span className="text-[10px] text-[#A69B92] block">{rev.date}</span>
-                  </div>
-                ))}
+                    <textarea
+                      rows={2}
+                      required
+                      placeholder="Partagez votre expérience chez cette Maison…"
+                      value={newReviewComment}
+                      onChange={(e) => setNewReviewComment(e.target.value)}
+                      className="field !py-2.5 !text-sm resize-none"
+                    />
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {showReviewSuccess ? (
+                        <span className="text-[#9B7D48] font-semibold text-xs">
+                          ✓ Merci ! Votre avis a été publié.
+                        </span>
+                      ) : (
+                        <span className="text-xs text-[#66686D]">Avis certifié SIKA</span>
+                      )}
+                      <button type="submit" className="btn-ink !py-2 !px-4 !text-xs">
+                        Publier l’avis
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                <div className="space-y-3">
+                  {customReviews.map((rev) => (
+                    <div key={rev.id} className="p-4 rounded-2xl bg-white border border-[#E0E0DB] space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-full bg-[#232426] text-[#D8C194] font-bold flex items-center justify-center text-xs shrink-0">
+                            {rev.author[0]}
+                          </div>
+                          <div>
+                            <span className="font-semibold text-sm text-[#1E1F21] block leading-tight">
+                              {rev.author}
+                            </span>
+                            <span className="text-xs text-[#66686D]">{rev.service}</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          {Array.from({ length: rev.rating }).map((_, i) => (
+                            <Star key={i} className="w-3.5 h-3.5 fill-[#B5945B] text-[#B5945B]" />
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-sm text-[#3A3C40] leading-relaxed">« {rev.comment} »</p>
+                      <span className="text-xs text-[#66686D] block">{rev.date}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
+        </div>
+
+        {/* BARRE BASSE STICKY SPÉCIALE TÉLÉPHONE */}
+        <div className="sm:hidden sticky bottom-0 inset-x-0 z-20 bg-white/95 backdrop-blur-md border-t border-[#E0E0DB] px-4 py-3 safe-bottom flex items-center justify-between gap-2.5 shrink-0">
+          <div className="min-w-0">
+            <span className="text-[11px] text-[#66686D] block leading-none">À partir de</span>
+            <span className="text-sm font-extrabold text-[#1E1F21] truncate block mt-0.5">
+              {formatPrice(artisan.basePriceEUR, currentCurrency)}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => onOpenChat(artisan)}
+              className="px-3.5 py-2.5 rounded-full bg-[#EAEAE6] text-[#1E1F21] text-xs font-semibold inline-flex items-center gap-1.5 border border-[#DCDCD6]"
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-[#B5945B]" /> Chat
+            </button>
+            {primaryService ? (
+              <button
+                onClick={() => onBookService(artisan, primaryService)}
+                className="px-4 py-2.5 rounded-full bg-[#232426] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <Calendar className="w-3.5 h-3.5 text-[#D8C194]" /> Réserver
+              </button>
+            ) : (
+              <button
+                onClick={() => onOpenWhatsApp(artisan)}
+                className="px-4 py-2.5 rounded-full bg-[#232426] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#D8C194]" /> Contacter
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* LIGHTBOX FOR SINGLE INSTAGRAM POST */}
+      {/* LIGHTBOX PHOTO */}
       {selectedPost && (
         <div className="fixed inset-0 z-60 bg-black/90 flex items-center justify-center p-3 sm:p-6 animate-fadeIn">
-          <div className="relative max-w-3xl w-full bg-[#1E1F21] text-[#F4F4F2] rounded-2xl overflow-hidden border border-[#3E352F] flex flex-col md:flex-row max-h-[85vh]">
+          <div className="relative max-w-3xl w-full bg-[#1E1F21] text-[#F4F4F2] rounded-2xl overflow-hidden border border-white/10 flex flex-col md:flex-row max-h-[88vh]">
             <button
               onClick={() => setSelectedPost(null)}
-              className="absolute top-3 right-3 z-10 p-2 rounded-full bg-black/60 text-white hover:bg-black/90 transition-colors"
+              className="absolute top-3 right-3 z-10 p-2 rounded-full bg-black/60 text-white hover:bg-black/90 transition"
             >
               <X className="w-5 h-5" />
             </button>
 
-            {/* Photo side */}
             {selectedPost.image && (
               <div className="md:w-3/5 bg-black flex items-center justify-center">
                 <img
                   src={selectedPost.image}
                   alt={selectedPost.title}
-                  className="max-h-[50vh] md:max-h-[85vh] w-full object-contain"
+                  className="max-h-[45vh] md:max-h-[85vh] w-full object-contain"
                 />
               </div>
             )}
 
-            {/* Content & Action side */}
-            <div className={`${selectedPost.image ? 'md:w-2/5' : 'w-full'} p-6 flex flex-col justify-between space-y-4`}>
-              <div className="space-y-4">
-                <div className="flex items-center gap-3 border-b border-[#312924] pb-3">
+            <div className={`${selectedPost.image ? 'md:w-2/5' : 'w-full'} p-5 sm:p-6 flex flex-col justify-between gap-4`}>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 border-b border-white/10 pb-3">
                   {artisan.avatar ? (
-                    <img
-                      src={artisan.avatar}
-                      alt={artisan.name}
-                      className="w-10 h-10 rounded-full object-cover border border-[#232426]"
-                    />
+                    <img src={artisan.avatar} alt={artisan.name} className="w-9 h-9 rounded-full object-cover" />
                   ) : (
-                    <div className="w-10 h-10 rounded-full bg-[#1C1A18] text-[#B5945B] border border-[#232426] flex items-center justify-center font-bold text-sm shrink-0">
-                      {artisan.name[0] || 'S'}
+                    <div className="w-9 h-9 rounded-full bg-[#232426] text-[#D8C194] flex items-center justify-center font-bold text-sm">
+                      {houseName[0] || 'S'}
                     </div>
                   )}
                   <div>
-                    <h5 className="font-serif-heading font-semibold text-white text-sm">
-                      {artisan.name}
-                    </h5>
-                    <span className="text-[11px] text-[#A6998E]">{selectedPost.tag}</span>
+                    <h5 className="font-semibold text-white text-sm">{houseName}</h5>
+                    <span className="text-xs text-white/60">{selectedPost.tag}</span>
                   </div>
                 </div>
 
                 <div>
-                  <h4 className="font-serif-heading text-lg font-normal text-white mb-1">
-                    {selectedPost.title}
-                  </h4>
+                  <h4 className="text-base font-semibold text-white">{selectedPost.title}</h4>
                   {selectedPost.priceEUR && (
-                    <div className="text-xl font-bold font-serif-heading text-[#B5945B]">
+                    <div className="text-lg font-bold text-[#D8C194] mt-1">
                       {formatPrice(selectedPost.priceEUR, currentCurrency)}
                     </div>
                   )}
                 </div>
 
-                <div className="flex items-center gap-4 text-xs text-[#B5A89E] pt-2">
+                <div className="flex items-center gap-4 text-xs text-white/70">
                   <button
                     onClick={() => handleToggleLike(selectedPost)}
-                    className="flex items-center gap-1.5 hover:text-white transition-colors"
+                    className="flex items-center gap-1.5 hover:text-white transition"
                   >
                     <Heart
-                      className={`w-4 h-4 ${
-                        isPostLiked(selectedPost)
-                          ? 'fill-rose-500 text-rose-500'
-                          : 'text-[#D0C2B6]'
-                      }`}
+                      className={`w-4 h-4 ${isPostLiked(selectedPost) ? 'fill-[#B5945B] text-[#B5945B]' : 'text-white/70'}`}
                     />
-                    <span>{getPostLikes(selectedPost)} mentions J'aime</span>
+                    <span>{getPostLikes(selectedPost)} J’aime</span>
                   </button>
                   <span className="flex items-center gap-1.5">
-                    <MessageCircle className="w-4 h-4" />
-                    <span>{selectedPost.comments} avis</span>
+                    <MessageCircle className="w-4 h-4" /> {selectedPost.comments} avis
                   </span>
                 </div>
               </div>
 
-              {/* SPECIFIC COUTURE ACTION: "Commander ce modèle à mes mesures" */}
-              <div className="space-y-2 pt-4 border-t border-[#312924]">
-                {isCouture ? (
-                  <button
-                    onClick={() => {
-                      onOpenChat(artisan, selectedPost);
-                      setSelectedPost(null);
-                    }}
-                    className="w-full py-3 rounded-xl bg-gradient-to-r from-[#232426] to-[#35373A] hover:from-[#35373A] hover:to-[#232426] text-white text-xs font-bold uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all"
-                  >
-                    <Scissors className="w-4 h-4" />
-                    <span>Commander ce modèle à mes mesures</span>
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => {
-                      onOpenChat(artisan, selectedPost);
-                      setSelectedPost(null);
-                    }}
-                    className="w-full py-3 rounded-xl bg-[#F4F4F2] hover:bg-white text-[#1E1F21] text-xs font-bold uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all"
-                  >
-                    <MessageSquare className="w-4 h-4 text-[#232426]" />
-                    <span>Demander cette réalisation</span>
-                  </button>
-                )}
-
+              <div className="space-y-2 pt-3 border-t border-white/10">
                 <button
                   onClick={() => {
-                    const msg = `Bonjour ${artisan.name}, j'ai vu votre création "${selectedPost.title}" sur SIKA (${formatPrice(selectedPost.priceEUR || 0, currentCurrency)}). Est-elle disponible ?`;
+                    onOpenChat(artisan, selectedPost);
+                    setSelectedPost(null);
+                  }}
+                  className="w-full py-3 rounded-xl bg-[#B5945B] hover:bg-[#9D7F4B] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition"
+                >
+                  {isCouture ? <Scissors className="w-4 h-4" /> : <MessageSquare className="w-4 h-4" />}
+                  <span>{isCouture ? 'Commander à mes mesures' : 'Demander cette réalisation'}</span>
+                </button>
+                <button
+                  onClick={() => {
+                    const msg = `Bonjour ${houseName}, j’ai vu votre création "${selectedPost.title}" sur SIKA. Est-elle disponible ?`;
                     onOpenWhatsApp(artisan, msg);
                   }}
-                  className="w-full py-2.5 rounded-xl bg-[#25D366]/20 hover:bg-[#25D366] text-[#69E89D] hover:text-white border border-[#25D366]/40 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-all"
+                  className="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold flex items-center justify-center gap-2 transition"
                 >
-                  <Phone className="w-3.5 h-3.5" />
-                  <span>Discuter de ce modèle sur WhatsApp</span>
+                  <Phone className="w-3.5 h-3.5 text-[#D8C194]" /> Discuter sur WhatsApp
                 </button>
               </div>
             </div>

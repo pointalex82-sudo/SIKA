@@ -378,7 +378,7 @@ export default function App() {
       role: 'provider',
       id: `pro-${res.app.id}`,
       applicationId: res.app.id,
-      artisanId: res.artisan.id,
+      artisanId: res.artisan?.id,
       firstName: res.app.firstName,
       businessName: res.app.businessName,
       email: res.app.email.trim().toLowerCase(),
@@ -390,8 +390,19 @@ export default function App() {
     login(acc);
     setProSection('profile');
     setView('pro');
-    notify(acc.id, 'Compte activé !', `${res.app.businessName} est maintenant en ligne sur SIKA.`, 'success');
-    showToast(`Compte activé — ${res.app.businessName}`);
+    notify(
+      acc.id,
+      res.autoValidated ? 'Maison validée automatiquement !' : 'Dossier enregistré',
+      res.autoValidated
+        ? `${res.app.businessName} est immédiatement en ligne sur SIKA.`
+        : `Complétez les informations manquantes : ${res.missingFields.join(', ')}.`,
+      'success'
+    );
+    showToast(
+      res.autoValidated
+        ? `Validation automatique réussie — ${res.app.businessName}`
+        : `Dossier enregistré — ${res.app.businessName}`
+    );
   };
 
   const handleUpdateAvatar = (dataUrl: string) => {
@@ -453,7 +464,7 @@ export default function App() {
 
   /* ═════════════════════════ RENDER (SITE ÉPURÉ, TYPO RÉDUITE) ═════════════════════════ */
   return (
-    <div className="min-h-screen flex flex-col pb-16 md:pb-0">
+    <div className="min-h-screen flex flex-col pb-24 md:pb-0">
       <Toast message={toast} />
       <Header
         view={view}
@@ -472,66 +483,67 @@ export default function App() {
       {view === 'home' && (
         <main className="flex-1">
           {/* HERO ARCHITECTURAL SOBRE EN FLEXBOX (GRIS GALET, GRAPHITE & OR BROSSÉ MAT) */}
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-12">
-            <div className="rounded-[28px] bg-[#EAEAE6] border border-[#DCDCD6] p-7 sm:p-11 lg:p-12">
-              <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-8 lg:gap-12">
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-12 pb-10 sm:pb-12">
+            <div className="rounded-[24px] sm:rounded-[28px] bg-[#EAEAE6] border border-[#DCDCD6] p-5 sm:p-11 lg:p-12">
+              <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-7 lg:gap-12">
                 <div className="flex-1 min-w-0 flex flex-col justify-center">
-                  <div className="self-start inline-flex items-center gap-2 rounded-full bg-white border border-[#DCDCD6] px-4 py-1.5 text-sm font-semibold tracking-wide text-[#3A3C40]">
+                  <div className="self-start inline-flex items-center gap-2 rounded-full bg-white border border-[#DCDCD6] px-3.5 py-1.5 text-xs sm:text-sm font-semibold tracking-wide text-[#3A3C40]">
                     <span className="w-2 h-2 rounded-full bg-[#B5945B]" />
                     <span>Maisons & Studios · Lomé</span>
                   </div>
 
-                  <h1 className="mt-5 text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[1.06] text-[#1E1F21]">
+                  <h1 className="mt-4 sm:mt-5 text-3xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[1.08] text-[#1E1F21]">
                     L’or du style, façonné à <span className="font-editorial italic font-normal text-[#9B7D48]">Lomé.</span>
                   </h1>
 
-                  <p className="mt-4 text-base sm:text-lg text-[#66686D] max-w-xl leading-relaxed">
+                  <p className="mt-3 sm:mt-4 text-sm sm:text-lg text-[#66686D] max-w-xl leading-relaxed">
                     Couture sur-mesure, coiffure, make-up et barbier : réservez directement auprès des meilleures adresses et partagez vos mesures IA.
                   </p>
 
-                  {/* Barre de recherche épurée + compteur en direct */}
+                  {/* Barre de recherche adaptée téléphone & bureau */}
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
                       navigate('explore');
                     }}
-                    className="mt-7 bg-white text-[#1E1F21] rounded-full border border-[#DCDCD6] p-2 flex items-center gap-2 max-w-xl shadow-2xs"
+                    className="mt-5 sm:mt-7 bg-white text-[#1E1F21] rounded-2xl sm:rounded-full border border-[#DCDCD6] p-1.5 sm:p-2 flex items-center gap-1.5 sm:gap-2 max-w-xl shadow-2xs"
                   >
-                    <div className="flex-1 flex items-center gap-2.5 pl-4 min-w-0">
-                      <Search className="w-5 h-5 text-[#66686D] shrink-0" />
+                    <div className="flex-1 flex items-center gap-2 pl-2.5 sm:pl-4 min-w-0">
+                      <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#66686D] shrink-0" />
                       <input
                         id="hero-search"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Kaba, Sénateur, Knotless, Tokoin…"
-                        className="w-full py-2 bg-transparent outline-none text-base placeholder:text-[#919398]"
+                        placeholder="Kaba, Sénateur, Tokoin…"
+                        className="w-full py-2 bg-transparent outline-none text-sm sm:text-base placeholder:text-[#919398]"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={() => requireAuth(locate)}
-                      className="p-2.5 rounded-full hover:bg-[#F4F4F2] text-[#66686D] hover:text-[#1E1F21] transition"
+                      className="p-2 sm:p-2.5 rounded-full hover:bg-[#F4F4F2] text-[#66686D] hover:text-[#1E1F21] transition shrink-0"
                       title="Autour de moi"
                     >
-                      <Crosshair className="w-5 h-5" />
+                      <Crosshair className="w-4 h-4 sm:w-5 sm:h-5" />
                     </button>
-                    <button type="submit" className="btn-ink !py-2.5 !px-5">
-                      Rechercher
+                    <button type="submit" className="btn-ink !py-2 !px-3.5 sm:!py-2.5 sm:!px-5 !text-sm shrink-0">
+                      <span className="hidden sm:inline">Rechercher</span>
+                      <span className="sm:hidden">Voir</span>
                     </button>
                   </form>
                   {query.trim() && (
-                    <p className="mt-2 ml-4 text-sm text-[#66686D]">
+                    <p className="mt-2 ml-3 text-sm text-[#66686D]">
                       <strong className="text-[#1E1F21]">{visible.length}</strong> adresse(s) correspondante(s)
                     </p>
                   )}
 
-                  {/* Filtres rapides en Flexbox */}
-                  <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                  {/* Filtres rapides scrollables sur téléphone */}
+                  <div className="mt-4 sm:mt-6 flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap -mx-1 px-1 pb-1">
                     {(['femme', 'homme'] as GenderPersona[]).map((g) => (
                       <button
                         key={g}
                         onClick={() => requireAuth(() => setGuestGender(gender === g ? null : g))}
-                        className={`px-4 py-2 rounded-full text-sm font-medium transition whitespace-nowrap border ${
+                        className={`px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium transition whitespace-nowrap border shrink-0 ${
                           gender === g
                             ? 'bg-[#232426] text-white border-[#232426]'
                             : 'bg-white text-[#66686D] border-[#DCDCD6] hover:border-[#232426] hover:text-[#1E1F21]'
@@ -540,7 +552,7 @@ export default function App() {
                         {g === 'femme' ? 'Vestiaire Femme' : 'Vestiaire Homme'}
                       </button>
                     ))}
-                    <span className="h-5 w-px bg-[#CFCFC8] mx-1 shrink-0 hidden sm:inline-block" />
+                    <span className="h-5 w-px bg-[#CFCFC8] mx-0.5 shrink-0" />
                     {cats.map((c) => (
                       <button
                         key={c}
@@ -550,11 +562,25 @@ export default function App() {
                             navigate('explore');
                           })
                         }
-                        className="px-3.5 py-2 rounded-full text-sm font-medium text-[#66686D] hover:text-[#1E1F21] transition whitespace-nowrap"
+                        className="px-3 py-2 rounded-full text-xs sm:text-sm font-medium text-[#66686D] bg-white/60 sm:bg-transparent border border-[#DCDCD6]/70 sm:border-transparent hover:text-[#1E1F21] transition whitespace-nowrap shrink-0"
                       >
                         {CATEGORY_META[c].label}
                       </button>
                     ))}
+                  </div>
+
+                  {/* Bandeau compact mobile (accès direct Mesures IA + compteur) */}
+                  <div className="lg:hidden mt-5 rounded-2xl bg-[#232426] text-white px-4 py-3.5 flex items-center justify-between gap-3 border border-[#35373A]">
+                    <div>
+                      <div className="text-lg font-extrabold leading-none">{visible.length} Maisons</div>
+                      <div className="text-[11px] text-[#D8C194] mt-1">Vérifiées & actives à Lomé</div>
+                    </div>
+                    <button
+                      onClick={openScannerSafe}
+                      className="px-3.5 py-2 rounded-full bg-[#B5945B] hover:bg-[#9D7F4B] text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition"
+                    >
+                      <Ruler className="w-3.5 h-3.5" /> Mesures IA
+                    </button>
                   </div>
                 </div>
 
@@ -643,27 +669,27 @@ export default function App() {
                 </p>
               </div>
               <div className="mt-7 flex items-center">
-                <button onClick={openScannerSafe} className="btn-ink">
+                <button onClick={openScannerSafe} className="btn-ink w-full sm:w-auto">
                   <Ruler className="w-4 h-4" /> {savedMorpho ? 'Voir mes mesures' : 'Calculer mes mesures'}
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 rounded-3xl bg-[#EAEAE6] border border-[#DCDCD6] p-8 flex flex-col justify-between">
+            <div className="flex-1 rounded-3xl bg-[#EAEAE6] border border-[#DCDCD6] p-6 sm:p-8 flex flex-col justify-between">
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-white border border-[#DCDCD6] text-[#232426] flex items-center justify-center mb-5">
                   <ShieldCheck className="w-5 h-5 stroke-[1.75]" />
                 </div>
                 <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#66686D]">
-                  Espace Professionnel
+                  Espace Professionnel · Validation Automatique
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-bold text-[#1E1F21] mt-1.5">Vous dirigez un atelier ou un salon ?</h3>
                 <p className="text-base text-[#66686D] mt-2 leading-relaxed">
-                  Inscrivez votre Maison simplement avec votre e-mail (sans mot de passe) — activation immédiate.
+                  Renseignez les informations de votre Maison : validation automatique immédiate et aperçu en direct bureau & téléphone.
                 </p>
               </div>
               <div className="mt-7 flex items-center">
-                <button onClick={() => setApplyOpen(true)} className="btn-saffron">
+                <button onClick={() => setApplyOpen(true)} className="btn-saffron w-full sm:w-auto">
                   Inscrire ma Maison <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -818,25 +844,24 @@ export default function App() {
             </div>
           ) : providerArtisan ? (
             <>
-              {/* Bannière officielle de notification de compte validé et actif */}
-              <div className="bg-[#E6F4EC] border-b border-trust/25">
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              {/* Bannière officielle de validation automatique (Graphite & Or Brossé) */}
+              <div className="bg-[#EAEAE6] border-b border-[#DCDCD6]">
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start sm:items-center gap-3">
-                    <CheckCircle2 className="w-6 h-6 text-trust shrink-0 mt-0.5 sm:mt-0" />
+                    <CheckCircle2 className="w-5 h-5 text-[#B5945B] shrink-0 mt-0.5 sm:mt-0" />
                     <div>
-                      <div className="text-sm sm:text-base font-extrabold text-trust">
-                        Compte Validé & Activé — Votre Maison est en ligne sur SIKA
+                      <div className="text-sm sm:text-base font-extrabold text-[#1E1F21]">
+                        Validation automatique active — Votre Maison est en ligne sur SIKA
                       </div>
-                      <p className="text-xs sm:text-sm text-ink-2 mt-0.5">
-                        {providerApp?.adminNote
-                          ? `Message de validation : « ${providerApp.adminNote} »`
-                          : 'Votre profil et vos créations sont désormais visibles par tous les clients.'}
+                      <p className="text-xs sm:text-sm text-[#66686D] mt-0.5">
+                        {providerApp?.adminNote ||
+                          'Toutes vos informations sont publiées et visibles sur ordinateur et téléphone.'}
                       </p>
                     </div>
                   </div>
                   <button
                     onClick={() => setProfile(providerArtisan)}
-                    className="text-xs sm:text-sm font-bold text-trust underline underline-offset-4 shrink-0"
+                    className="text-xs sm:text-sm font-bold text-[#1E1F21] hover:text-[#9B7D48] underline underline-offset-4 shrink-0 self-start sm:self-auto transition"
                   >
                     Voir ma fiche publique →
                   </button>
@@ -844,38 +869,38 @@ export default function App() {
               </div>
 
               <div className="bg-white border-b border-line">
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                   <div className="flex items-center gap-3.5">
                     {providerArtisan.avatar ? (
                       <img src={providerArtisan.avatar} className="w-12 h-12 rounded-xl object-cover" alt="" />
                     ) : (
-                      <span className="w-12 h-12 rounded-xl bg-ink text-saffron flex items-center justify-center font-editorial italic text-xl font-bold">
+                      <span className="w-12 h-12 rounded-xl bg-[#232426] text-[#D8C194] flex items-center justify-center font-editorial italic text-xl font-bold">
                         {providerArtisan.name[0] || 'S'}
                       </span>
                     )}
-                    <div>
-                      <div className="font-bold text-lg">{providerArtisan.name}</div>
+                    <div className="min-w-0">
+                      <div className="font-bold text-base sm:text-lg truncate">{providerArtisan.name}</div>
                       <span className="verified-badge">
-                        <ShieldCheck className="w-3.5 h-3.5" /> Maison Vérifiée SIKA
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#B5945B]" /> Maison Validée SIKA
                       </span>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
                     <button
                       onClick={() => setProSection('profile')}
-                      className={`chip ${proSection === 'profile' ? 'chip-active' : ''}`}
+                      className={`chip shrink-0 ${proSection === 'profile' ? 'chip-active' : ''}`}
                     >
-                      Modifier mon profil & photos
+                      Profil & Aperçu direct
                     </button>
                     <button
                       onClick={() => setProSection('messages')}
-                      className={`chip ${proSection === 'messages' ? 'chip-active' : ''}`}
+                      className={`chip shrink-0 ${proSection === 'messages' ? 'chip-active' : ''}`}
                     >
                       Messages clients
                     </button>
                     <button
                       onClick={() => setProSection('crm')}
-                      className={`chip ${proSection === 'crm' ? 'chip-active' : ''}`}
+                      className={`chip shrink-0 ${proSection === 'crm' ? 'chip-active' : ''}`}
                     >
                       Commandes & Mesures
                     </button>
@@ -885,9 +910,11 @@ export default function App() {
               {proSection === 'profile' ? (
                 <ProviderProfileEditor
                   artisan={providerArtisan}
+                  currentCurrency={currency}
                   onSaveProfile={(updated) => handleUpdateProviderProfile(providerArtisan.id, updated)}
                   onAddPhoto={(post) => handleAddPortfolioPhoto(providerArtisan.id, post)}
                   onRemovePhoto={(postId) => handleRemovePortfolioPhoto(providerArtisan.id, postId)}
+                  onOpenPublicProfile={() => setProfile(providerArtisan)}
                 />
               ) : proSection === 'messages' ? (
                 <ProviderMessages artisan={providerArtisan} />

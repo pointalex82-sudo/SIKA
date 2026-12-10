@@ -28,10 +28,17 @@
 
 @layer base {
 
-  /* Échelle typographique agrandie, lisible et confortable (112% mobile -> 118.75% desktop) */
+  /* Échelle typographique agrandie, lisible et adaptée au téléphone */
   html {
     -webkit-font-smoothing: antialiased;
-    font-size: 112%;
+    font-size: 105%;
+    overflow-x: clip;
+  }
+
+  @media (min-width: 400px) {
+    html {
+      font-size: 112%;
+    }
   }
 
   @media (min-width: 640px) {
@@ -46,6 +53,7 @@
     color: var(--color-ink);
     letter-spacing: -0.005em;
     line-height: 1.55;
+    overflow-x: clip;
   }
 
   h1,
@@ -152,6 +160,15 @@
 /* Mobile : zones sûres (encoche iPhone, barre de geste Android) */
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Animations */

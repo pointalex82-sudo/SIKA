@@ -26,11 +26,14 @@ export const Sheet: React.FC<{
   return (
     <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label={label}>
       <div className="absolute inset-0 bg-ink/60 backdrop-blur-sm animate-fadeIn" onClick={onClose} />
-      <div className={`relative w-full ${w} max-h-[94vh] overflow-y-auto bg-paper rounded-t-[28px] sm:rounded-[28px] shadow-2xl animate-sheet`}>
+      <div className={`relative w-full ${w} max-h-[95vh] sm:max-h-[92vh] overflow-y-auto bg-paper rounded-t-[28px] sm:rounded-[28px] shadow-2xl animate-sheet safe-bottom`}>
+        <div className="sm:hidden pt-2.5 pb-1 flex justify-center">
+          <span className="w-10 h-1 rounded-full bg-[#CFCFC8]" />
+        </div>
         <button
           onClick={onClose}
           aria-label="Fermer"
-          className="absolute right-4 top-4 z-10 w-10 h-10 rounded-full bg-white border border-line flex items-center justify-center hover:border-ink transition"
+          className="absolute right-3.5 top-3.5 sm:right-4 sm:top-4 z-10 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-line flex items-center justify-center hover:border-ink transition"
         >
           <X className="w-4 h-4" />
         </button>

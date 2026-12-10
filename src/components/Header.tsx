@@ -40,8 +40,8 @@ export const Header: React.FC<Props> = (p) => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[#F4F4F2]/88 text-[#1E1F21] backdrop-blur-md border-b border-[#E0E0DB]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-[72px] flex items-center justify-between gap-6">
+      <header className="sticky top-0 z-40 bg-[#F4F4F2]/90 text-[#1E1F21] backdrop-blur-md border-b border-[#E0E0DB]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-4 sm:gap-6">
           <div className="flex items-center gap-10">
             <button onClick={() => p.onNavigate('home')} className="flex items-center gap-2.5 shrink-0" aria-label="SIKA accueil">
               <span className="w-9 h-9 rounded-lg bg-[#232426] text-[#D8C194] flex items-center justify-center font-editorial italic text-xl leading-none font-bold border border-[#B5945B]/35">
@@ -193,29 +193,45 @@ export const Header: React.FC<Props> = (p) => {
         </div>
       </header>
 
-      {/* Barre du bas sur mobile */}
-      <nav aria-label="Navigation mobile" className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#F4F4F2]/95 text-[#1E1F21] backdrop-blur-md border-t border-[#E0E0DB] safe-bottom">
+      {/* Barre du bas optimisée téléphone */}
+      <nav
+        aria-label="Navigation mobile"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#F4F4F2]/96 text-[#1E1F21] backdrop-blur-md border-t border-[#DCDCD6] shadow-[0_-4px_20px_rgba(35,36,38,0.06)] safe-bottom"
+      >
         <div className="grid grid-cols-4">
-          {NAV.map((n) => (
-            <button
-              key={n.v}
-              onClick={() => p.onNavigate(n.v)}
-              className={`flex flex-col items-center gap-1 py-2.5 text-xs ${
-                p.view === n.v ? 'text-[#1E1F21] font-semibold' : 'text-[#66686D]'
-              }`}
-            >
-              {n.icon}
-              {n.l}
-            </button>
-          ))}
+          {NAV.map((n) => {
+            const active = p.view === n.v;
+            return (
+              <button
+                key={n.v}
+                onClick={() => p.onNavigate(n.v)}
+                className={`relative flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
+                  active ? 'text-[#1E1F21] font-bold' : 'text-[#66686D] font-medium'
+                }`}
+              >
+                {active && <span className="absolute top-0 w-8 h-0.5 rounded-full bg-[#B5945B]" />}
+                <span className={active ? 'text-[#B5945B]' : ''}>{n.icon}</span>
+                <span>{n.l}</span>
+              </button>
+            );
+          })}
           <button
-            onClick={() => (p.account ? (p.account.role === 'provider' ? p.onNavigate('pro') : p.onNavigate('client')) : p.onLogin())}
-            className={`flex flex-col items-center gap-1 py-2.5 text-xs ${
-              p.view === 'pro' || p.view === 'client' ? 'text-[#1E1F21] font-semibold' : 'text-[#66686D]'
+            onClick={() =>
+              p.account ? (p.account.role === 'provider' ? p.onNavigate('pro') : p.onNavigate('client')) : p.onLogin()
+            }
+            className={`relative flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
+              p.view === 'pro' || p.view === 'client' ? 'text-[#1E1F21] font-bold' : 'text-[#66686D] font-medium'
             }`}
           >
-            <User className="w-5 h-5" />
-            {p.account ? 'Mon espace' : 'Connexion'}
+            {(p.view === 'pro' || p.view === 'client') && (
+              <span className="absolute top-0 w-8 h-0.5 rounded-full bg-[#B5945B]" />
+            )}
+            <span className={p.view === 'pro' || p.view === 'client' ? 'text-[#B5945B]' : ''}>
+              {p.account?.role === 'provider' ? <Store className="w-5 h-5" /> : <User className="w-5 h-5" />}
+            </span>
+            <span>
+              {p.account ? (p.account.role === 'provider' ? 'Espace Pro' : 'Mon profil') : 'Connexion'}
+            </span>
           </button>
         </div>
       </nav>

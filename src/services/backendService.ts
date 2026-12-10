@@ -94,19 +94,51 @@ export function submitProviderApplication(app: ProviderApplication): ProviderApp
 }
 
 /**
- * Inscription prestataire simplifiée avec activation immédiate sur le site
- * (sans attente de validation manuelle ni pièces d'identité / diplômes).
+ * Vérifie quelles informations obligatoires manquent pour la validation automatique
+ * d'un prestataire (aucun justificatif d'identité ni mot de passe requis).
+ */
+export function getProviderApplicationMissingFields(app: Partial<ProviderApplication>): string[] {
+  const missing: string[] = [];
+  if (!app.businessName?.trim()) missing.push('Nom de la Maison');
+  if (!app.firstName?.trim()) missing.push('Nom du responsable');
+  if (!app.email?.trim() || !/^\S+@\S+\.\S+$/.test(app.email.trim())) missing.push('Adresse e-mail valide');
+  if (!app.phone?.trim() || app.phone.replace(/\D/g, '').length < 6) missing.push('Téléphone / WhatsApp');
+  if (!app.district?.trim() && !app.address?.trim()) missing.push('Quartier / Adresse');
+  if (!app.bio?.trim() || app.bio.trim().length < 10) missing.push('Description du savoir-faire');
+  if (!app.category) missing.push('Catégorie');
+  return missing;
+}
+
+export function isProviderApplicationComplete(app: Partial<ProviderApplication>): boolean {
+  return getProviderApplicationMissingFields(app).length === 0;
+}
+
+/**
+ * Inscription prestataire avec validation automatique immédiate
+ * dès que toutes les informations sont renseignées.
  */
 export async function submitAndActivateProviderApplication(
   rawApp: ProviderApplication
-): Promise<{ app: ProviderApplication; artisan: Artisan; applications: ProviderApplication[]; approvedArtisans: Artisan[] }> {
+): Promise<{
+  app: ProviderApplication;
+  artisan?: Artisan;
+  autoValidated: boolean;
+  missingFields: string[];
+  applications: ProviderApplication[];
+  approvedArtisans: Artisan[];
+}> {
   const reviewedAt = new Date().toISOString();
+  const missingFields = getProviderApplicationMissingFields(rawApp);
+  const autoValidated = missingFields.length === 0;
+
   const app: ProviderApplication = {
     ...rawApp,
-    status: 'verifie',
-    adminNote: 'Compte activé immédiatement lors de l’inscription.',
-    reviewedAt,
-    reviewedBy: 'auto',
+    status: autoValidated ? 'verifie' : 'en_attente_examen',
+    adminNote: autoValidated
+      ? 'Validation automatique effectuée : toutes les informations requises sont renseignées.'
+      : `En attente des informations manquantes : ${missingFields.join(', ')}.`,
+    reviewedAt: autoValidated ? reviewedAt : undefined,
+    reviewedBy: autoValidated ? 'auto-validation' : undefined,
   };
 
   const currentApps = getApplications();
@@ -115,61 +147,88 @@ export async function submitAndActivateProviderApplication(
 
   const artisanId = `artisan-${app.id}`;
   const businessLabel = app.businessName?.trim() || `Maison ${app.firstName}`;
-  const newArtisan: Artisan = {
-    id: artisanId,
-    name: `${businessLabel} — ${app.firstName}`,
-    title: app.specialties?.length ? app.specialties.slice(0, 2).join(' · ') : 'Maison SIKA',
-    category: app.category,
-    genderTarget: app.clientele || 'mixte',
-    rating: 5,
-    reviewsCount: 1,
-    verified: true,
-    verificationStatus: 'verifie',
-    verificationDossier: {
-      idCardUploaded: false,
-      portraitUploaded: !!app.portrait,
-      portraitUrl: app.portrait || '',
-      workshopPhotoUploaded: false,
-      diplomaUploaded: false,
-      yearsExperience: app.yearsExperience || 1,
-      legalStatus: 'Maison Inscrite SIKA · Lomé',
-      submittedAt: new Date(app.createdAt).toLocaleDateString('fr-FR'),
-      adminFeedback: 'Activation automatique immédiate.',
-    },
-    avatar: app.portrait || '',
-    coverImage: '',
-    bio: app.bio?.trim() || `${businessLabel} sur SIKA.`,
-    phone: app.phone || '',
-    whatsapp: (app.whatsapp || app.phone || '').replace(/\D/g, ''),
-    address: app.address ? `${app.address}, ${app.district ? `Quartier ${app.district}, ` : ''}${app.city}` : app.city || 'Lomé',
-    city: app.city || 'Lomé',
-    country: 'Togo',
-    coordinates: app.coordinates || { lat: 6.1375, lng: 1.2123 },
-    basePriceEUR: app.basePriceEUR || 23,
-    specialties: app.specialties?.length ? app.specialties : ['Sur-mesure'],
-    stats: { posts: 0, clients: 0, rating: 5 },
-    services: [
-      {
-        id: uid('srv'),
-        name: app.specialties?.[0] || 'Prestation Signature',
-        description: 'Prestation sur-mesure',
-        durationMinutes: 60,
-        priceEUR: app.basePriceEUR || 23,
-      },
-    ],
-    instagramFeed: [],
-  };
-
   let approved = readJSON<Artisan[]>(KEYS.approved, []);
-  approved = [...approved.filter((a) => a.id !== artisanId), newArtisan];
-  writeJSON(KEYS.approved, approved);
+  let newArtisan: Artisan | undefined;
+
+  if (autoValidated) {
+    const cleanAddress = [
+      app.address?.trim(),
+      app.district?.trim() && !app.address?.toLowerCase().includes(app.district.trim().toLowerCase())
+        ? `Quartier ${app.district.trim()}`
+        : '',
+      app.city?.trim() || 'Lomé',
+    ]
+      .filter(Boolean)
+      .join(', ');
+
+    newArtisan = {
+      id: artisanId,
+      name: `${businessLabel} — ${app.firstName}`,
+      title: app.specialties?.length ? app.specialties.slice(0, 2).join(' · ') : 'Maison SIKA',
+      category: app.category,
+      genderTarget: app.clientele || 'mixte',
+      rating: 5,
+      reviewsCount: 1,
+      verified: true,
+      verificationStatus: 'verifie',
+      verificationDossier: {
+        idCardUploaded: false,
+        portraitUploaded: !!app.portrait,
+        portraitUrl: app.portrait || '',
+        workshopPhotoUploaded: false,
+        diplomaUploaded: false,
+        yearsExperience: app.yearsExperience || 1,
+        legalStatus: 'Maison Validée Automatiquement · SIKA Lomé',
+        submittedAt: new Date(app.createdAt).toLocaleDateString('fr-FR'),
+        adminFeedback: 'Validation automatique — toutes les informations ont été renseignées.',
+      },
+      avatar: app.portrait || '',
+      coverImage: '',
+      bio: app.bio?.trim() || `${businessLabel} sur SIKA.`,
+      phone: app.phone || '',
+      whatsapp: (app.whatsapp || app.phone || '').replace(/\D/g, ''),
+      address: cleanAddress || app.city || 'Lomé',
+      city: app.city || 'Lomé',
+      country: 'Togo',
+      coordinates: app.coordinates || { lat: 6.1375, lng: 1.2123 },
+      basePriceEUR: app.basePriceEUR || 23,
+      specialties: app.specialties?.length ? app.specialties : ['Sur-mesure'],
+      stats: { posts: 0, clients: 0, rating: 5 },
+      services: [
+        {
+          id: uid('srv'),
+          name: app.specialties?.[0] || 'Prestation Signature',
+          description: 'Prestation sur-mesure en atelier ou salon',
+          durationMinutes: 60,
+          priceEUR: app.basePriceEUR || 23,
+        },
+      ],
+      instagramFeed: [],
+    };
+
+    approved = [...approved.filter((a) => a.id !== artisanId), newArtisan];
+    writeJSON(KEYS.approved, approved);
+
+    const logs = getAuditLogs();
+    logs.unshift({
+      id: uid('log'),
+      adminEmail: 'auto-validation@sika-lome.com',
+      adminRole: 'super_admin',
+      action: 'VALIDATION_DOSSIER',
+      targetId: app.id,
+      targetName: businessLabel,
+      note: 'Validation automatique : toutes les informations requises ont été renseignées.',
+      createdAt: reviewedAt,
+    });
+    writeJSON(KEYS.audit, logs);
+  }
 
   const accounts = readJSON<Account[]>(KEYS.accounts, []);
   const nextAccount: Account = {
     role: 'provider',
     id: `pro-${app.id}`,
     applicationId: app.id,
-    artisanId,
+    artisanId: autoValidated ? artisanId : undefined,
     firstName: app.firstName,
     businessName: businessLabel,
     email: app.email.trim().toLowerCase(),
@@ -183,20 +242,7 @@ export async function submitAndActivateProviderApplication(
     : [...accounts, nextAccount];
   writeJSON(KEYS.accounts, nextAccounts);
 
-  const logs = getAuditLogs();
-  logs.unshift({
-    id: uid('log'),
-    adminEmail: 'system@sika-lome.com',
-    adminRole: 'super_admin',
-    action: 'VALIDATION_DOSSIER',
-    targetId: app.id,
-    targetName: businessLabel,
-    note: 'Activation immédiate à l’inscription (sans attente admin)',
-    createdAt: reviewedAt,
-  });
-  writeJSON(KEYS.audit, logs);
-
-  return { app, artisan: newArtisan, applications: updatedApps, approvedArtisans: approved };
+  return { app, artisan: newArtisan, autoValidated, missingFields, applications: updatedApps, approvedArtisans: approved };
 }
 
 export function getSuspendedArtisanIds(): string[] {

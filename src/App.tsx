@@ -391,40 +391,38 @@ export default function App() {
         onOpenScanner={() => setScannerOpen(true)}
       />
 
-      {/* ═════════ ACCUEIL CHALEUREUX & COLORÉ ═════════ */}
+      {/* ═════════ ACCUEIL HAUT DE GAMME & SOBRE ═════════ */}
       {view === 'home' && (
         <main className="flex-1">
-          {/* HERO VIBRANT ÉMERAUDE & OR SIKA */}
+          {/* HERO ARCHITECTURAL OBSIDIENNE & OR CHAMPAGNE */}
           <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-12">
-            <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#0B4631] via-[#0F6848] to-[#17463C] text-white p-7 sm:p-12 shadow-xl border border-white/10">
-              {/* Halos colorés chauds */}
-              <div className="pointer-events-none absolute -top-24 -right-16 w-80 h-80 rounded-full bg-[#FFC21A]/25 blur-3xl" />
-              <div className="pointer-events-none absolute -bottom-24 left-1/3 w-72 h-72 rounded-full bg-[#D45D32]/25 blur-3xl" />
+            <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#141311] via-[#1C1A17] to-[#24201B] text-white p-7 sm:p-12 shadow-xl border border-[#2F2B24]">
+              <div className="pointer-events-none absolute -top-24 -right-20 w-80 h-80 rounded-full bg-[#C8A252]/15 blur-3xl" />
 
               <div className="relative">
-                <div className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur-md border border-white/20 px-4 py-1.5 text-sm font-semibold text-[#FFE596]">
-                  <ShieldCheck className="w-4 h-4 text-[#FFC21A]" />
-                  <span>Maisons & Studios à Lomé</span>
+                <div className="inline-flex items-center gap-2 rounded-full bg-white/8 border border-white/15 px-4 py-1.5 text-xs font-semibold tracking-wide text-[#E5C98B]">
+                  <ShieldCheck className="w-4 h-4 text-[#C8A252]" />
+                  <span>Maisons & Studios de Référence à Lomé</span>
                 </div>
 
                 <h1 className="mt-5 text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.06] max-w-3xl text-white">
-                  L’or du style, façonné à <span className="font-editorial italic font-normal text-[#FFC21A]">Lomé.</span>
+                  L’or du style, façonné à <span className="font-editorial italic font-normal text-[#DFBE76]">Lomé.</span>
                 </h1>
 
-                <p className="mt-4 text-base sm:text-lg text-white/85 max-w-2xl leading-relaxed">
+                <p className="mt-4 text-base sm:text-lg text-white/75 max-w-2xl leading-relaxed">
                   Couture sur-mesure, coiffure, make-up et barbier : réservez directement auprès des meilleures adresses et partagez vos mesures IA.
                 </p>
 
-                {/* Barre de recherche lumineuse */}
+                {/* Barre de recherche épurée */}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
                     navigate('explore');
                   }}
-                  className="mt-7 bg-white text-ink rounded-full border-2 border-[#FFC21A]/60 p-2 flex items-center gap-1.5 max-w-xl shadow-lg"
+                  className="mt-7 bg-white text-ink rounded-full border border-[#C8A252]/40 p-2 flex items-center gap-1.5 max-w-xl shadow-lg"
                 >
                   <div className="flex-1 flex items-center gap-2.5 pl-4 min-w-0">
-                    <Search className="w-5 h-5 text-trust shrink-0" />
+                    <Search className="w-5 h-5 text-muted shrink-0" />
                     <input
                       id="hero-search"
                       value={query}
@@ -436,32 +434,32 @@ export default function App() {
                   <button
                     type="button"
                     onClick={locate}
-                    className="p-2.5 rounded-full hover:bg-paper text-muted hover:text-trust"
+                    className="p-2.5 rounded-full hover:bg-paper text-muted hover:text-ink"
                     title="Autour de moi"
                   >
                     <Crosshair className="w-5 h-5" />
                   </button>
-                  <button type="submit" className="btn-saffron !py-2.5 !px-5">
+                  <button type="submit" className="btn-ink !py-2.5 !px-5">
                     Rechercher
                   </button>
                 </form>
 
-                {/* Filtres rapides colorés */}
+                {/* Filtres rapides sobres */}
                 <div className="mt-6 flex items-center gap-2.5 overflow-x-auto no-scrollbar">
                   {(['femme', 'homme'] as GenderPersona[]).map((g) => (
                     <button
                       key={g}
                       onClick={() => setGuestGender(gender === g ? null : g)}
-                      className={`px-4 py-2 rounded-full text-sm font-bold transition whitespace-nowrap ${
+                      className={`px-4 py-2 rounded-full text-sm font-semibold transition whitespace-nowrap ${
                         gender === g
-                          ? 'bg-[#FFC21A] text-ink shadow-md'
-                          : 'bg-white/15 text-white border border-white/20 hover:bg-white/25'
+                          ? 'bg-[#C8A252] text-[#141311]'
+                          : 'bg-white/10 text-white/85 border border-white/15 hover:bg-white/15'
                       }`}
                     >
                       {g === 'femme' ? 'Vestiaire Femme' : 'Vestiaire Homme'}
                     </button>
                   ))}
-                  <span className="h-5 w-px bg-white/25 mx-1 shrink-0" />
+                  <span className="h-5 w-px bg-white/20 mx-1 shrink-0" />
                   {cats.map((c) => (
                     <button
                       key={c}
@@ -469,7 +467,7 @@ export default function App() {
                         setCategory(c);
                         navigate('explore');
                       }}
-                      className="px-4 py-2 rounded-full text-sm font-semibold bg-white/10 text-white border border-white/20 hover:bg-[#FFC21A] hover:text-ink hover:border-[#FFC21A] transition whitespace-nowrap"
+                      className="px-4 py-2 rounded-full text-sm font-medium bg-white/6 text-white/80 border border-white/12 hover:border-[#C8A252] hover:text-white transition whitespace-nowrap"
                     >
                       {CATEGORY_META[c].label}
                     </button>
@@ -483,13 +481,13 @@ export default function App() {
           <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
             <div className="flex items-end justify-between gap-4 mb-6">
               <div>
-                <span className="eyebrow text-terracotta">Répertoire Officiel</span>
+                <span className="eyebrow text-[#9A7830]">Répertoire Officiel</span>
                 <h2 className="text-2xl sm:text-3xl font-extrabold mt-1">Maisons & Studios à Lomé</h2>
                 <p className="text-sm sm:text-base text-muted mt-1">
                   Sélectionnez une adresse pour voir ses prestations, tarifs et réserver.
                 </p>
               </div>
-              <button onClick={() => navigate('explore')} className="text-sm sm:text-base font-bold text-trust underline underline-offset-4 shrink-0">
+              <button onClick={() => navigate('explore')} className="text-sm sm:text-base font-bold text-ink underline underline-offset-4 hover:text-[#9A7830] transition shrink-0">
                 Tout voir ({visible.length})
               </button>
             </div>
@@ -501,15 +499,15 @@ export default function App() {
             </div>
           </section>
 
-          {/* BANDEAU COLORÉ : MESURES IA & DEVENIR PARTENAIRE */}
+          {/* BANDEAU HAUT DE GAMME : MESURES IA & DEVENIR PARTENAIRE */}
           <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-20 grid md:grid-cols-2 gap-6">
-            <div className="rounded-3xl bg-gradient-to-br from-[#FFC21A] via-[#FFB31A] to-[#F59E0B] text-ink p-7 sm:p-8 flex flex-col justify-between shadow-lg">
+            <div className="rounded-3xl bg-[#EAE1D3] border border-[#D8CBB6] text-ink p-7 sm:p-8 flex flex-col justify-between">
               <div>
-                <span className="inline-block text-xs font-extrabold uppercase tracking-wider bg-ink/10 text-ink px-3 py-1 rounded-full">
+                <span className="inline-block text-xs font-bold uppercase tracking-[0.16em] text-[#8E6D28]">
                   Sur-mesure
                 </span>
-                <h3 className="text-2xl sm:text-3xl font-extrabold mt-3">Passeport Morphologique IA</h3>
-                <p className="text-sm sm:text-base text-ink/85 mt-2 leading-relaxed">
+                <h3 className="text-2xl sm:text-3xl font-extrabold mt-2">Passeport Morphologique IA</h3>
+                <p className="text-sm sm:text-base text-ink-2 mt-2 leading-relaxed">
                   Enregistrez vos mensurations une seule fois et joignez-les à vos rendez-vous couture ou inspirations Pinterest.
                 </p>
               </div>
@@ -520,13 +518,13 @@ export default function App() {
               </div>
             </div>
 
-            <div className="rounded-3xl bg-gradient-to-br from-[#9E3A1C] via-[#B84624] to-[#6E2312] text-white p-7 sm:p-8 flex flex-col justify-between shadow-lg">
+            <div className="rounded-3xl bg-[#161513] border border-[#2C2822] text-white p-7 sm:p-8 flex flex-col justify-between">
               <div>
-                <span className="inline-block text-xs font-extrabold uppercase tracking-wider bg-white/15 text-[#FFE596] px-3 py-1 rounded-full">
+                <span className="inline-block text-xs font-bold uppercase tracking-[0.16em] text-[#C8A252]">
                   Espace Professionnel
                 </span>
-                <h3 className="text-2xl sm:text-3xl font-extrabold mt-3">Vous dirigez un atelier ou un salon ?</h3>
-                <p className="text-sm sm:text-base text-white/85 mt-2 leading-relaxed">
+                <h3 className="text-2xl sm:text-3xl font-extrabold mt-2">Vous dirigez un atelier ou un salon ?</h3>
+                <p className="text-sm sm:text-base text-white/75 mt-2 leading-relaxed">
                   Inscrivez votre Maison en 30 secondes avec votre e-mail, votre code et une photo de vous — activation immédiate.
                 </p>
               </div>
@@ -801,24 +799,24 @@ export default function App() {
         </main>
       )}
 
-      {/* ═════════ PIED DE PAGE COLORÉ & ANCRÉ ═════════ */}
-      <footer className="mt-auto border-t border-white/10 bg-[#121815] text-white/80">
+      {/* ═════════ PIED DE PAGE HAUT DE GAMME ═════════ */}
+      <footer className="mt-auto border-t border-white/10 bg-[#141311] text-white/75">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-9 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
           <div className="flex items-center gap-2.5">
-            <span className="w-7 h-7 rounded-lg bg-[#FFC21A] text-ink flex items-center justify-center font-editorial italic text-base font-bold">
+            <span className="w-7 h-7 rounded-lg bg-[#C8A252] text-[#141311] flex items-center justify-center font-editorial italic text-base font-bold">
               S
             </span>
             <span className="font-bold text-white">SIKA</span>
             <span>· Maisons & Studios à Lomé · Paiements T-Money & Flooz</span>
           </div>
           <div className="flex items-center gap-5 font-medium">
-            <button onClick={() => navigate('explore')} className="hover:text-[#FFC21A] transition">
+            <button onClick={() => navigate('explore')} className="hover:text-[#DFBE76] transition">
               Maisons
             </button>
-            <button onClick={() => navigate('photos')} className="hover:text-[#FFC21A] transition">
+            <button onClick={() => navigate('photos')} className="hover:text-[#DFBE76] transition">
               + Photos
             </button>
-            <button onClick={() => setApplyOpen(true)} className="hover:text-[#FFC21A] transition">
+            <button onClick={() => setApplyOpen(true)} className="hover:text-[#DFBE76] transition">
               Devenir partenaire
             </button>
           </div>

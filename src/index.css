@@ -12,21 +12,18 @@
   --font-display: 'Inter Tight', system-ui, sans-serif;
   --font-editorial: 'Instrument Serif', Georgia, serif;
 
-  --color-ink: #121614;
-  --color-ink-2: #2C332F;
-  --color-paper: #FAF3E6;
+  --color-ink: #141311;
+  --color-ink-2: #2D2A26;
+  --color-paper: #F4EFE7;
   --color-card: #FFFFFF;
-  --color-muted: #5F635E;
-  --color-line: #E6DAC6;
-  --color-saffron: #FFC21A;
-  --color-saffron-deep: #E5A000;
-  --color-trust: #0F7A52;
-  --color-trust-soft: #E0F5EC;
-  --color-terracotta: #D45D32;
-  --color-berry: #B83B5E;
-  --color-indigo: #1D3557;
-  --color-blush: #FFE6D6;
-  --color-danger: #D7372B;
+  --color-muted: #6C665E;
+  --color-line: #E2D9CB;
+  --color-saffron: #C8A252;
+  --color-saffron-deep: #B08B3E;
+  --color-trust: #16523E;
+  --color-trust-soft: #E6F0EC;
+  --color-blush: #EFE6D8;
+  --color-danger: #B4322A;
 }
 
 @layer base {
@@ -43,9 +40,7 @@
   body {
     font-family: var(--font-sans);
     background:
-      radial-gradient(1100px 520px at 8% -4%, rgba(255, 194, 26, 0.22), transparent 60%),
-      radial-gradient(900px 480px at 94% 6%, rgba(15, 122, 82, 0.14), transparent 58%),
-      radial-gradient(900px 500px at 50% 100%, rgba(212, 93, 50, 0.10), transparent 60%),
+      radial-gradient(900px 420px at 50% -10%, rgba(200, 162, 82, 0.10), transparent 65%),
       var(--color-paper);
     color: var(--color-ink);
     letter-spacing: -0.005em;

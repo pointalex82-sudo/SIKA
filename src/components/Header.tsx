@@ -40,10 +40,10 @@ export const Header: React.FC<Props> = (p) => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[#121815]/95 text-white backdrop-blur-xl border-b border-white/10 shadow-sm">
+      <header className="sticky top-0 z-40 bg-[#141311]/95 text-white backdrop-blur-xl border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-8">
           <button onClick={() => p.onNavigate('home')} className="flex items-center gap-2.5 shrink-0" aria-label="SIKA accueil">
-            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FFC21A] to-[#E68A00] text-ink flex items-center justify-center font-editorial italic text-xl leading-none font-bold shadow-sm">
+            <span className="w-9 h-9 rounded-xl bg-[#C8A252] text-[#141311] flex items-center justify-center font-editorial italic text-xl leading-none font-bold">
               S
             </span>
             <span className="font-extrabold text-xl tracking-tight text-white">SIKA</span>
@@ -56,8 +56,8 @@ export const Header: React.FC<Props> = (p) => {
                 onClick={() => p.onNavigate(n.v)}
                 className={`px-4 py-2 rounded-full text-[15px] font-semibold transition inline-flex items-center gap-1.5 ${
                   p.view === n.v
-                    ? 'bg-[#FFC21A] text-ink shadow-sm'
-                    : 'text-white/80 hover:bg-white/10 hover:text-white'
+                    ? 'bg-white text-[#141311]'
+                    : 'text-white/75 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 {n.v === 'photos' && <Plus className="w-4 h-4" />}
@@ -167,14 +167,14 @@ export const Header: React.FC<Props> = (p) => {
       </header>
 
       {/* Barre du bas sur mobile : 4 entrées confortables */}
-      <nav aria-label="Navigation mobile" className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#121815]/95 text-white backdrop-blur-xl border-t border-white/10 safe-bottom">
+      <nav aria-label="Navigation mobile" className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#141311]/95 text-white backdrop-blur-xl border-t border-white/10 safe-bottom">
         <div className="grid grid-cols-4">
           {NAV.map((n) => (
             <button
               key={n.v}
               onClick={() => p.onNavigate(n.v)}
               className={`flex flex-col items-center gap-1 py-2.5 text-xs ${
-                p.view === n.v ? 'text-[#FFC21A] font-bold' : 'text-white/70'
+                p.view === n.v ? 'text-[#C8A252] font-bold' : 'text-white/70'
               }`}
             >
               {n.icon}
@@ -184,7 +184,7 @@ export const Header: React.FC<Props> = (p) => {
           <button
             onClick={() => (p.account ? (p.account.role === 'provider' ? p.onNavigate('pro') : p.onOpenScanner()) : p.onLogin())}
             className={`flex flex-col items-center gap-1 py-2.5 text-xs ${
-              p.view === 'pro' ? 'text-[#FFC21A] font-bold' : 'text-white/70'
+              p.view === 'pro' ? 'text-[#C8A252] font-bold' : 'text-white/70'
             }`}
           >
             <User className="w-5 h-5" />

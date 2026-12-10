@@ -2,37 +2,80 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Règles de démarrage SIKA (accès ouvert pour le lancement & tests)
-    // À restreindre par request.auth.uid une fois tous les comptes migrés sur Firebase Auth.
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'pointalex82@gmail.com';
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['couture', 'coiffure', 'maquillage', 'barbier'];
+    }
+
+    // 1. Maisons & Studios publiés sur SIKA
     match /artisans/{artisanId} {
       allow read: if true;
-      allow write: if true;
+      allow create, update: if request.resource.data.keys().hasAll(['id', 'name', 'category'])
+        && isNonEmptyString(request.resource.data.name, 160)
+        && isValidCategory(request.resource.data.category);
+      allow delete: if isAdmin();
     }
 
+    // 2. Dossiers prestataires (validation automatique)
     match /provider_applications/{appId} {
       allow read: if true;
-      allow write: if true;
+      allow create, update: if request.resource.data.keys().hasAll(['id', 'email', 'businessName', 'category'])
+        && isNonEmptyString(request.resource.data.email, 160)
+        && isNonEmptyString(request.resource.data.businessName, 160)
+        && isValidCategory(request.resource.data.category);
+      allow delete: if isAdmin();
     }
 
+    // 3. Comptes Clients & Prestataires (Google Auth + accès rapide)
     match /users/{userId} {
       allow read: if true;
-      allow write: if true;
+      allow create, update: if request.resource.data.keys().hasAll(['id', 'role', 'email'])
+        && request.resource.data.role in ['client', 'provider']
+        && isNonEmptyString(request.resource.data.email, 160);
+      allow delete: if isAdmin();
     }
 
+    // 4. Messagerie entre Clients et Maisons
     match /chat_threads/{threadId} {
       allow read: if true;
-      allow write: if true;
+      allow create, update: if request.resource.data.keys().hasAll(['id', 'clientId', 'artisanId', 'messages'])
+        && request.resource.data.messages is list
+        && request.resource.data.messages.size() <= 500;
+      allow delete: if isAdmin();
     }
 
+    // 5. Avis clients vérifiés
     match /reviews/{reviewId} {
       allow read: if true;
-      allow write: if true;
+      allow create: if request.resource.data.keys().hasAll(['id', 'artisanId', 'author', 'rating', 'comment'])
+        && isNonEmptyString(request.resource.data.author, 80)
+        && isNonEmptyString(request.resource.data.comment, 1000)
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5;
+      allow update, delete: if isAdmin();
     }
 
+    // 6. Réservations & Rendez-vous
     match /bookings/{bookingId} {
       allow read: if true;
-      allow write: if true;
+      allow create, update: if request.resource.data.keys().hasAll(['id', 'clientName', 'serviceName'])
+        && isNonEmptyString(request.resource.data.clientName, 120)
+        && isNonEmptyString(request.resource.data.serviceName, 200);
+      allow delete: if isAdmin();
+    }
+
+    // Blocage par défaut de toute autre collection
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
-

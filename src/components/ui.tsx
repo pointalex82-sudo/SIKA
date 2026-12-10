@@ -123,55 +123,75 @@ export const UploadTile: React.FC<{
   hint: string;
   value?: string;
   onFile: (f: File) => void;
+  onRemove?: () => void;
   accept?: string;
   aspect?: string;
   error?: boolean;
   capture?: boolean;
-}> = ({ label, hint, value, onFile, accept = 'image/*', aspect = 'aspect-[4/3]', error, capture }) => {
+}> = ({ label, hint, value, onFile, onRemove, accept = 'image/*', aspect = 'aspect-[4/3]', error, capture }) => {
   const ref = useRef<HTMLInputElement>(null);
   const isImage = value?.startsWith('data:image') || value?.startsWith('http');
   return (
-    <button
-      type="button"
-      onClick={() => ref.current?.click()}
-      className={`group relative w-full ${aspect} rounded-2xl border-2 border-dashed overflow-hidden text-left transition-all ${
-        value ? 'border-trust bg-white' : error ? 'border-danger bg-danger/5' : 'border-line bg-white hover:border-ink'
-      }`}
-    >
-      <input
-        ref={ref}
-        type="file"
-        accept={accept}
-        {...(capture ? { capture: 'environment' as any } : {})}
-        className="hidden"
-        onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
-      />
-      {value && isImage ? (
-        <>
-          <img src={value} alt={label} className="absolute inset-0 w-full h-full object-cover" />
-          <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-ink/80 to-transparent flex items-center justify-between">
-            <span className="text-white text-xs font-semibold flex items-center gap-1.5">
-              <span className="w-4 h-4 rounded-full bg-trust flex items-center justify-center"><Check className="w-2.5 h-2.5" strokeWidth={3} /></span>
-              {label}
-            </span>
-            <span className="text-[11px] text-white/80 underline">Remplacer</span>
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => ref.current?.click()}
+        className={`group relative w-full ${aspect} rounded-2xl border-2 border-dashed overflow-hidden text-left transition-all ${
+          value ? 'border-trust bg-white' : error ? 'border-danger bg-danger/5' : 'border-line bg-white hover:border-ink'
+        }`}
+      >
+        <input
+          ref={ref}
+          type="file"
+          accept={accept}
+          {...(capture ? { capture: 'user' as any } : {})}
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) onFile(file);
+            e.target.value = '';
+          }}
+        />
+        {value && isImage ? (
+          <>
+            <img src={value} alt={label} className="absolute inset-0 w-full h-full object-cover" />
+            <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-ink/80 to-transparent flex items-center justify-between">
+              <span className="text-white text-xs font-semibold flex items-center gap-1.5">
+                <span className="w-4 h-4 rounded-full bg-trust flex items-center justify-center"><Check className="w-2.5 h-2.5" strokeWidth={3} /></span>
+                {label}
+              </span>
+              <span className="text-[11px] text-white/80 underline">Remplacer</span>
+            </div>
+          </>
+        ) : value ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-trust">
+            <FileText className="w-8 h-8" />
+            <span className="text-xs font-semibold">{label} — document ajouté</span>
           </div>
-        </>
-      ) : value ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-trust">
-          <FileText className="w-8 h-8" />
-          <span className="text-xs font-semibold">{label} — document ajouté</span>
-        </div>
-      ) : (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center">
-          <div className="w-11 h-11 rounded-full bg-paper border border-line flex items-center justify-center group-hover:bg-ink group-hover:text-white transition">
-            {accept.includes('pdf') ? <Upload className="w-4 h-4" /> : <ImageIcon className="w-4 h-4" />}
+        ) : (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center">
+            <div className="w-11 h-11 rounded-full bg-paper border border-line flex items-center justify-center group-hover:bg-ink group-hover:text-white transition">
+              {accept.includes('pdf') ? <Upload className="w-4 h-4" /> : <ImageIcon className="w-4 h-4" />}
+            </div>
+            <span className="text-sm font-semibold text-ink">{label}</span>
+            <span className="text-xs text-muted leading-snug">{hint}</span>
           </div>
-          <span className="text-sm font-semibold text-ink">{label}</span>
-          <span className="text-xs text-muted leading-snug">{hint}</span>
-        </div>
+        )}
+      </button>
+      {value && onRemove && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove();
+          }}
+          aria-label="Retirer la photo"
+          className="absolute top-2.5 right-2.5 z-10 px-2.5 py-1 rounded-full bg-ink/85 hover:bg-danger text-white text-[11px] font-semibold flex items-center gap-1 shadow-md transition"
+        >
+          <X className="w-3 h-3" /> Retirer
+        </button>
       )}
-    </button>
+    </div>
   );
 };
 

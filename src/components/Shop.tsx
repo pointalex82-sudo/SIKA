@@ -32,11 +32,21 @@ interface ShopProps {
 
 export const ProductCard: React.FC<{ p: Product; artisan?: Artisan; currency: Currency; onOpen: () => void }> = ({ p, artisan, currency, onOpen }) => (
   <button onClick={onOpen} className="group text-left">
-    <div className="relative aspect-[4/5] rounded-2xl overflow-hidden bg-line">
-      <img src={p.image} alt={p.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover img-zoom" />
-      <span className="absolute top-3 left-3 bg-white/95 text-ink text-xs font-bold px-3 py-1 rounded-full">{PRODUCT_KIND_LABEL[p.kind]}</span>
-      {p.stock <= 10 && <span className="absolute top-3 right-3 bg-saffron text-ink text-xs font-bold px-3 py-1 rounded-full">Plus que {p.stock}</span>}
-    </div>
+    {p.image ? (
+      <div className="relative aspect-[4/5] rounded-2xl overflow-hidden bg-line">
+        <img src={p.image} alt={p.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover img-zoom" />
+        <span className="absolute top-3 left-3 bg-white/95 text-ink text-xs font-bold px-3 py-1 rounded-full">{PRODUCT_KIND_LABEL[p.kind]}</span>
+        {p.stock <= 10 && <span className="absolute top-3 right-3 bg-saffron text-ink text-xs font-bold px-3 py-1 rounded-full">Plus que {p.stock}</span>}
+      </div>
+    ) : (
+      <div className="relative rounded-2xl border border-line bg-white p-5 flex flex-col justify-between min-h-[130px] group-hover:border-ink transition">
+        <div className="flex items-center justify-between gap-2">
+          <span className="bg-paper text-ink text-xs font-bold px-3 py-1 rounded-full border border-line">{PRODUCT_KIND_LABEL[p.kind]}</span>
+          {p.stock <= 10 && <span className="bg-saffron text-ink text-xs font-bold px-2.5 py-1 rounded-full">Stock {p.stock}</span>}
+        </div>
+        <div className="mt-4 text-xs text-muted line-clamp-2">{p.description}</div>
+      </div>
+    )}
     <div className="mt-3.5 flex items-start justify-between gap-3">
       <div className="min-w-0">
         <h3 className="font-bold text-base leading-snug line-clamp-2 group-hover:underline underline-offset-4">{p.name}</h3>
@@ -113,10 +123,12 @@ export const Shop: React.FC<ShopProps> = ({ products, artisans, currency, gender
 
       <Sheet open={!!open} onClose={() => setOpen(null)} size="lg" label="Produit">
         {open && seller && (
-          <div className="grid md:grid-cols-2">
-            <div className="relative aspect-square md:aspect-auto md:min-h-[520px] bg-line">
-              <img src={open.image} alt={open.name} className="absolute inset-0 w-full h-full object-cover md:rounded-l-[28px]" />
-            </div>
+          <div className={open.image ? 'grid md:grid-cols-2' : ''}>
+            {open.image && (
+              <div className="relative aspect-square md:aspect-auto md:min-h-[520px] bg-line">
+                <img src={open.image} alt={open.name} className="absolute inset-0 w-full h-full object-cover md:rounded-l-[28px]" />
+              </div>
+            )}
             <div className="p-6 sm:p-8 flex flex-col">
               <span className="eyebrow">{PRODUCT_KIND_LABEL[open.kind]}</span>
               <h2 className="text-2xl sm:text-3xl font-extrabold mt-2 pr-10">{open.name}</h2>
@@ -131,7 +143,13 @@ export const Shop: React.FC<ShopProps> = ({ products, artisans, currency, gender
               </p>
 
               <button onClick={() => { setOpen(null); onOpenArtisan(seller); }} className="mt-6 flex items-center gap-3 p-3 rounded-2xl border border-line bg-white hover:border-ink transition text-left">
-                <img src={seller.avatar} className="w-12 h-12 rounded-xl object-cover" alt="" />
+                {seller.avatar ? (
+                  <img src={seller.avatar} className="w-12 h-12 rounded-xl object-cover" alt="" />
+                ) : (
+                  <span className="w-12 h-12 rounded-xl bg-ink text-saffron flex items-center justify-center font-editorial italic text-xl font-bold shrink-0">
+                    {seller.name[0] || 'S'}
+                  </span>
+                )}
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold text-sm truncate">{seller.name}</div>
                   <div className="text-xs text-muted flex items-center gap-2">

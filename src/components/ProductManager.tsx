@@ -44,7 +44,7 @@ export const ProductManager: React.FC<Props> = ({ artisan, products, currency, o
 
   const save = () => {
     setTried(true);
-    if (!edit || !edit.name.trim() || !edit.image || edit.priceEUR <= 0) return;
+    if (!edit || !edit.name.trim() || edit.priceEUR <= 0) return;
     onSave(edit);
     setEdit(null);
     setTried(false);
@@ -77,13 +77,20 @@ export const ProductManager: React.FC<Props> = ({ artisan, products, currency, o
         <div className="mt-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
           {mine.map((p) => (
             <div key={p.id} className="card overflow-hidden group">
-              <div className="relative aspect-[4/3] bg-line">
-                <img src={p.image} className="absolute inset-0 w-full h-full object-cover" alt={p.name} />
-                <div className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition">
-                  <button onClick={() => setEdit(p)} className="w-8 h-8 rounded-full bg-white flex items-center justify-center" aria-label="Modifier">
+              <div className="relative aspect-[4/3] bg-paper border-b border-line">
+                {p.image ? (
+                  <img src={p.image} className="absolute inset-0 w-full h-full object-cover" alt={p.name} />
+                ) : (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-muted gap-1">
+                    <Package className="w-7 h-7 opacity-50" />
+                    <span className="text-[11px]">Sans photo</span>
+                  </div>
+                )}
+                <div className="absolute top-2 right-2 flex gap-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition">
+                  <button onClick={() => setEdit(p)} className="w-8 h-8 rounded-full bg-white border border-line flex items-center justify-center" aria-label="Modifier">
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
-                  <button onClick={() => confirm('Supprimer ce produit ?') && onDelete(p.id)} className="w-8 h-8 rounded-full bg-white text-danger flex items-center justify-center" aria-label="Supprimer">
+                  <button onClick={() => confirm('Supprimer ce produit ?') && onDelete(p.id)} className="w-8 h-8 rounded-full bg-white border border-line text-danger flex items-center justify-center" aria-label="Supprimer">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -108,12 +115,12 @@ export const ProductManager: React.FC<Props> = ({ artisan, products, currency, o
             <div className="mt-6 grid sm:grid-cols-[1fr_1.2fr] gap-6">
               <div>
                 <UploadTile
-                  label="Photo du produit"
-                  hint="Lumière naturelle, fond simple"
+                  label="+ Photo du produit (optionnelle)"
+                  hint="Vous pouvez ajouter ou retirer la photo à tout moment"
                   value={edit.image}
                   aspect="aspect-[4/5]"
-                  error={tried && !edit.image}
                   onFile={async (f) => setEdit({ ...edit, image: await fileToDataUrl(f, 800) })}
+                  onRemove={() => setEdit({ ...edit, image: '' })}
                 />
               </div>
               <div className="space-y-4">

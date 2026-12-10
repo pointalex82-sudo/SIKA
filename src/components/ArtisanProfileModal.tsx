@@ -142,11 +142,17 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
             {/* Avatar with luxury ring */}
             <div className="relative shrink-0">
               <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 bg-gradient-to-tr from-[#0F7A4C] via-[#E28E5C] to-[#0E0E0C]">
-                <img
-                  src={artisan.avatar}
-                  alt={artisan.name}
-                  className="w-full h-full object-cover rounded-full border-2 border-white"
-                />
+                {artisan.avatar ? (
+                  <img
+                    src={artisan.avatar}
+                    alt={artisan.name}
+                    className="w-full h-full object-cover rounded-full border-2 border-white"
+                  />
+                ) : (
+                  <div className="w-full h-full rounded-full border-2 border-white bg-[#0E0E0C] text-[#FFC21A] flex items-center justify-center font-editorial italic text-3xl font-bold">
+                    {artisan.name[0] || 'S'}
+                  </div>
+                )}
               </div>
               {artisan.verified && (
                 <div
@@ -306,19 +312,30 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                 </div>
               )}
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-4">
-                {artisan.instagramFeed.map((post) => (
-                  <div
-                    key={post.id}
-                    onClick={() => setSelectedPost(post)}
-                    className="group relative aspect-square rounded-xl overflow-hidden bg-[#E2D8CF] cursor-pointer shadow-xs hover:shadow-md transition-all"
-                  >
-                    <img
-                      src={post.image}
-                      alt={post.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      loading="lazy"
-                    />
+              {artisan.instagramFeed.length === 0 ? (
+                <div className="p-10 text-center rounded-2xl bg-white border border-[#E6E2D9] text-xs text-[#6E6C66]">
+                  Aucune photo publiée pour le moment. Les réalisations ajoutées depuis l’onglet + apparaîtront ici.
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-4">
+                  {artisan.instagramFeed.map((post) => (
+                    <div
+                      key={post.id}
+                      onClick={() => setSelectedPost(post)}
+                      className="group relative aspect-square rounded-xl overflow-hidden bg-[#E2D8CF] cursor-pointer shadow-xs hover:shadow-md transition-all"
+                    >
+                      {post.image ? (
+                        <img
+                          src={post.image}
+                          alt={post.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center p-4 text-center text-xs font-semibold text-[#0E0E0C]">
+                          {post.title}
+                        </div>
+                      )}
 
                     {/* Dark gradient overlay on hover */}
                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center p-3 text-white text-center">
@@ -351,7 +368,8 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                     )}
                   </div>
                 ))}
-              </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -589,23 +607,31 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
             </button>
 
             {/* Photo side */}
-            <div className="md:w-3/5 bg-black flex items-center justify-center">
-              <img
-                src={selectedPost.image}
-                alt={selectedPost.title}
-                className="max-h-[50vh] md:max-h-[85vh] w-full object-contain"
-              />
-            </div>
+            {selectedPost.image && (
+              <div className="md:w-3/5 bg-black flex items-center justify-center">
+                <img
+                  src={selectedPost.image}
+                  alt={selectedPost.title}
+                  className="max-h-[50vh] md:max-h-[85vh] w-full object-contain"
+                />
+              </div>
+            )}
 
             {/* Content & Action side */}
-            <div className="md:w-2/5 p-6 flex flex-col justify-between space-y-4">
+            <div className={`${selectedPost.image ? 'md:w-2/5' : 'w-full'} p-6 flex flex-col justify-between space-y-4`}>
               <div className="space-y-4">
                 <div className="flex items-center gap-3 border-b border-[#312924] pb-3">
-                  <img
-                    src={artisan.avatar}
-                    alt={artisan.name}
-                    className="w-10 h-10 rounded-full object-cover border border-[#0F7A4C]"
-                  />
+                  {artisan.avatar ? (
+                    <img
+                      src={artisan.avatar}
+                      alt={artisan.name}
+                      className="w-10 h-10 rounded-full object-cover border border-[#0F7A4C]"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-[#1C1A18] text-[#FFC21A] border border-[#0F7A4C] flex items-center justify-center font-bold text-sm shrink-0">
+                      {artisan.name[0] || 'S'}
+                    </div>
+                  )}
                   <div>
                     <h5 className="font-serif-heading font-semibold text-white text-sm">
                       {artisan.name}

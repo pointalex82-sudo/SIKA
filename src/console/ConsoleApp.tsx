@@ -64,10 +64,7 @@ const CAT: Record<string, string> = {
 };
 
 const CHECKLIST = [
-  'Pièce d’identité officielle valide et conforme au portrait',
-  'Atelier ou salon réel localisé par GPS à Lomé',
-  'Diplôme, CQP ou attestation de maîtrise vérifié',
-  'Grille tarifaire claire et conforme à la charte SIKA',
+  'Photo de profil conforme et compte actif',
 ];
 
 const SESSION_STORAGE_KEY = 'sika_console_permanent_session';
@@ -843,7 +840,13 @@ export default function ConsoleApp() {
                   className="card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-4 min-w-0">
-                    <img src={a.avatar} alt="" className="w-14 h-14 rounded-2xl object-cover shrink-0 border border-line" />
+                    {a.avatar ? (
+                      <img src={a.avatar} alt="" className="w-14 h-14 rounded-2xl object-cover shrink-0 border border-line" />
+                    ) : (
+                      <div className="w-14 h-14 rounded-2xl bg-ink text-saffron flex items-center justify-center font-editorial italic text-2xl font-bold shrink-0">
+                        {a.name[0] || 'S'}
+                      </div>
+                    )}
                     <div className="min-w-0">
                       <div className="flex items-center gap-2.5">
                         <h3 className="font-extrabold text-lg truncate">{a.name}</h3>
@@ -1025,16 +1028,12 @@ export default function ConsoleApp() {
             </div>
 
             <div className="mt-7 grid lg:grid-cols-2 gap-8">
-              {/* Colonne gauche : Pièces justificatives & GPS */}
+              {/* Colonne gauche : Photo de profil & Localisation */}
               <div className="space-y-5">
-                <h3 className="text-base font-extrabold">1. Pièces justificatives & Photos (cliquer pour agrandir)</h3>
+                <h3 className="text-base font-extrabold">1. Photo du profil</h3>
                 <div className="grid grid-cols-2 gap-3">
                   {[
-                    ['Pièce d’identité (Recto)', current.idFront],
-                    ['Pièce d’identité (Verso)', current.idBack],
-                    ['Portrait du dirigeant', current.portrait],
-                    ['Photo de l’atelier à Lomé', current.workshopPhoto],
-                    ['Diplôme / Attestation', current.diploma],
+                    ['Photo de profil', current.portrait],
                   ]
                     .filter(([, v]) => v)
                     .map(([l, v]) => (
@@ -1049,24 +1048,18 @@ export default function ConsoleApp() {
                         </span>
                       </button>
                     ))}
+                  {!current.portrait && (
+                    <div className="col-span-2 p-6 rounded-2xl bg-paper border border-line text-sm text-muted">
+                      Aucune photo enregistrée pour ce compte.
+                    </div>
+                  )}
                 </div>
 
                 <div className="rounded-2xl bg-paper border border-line p-5">
-                  <div className="font-extrabold text-base">Localisation GPS de l’atelier</div>
+                  <div className="font-extrabold text-base">Localisation</div>
                   <div className="text-base text-ink-2 mt-1">
-                    {current.address}, {current.district}, {current.city}
+                    {[current.address, current.district, current.city].filter(Boolean).join(', ') || 'Lomé'}
                   </div>
-                  {current.coordinates && (
-                    <a
-                      href={`https://www.google.com/maps?q=${current.coordinates.lat},${current.coordinates.lng}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 text-sm font-bold text-ink underline mt-2 hover:text-trust"
-                    >
-                      <MapPin className="w-4 h-4 text-trust" /> Voir le point GPS exact sur Google Maps (
-                      {current.coordinates.lat}, {current.coordinates.lng}) <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  )}
                 </div>
               </div>
 
@@ -1076,11 +1069,10 @@ export default function ConsoleApp() {
                 <dl className="rounded-2xl bg-paper border border-line divide-y divide-line text-sm">
                   {[
                     ['Identifiant E-mail', current.email],
-                    ['Mot de passe configuré', current.password ? 'Oui (Prêt pour connexion)' : 'Oui'],
-                    ['Dirigeant(e)', `${current.firstName} ${current.lastName} (né·e le ${current.birthDate})`],
-                    ['Pièce officielle', `${current.idDocType.toUpperCase()} · N° ${current.idNumber}`],
-                    ['Diplôme / Formation', `${current.diplomaTitle} (${current.diplomaSchool || 'Lomé'})`],
-                    ['Spécialités', current.specialties.join(' · ')],
+                    ['Code configuré', current.password ? 'Oui (Prêt pour connexion)' : 'Oui'],
+                    ['Nom / Maison', current.businessName],
+                    ['Catégorie', CAT[current.category] || current.category],
+                    ['Spécialités', current.specialties?.length ? current.specialties.join(' · ') : '—'],
                   ].map(([k, v]) => (
                     <div key={k} className="flex justify-between gap-4 px-4 py-3">
                       <dt className="text-muted font-medium">{k}</dt>

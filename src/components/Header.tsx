@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bell, Compass, Home, LogOut, Ruler, Store, User } from 'lucide-react';
+import { Bell, Compass, Home, LogOut, Plus, Ruler, Store, User } from 'lucide-react';
 import { Account, AppNotification } from '../types';
 
-export type View = 'home' | 'explore' | 'shop' | 'pro';
+export type View = 'home' | 'explore' | 'shop' | 'photos' | 'pro';
 
 interface Props {
   view: View;
@@ -29,6 +29,7 @@ const NAV: { v: View; l: string; icon: React.ReactNode }[] = [
   { v: 'home', l: 'Accueil', icon: <Home className="w-5 h-5" /> },
   { v: 'explore', l: 'Maisons', icon: <Compass className="w-5 h-5" /> },
   { v: 'shop', l: 'Boutique', icon: <Store className="w-5 h-5" /> },
+  { v: 'photos', l: '+ Photos', icon: <Plus className="w-5 h-5" /> },
 ];
 
 export const Header: React.FC<Props> = (p) => {
@@ -36,6 +37,7 @@ export const Header: React.FC<Props> = (p) => {
   const ref = useOutside(() => setPanel(null));
   const unread = p.notifications.filter((n) => !n.read).length;
   const name = p.account && 'firstName' in p.account ? p.account.firstName : '';
+  const avatar = p.account && 'avatar' in p.account ? p.account.avatar : '';
 
   return (
     <>
@@ -53,11 +55,12 @@ export const Header: React.FC<Props> = (p) => {
               <button
                 key={n.v}
                 onClick={() => p.onNavigate(n.v)}
-                className={`px-4 py-2 rounded-full text-[15px] font-semibold transition ${
+                className={`px-4 py-2 rounded-full text-[15px] font-semibold transition inline-flex items-center gap-1.5 ${
                   p.view === n.v ? 'bg-ink text-white' : 'text-ink-2 hover:bg-white'
                 }`}
               >
-                {n.l}
+                {n.v === 'photos' && <Plus className="w-4 h-4" />}
+                {n.v === 'photos' ? 'Ajouter / Retirer photos' : n.l}
               </button>
             ))}
           </nav>
@@ -97,14 +100,27 @@ export const Header: React.FC<Props> = (p) => {
                 <div className="relative">
                   <button
                     onClick={() => setPanel(panel === 'menu' ? null : 'menu')}
-                    className="w-10 h-10 rounded-full bg-ink text-saffron text-sm font-bold flex items-center justify-center"
+                    className="w-10 h-10 rounded-full bg-ink text-saffron text-sm font-bold flex items-center justify-center overflow-hidden border border-line"
                     aria-label="Mon compte"
                   >
-                    {(name || 'S')[0]}
+                    {avatar ? (
+                      <img src={avatar} alt={name || 'Profil'} className="w-full h-full object-cover" />
+                    ) : (
+                      (name || 'S')[0]
+                    )}
                   </button>
                   {panel === 'menu' && (
                     <div className="absolute right-0 mt-2 w-56 card shadow-xl p-2 animate-fadeUp text-sm">
                       <div className="px-3 py-2 text-xs font-semibold text-muted truncate">{name}</div>
+                      <button
+                        onClick={() => {
+                          setPanel(null);
+                          p.onNavigate('photos');
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-paper font-medium"
+                      >
+                        <Plus className="w-4 h-4" /> Gérer mes photos
+                      </button>
                       {p.account.role === 'client' && (
                         <button
                           onClick={() => {
@@ -149,9 +165,9 @@ export const Header: React.FC<Props> = (p) => {
         </div>
       </header>
 
-      {/* Barre du bas sur mobile : 4 entrées confortables */}
+      {/* Barre du bas sur mobile : 5 entrées confortables */}
       <nav aria-label="Navigation mobile" className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-line safe-bottom">
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-5">
           {NAV.map((n) => (
             <button
               key={n.v}

@@ -63,12 +63,14 @@ export const FabricCatalogModal: React.FC<FabricCatalogModalProps> = ({
                 className="group rounded-2xl bg-[#1A1816] border border-[#2D2A26] overflow-hidden flex flex-col justify-between hover:border-[#0F7A4C] transition-all"
               >
                 <div>
-                  <div className="relative aspect-4/3 overflow-hidden bg-[#24211E]">
-                    <img
-                      src={fabric.image}
-                      alt={fabric.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
+                  <div className="relative aspect-4/3 overflow-hidden bg-[#24211E] flex items-center justify-center">
+                    {fabric.image && (
+                      <img
+                        src={fabric.image}
+                        alt={fabric.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    )}
                     <div className="absolute top-2.5 left-2.5 bg-black/75 backdrop-blur-xs text-[10px] text-white px-2 py-0.5 rounded-md flex items-center gap-1">
                       <Globe className="w-3 h-3 text-[#0F7A4C]" />
                       <span>{fabric.origin}</span>

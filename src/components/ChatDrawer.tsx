@@ -248,7 +248,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     const isDirectImg = /\.(jpg|jpeg|png|webp|avif)/i.test(cleanUrl) || cleanUrl.includes('pinimg.com') || cleanUrl.includes('images.unsplash.com');
     const pinModel: InstagramPost = {
       id: `pin-${Date.now()}`,
-      image: isDirectImg ? cleanUrl : 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=600&auto=format&fit=crop&q=80',
+      image: isDirectImg ? cleanUrl : '',
       title: pinterestNote.trim() || 'Inspiration Pinterest Client',
       likes: 0,
       comments: 0,
@@ -278,11 +278,17 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         <div className="bg-[#1C1A18] text-[#F6F4EF] px-5 py-4 flex items-center justify-between border-b border-[#282622]">
           <div className="flex items-center gap-3">
             <div className="relative">
-              <img
-                src={activeArtisan.avatar}
-                alt={activeArtisan.name}
-                className="w-10 h-10 rounded-full object-cover border border-[#0F7A4C]"
-              />
+              {activeArtisan.avatar ? (
+                <img
+                  src={activeArtisan.avatar}
+                  alt={activeArtisan.name}
+                  className="w-10 h-10 rounded-full object-cover border border-[#0F7A4C]"
+                />
+              ) : (
+                <div className="w-10 h-10 rounded-full bg-[#0E0E0C] text-[#FFC21A] border border-[#0F7A4C] flex items-center justify-center font-bold text-sm">
+                  {activeArtisan.name[0] || 'S'}
+                </div>
+              )}
               <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-[#1C1A18]"></span>
             </div>
             <div>
@@ -382,11 +388,13 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                   {/* Fabric Attachment */}
                   {msg.attachmentType === 'fabric' && msg.attachmentData && (
                     <div className="mt-2.5 rounded-xl overflow-hidden border border-[#3A332B] bg-[#221F1C] text-white">
-                      <img
-                        src={msg.attachmentData.image}
-                        alt={msg.attachmentData.name}
-                        className="w-full h-28 object-cover"
-                      />
+                      {msg.attachmentData.image && (
+                        <img
+                          src={msg.attachmentData.image}
+                          alt={msg.attachmentData.name}
+                          className="w-full h-28 object-cover"
+                        />
+                      )}
                       <div className="p-2.5 flex items-center justify-between text-xs font-medium">
                         <span className="truncate pr-2">{msg.attachmentData.name}</span>
                         <span className="font-serif-heading font-bold text-[#FFC21A]">
@@ -399,11 +407,13 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                   {/* Model Attachment */}
                   {msg.attachmentType === 'model' && msg.attachmentData && (
                     <div className="mt-2.5 rounded-xl overflow-hidden border border-[#3A332B] bg-[#221F1C] text-white">
-                      <img
-                        src={msg.attachmentData.image}
-                        alt={msg.attachmentData.title}
-                        className="w-full h-32 object-cover"
-                      />
+                      {msg.attachmentData.image && (
+                        <img
+                          src={msg.attachmentData.image}
+                          alt={msg.attachmentData.title}
+                          className="w-full h-32 object-cover"
+                        />
+                      )}
                       <div className="p-2.5 flex items-center justify-between text-xs font-medium">
                         <span className="truncate pr-2">{msg.attachmentData.title}</span>
                         {msg.attachmentData.priceEUR && (

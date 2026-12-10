@@ -55,6 +55,10 @@ function broadcast() {
   channel?.postMessage({ ts: Date.now() });
 }
 
+export function broadcastBackendSync() {
+  broadcast();
+}
+
 function readJSON<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -73,47 +77,9 @@ function writeJSON<T>(key: string, value: T) {
   }
 }
 
-/** Crée un dossier initial s'il n'y en a aucun pour que la Console ait un dossier prêt à inspecter. */
+/** Retourne la liste des candidatures / comptes prestataires enregistrés. */
 export function ensureSeedApplications(): ProviderApplication[] {
-  const current = readJSON<ProviderApplication[]>(KEYS.apps, []);
-  if (current.length > 0) return current;
-
-  const seedPending: ProviderApplication = {
-    id: 'dos-228-dela',
-    createdAt: new Date(Date.now() - 36 * 3600 * 1000).toISOString(),
-    status: 'en_attente_examen',
-    firstName: 'Dela',
-    lastName: 'Agbéko',
-    gender: 'femme',
-    birthDate: '1994-05-14',
-    phone: '+228 99 00 11 22',
-    whatsapp: '+228 99 00 11 22',
-    email: 'dela.couture@sika.tg',
-    password: 'password123',
-    businessName: 'Atelier Dela — Soie & Wax',
-    category: 'couture',
-    clientele: 'femme',
-    yearsExperience: 6,
-    bio: 'Spécialiste des robes portefeuilles en soie, Kaba modernisés et retouches haute précision à Bè-Klikamé.',
-    specialties: ['Robes Portefeuille Soie', 'Kaba Contemporain', 'Retouches Corset'],
-    basePriceEUR: 23,
-    city: 'Lomé',
-    district: 'Bè-Klikamé',
-    address: 'Rue de la Paix, Bè-Klikamé',
-    coordinates: { lat: 6.175, lng: 1.211 },
-    idDocType: 'cni',
-    idNumber: 'TG-0948271-LOM',
-    idFront: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=600&auto=format&fit=crop&q=80',
-    portrait: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80',
-    workshopPhoto: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=800&auto=format&fit=crop&q=80',
-    diploma: 'https://images.unsplash.com/photo-1589330694653-ded6df03f754?w=600&auto=format&fit=crop&q=80',
-    diplomaTitle: 'CAP & Brevet Couture Flou',
-    diplomaSchool: 'Chambre Régionale de Métiers de Lomé',
-    consent: true,
-  };
-
-  writeJSON(KEYS.apps, [seedPending]);
-  return [seedPending];
+  return readJSON<ProviderApplication[]>(KEYS.apps, []);
 }
 
 export function getApplications(): ProviderApplication[] {
@@ -125,6 +91,112 @@ export function submitProviderApplication(app: ProviderApplication): ProviderApp
   const next = [app, ...current.filter((x) => x.id !== app.id)];
   writeJSON(KEYS.apps, next);
   return next;
+}
+
+/**
+ * Inscription prestataire simplifiée avec activation immédiate sur le site
+ * (sans attente de validation manuelle ni pièces d'identité / diplômes).
+ */
+export async function submitAndActivateProviderApplication(
+  rawApp: ProviderApplication
+): Promise<{ app: ProviderApplication; artisan: Artisan; applications: ProviderApplication[]; approvedArtisans: Artisan[] }> {
+  const reviewedAt = new Date().toISOString();
+  const app: ProviderApplication = {
+    ...rawApp,
+    status: 'verifie',
+    adminNote: 'Compte activé immédiatement lors de l’inscription.',
+    reviewedAt,
+    reviewedBy: 'auto',
+  };
+
+  const currentApps = getApplications();
+  const updatedApps = [app, ...currentApps.filter((x) => x.id !== app.id)];
+  writeJSON(KEYS.apps, updatedApps);
+
+  const artisanId = `artisan-${app.id}`;
+  const businessLabel = app.businessName?.trim() || `Maison ${app.firstName}`;
+  const newArtisan: Artisan = {
+    id: artisanId,
+    name: `${businessLabel} — ${app.firstName}`,
+    title: app.specialties?.length ? app.specialties.slice(0, 2).join(' · ') : 'Maison SIKA',
+    category: app.category,
+    genderTarget: app.clientele || 'mixte',
+    rating: 5,
+    reviewsCount: 1,
+    verified: true,
+    verificationStatus: 'verifie',
+    verificationDossier: {
+      idCardUploaded: false,
+      portraitUploaded: !!app.portrait,
+      portraitUrl: app.portrait || '',
+      workshopPhotoUploaded: false,
+      diplomaUploaded: false,
+      yearsExperience: app.yearsExperience || 1,
+      legalStatus: 'Maison Inscrite SIKA · Lomé',
+      submittedAt: new Date(app.createdAt).toLocaleDateString('fr-FR'),
+      adminFeedback: 'Activation automatique immédiate.',
+    },
+    avatar: app.portrait || '',
+    coverImage: '',
+    bio: app.bio?.trim() || `${businessLabel} sur SIKA.`,
+    phone: app.phone || '',
+    whatsapp: (app.whatsapp || app.phone || '').replace(/\D/g, ''),
+    address: app.address ? `${app.address}, ${app.district ? `Quartier ${app.district}, ` : ''}${app.city}` : app.city || 'Lomé',
+    city: app.city || 'Lomé',
+    country: 'Togo',
+    coordinates: app.coordinates || { lat: 6.1375, lng: 1.2123 },
+    basePriceEUR: app.basePriceEUR || 23,
+    specialties: app.specialties?.length ? app.specialties : ['Sur-mesure'],
+    stats: { posts: 0, clients: 0, rating: 5 },
+    services: [
+      {
+        id: uid('srv'),
+        name: app.specialties?.[0] || 'Prestation Signature',
+        description: 'Prestation sur-mesure',
+        durationMinutes: 60,
+        priceEUR: app.basePriceEUR || 23,
+      },
+    ],
+    instagramFeed: [],
+  };
+
+  let approved = readJSON<Artisan[]>(KEYS.approved, []);
+  approved = [...approved.filter((a) => a.id !== artisanId), newArtisan];
+  writeJSON(KEYS.approved, approved);
+
+  const accounts = readJSON<Account[]>(KEYS.accounts, []);
+  const nextAccount: Account = {
+    role: 'provider',
+    id: `pro-${app.id}`,
+    applicationId: app.id,
+    artisanId,
+    firstName: app.firstName,
+    businessName: businessLabel,
+    email: app.email.trim().toLowerCase(),
+    password: app.password,
+    avatar: app.portrait || '',
+    category: app.category,
+    createdAt: app.createdAt,
+  };
+  const nextAccounts = accounts.some((acc) => acc.id === nextAccount.id)
+    ? accounts.map((acc) => (acc.id === nextAccount.id ? nextAccount : acc))
+    : [...accounts, nextAccount];
+  writeJSON(KEYS.accounts, nextAccounts);
+
+  const logs = getAuditLogs();
+  logs.unshift({
+    id: uid('log'),
+    adminEmail: 'system@sika-lome.com',
+    adminRole: 'super_admin',
+    action: 'VALIDATION_DOSSIER',
+    targetId: app.id,
+    targetName: businessLabel,
+    note: 'Activation immédiate à l’inscription (sans attente admin)',
+    createdAt: reviewedAt,
+  });
+  writeJSON(KEYS.audit, logs);
+
+  return { app, artisan: newArtisan, applications: updatedApps, approvedArtisans: approved };
 }
 
 export function getSuspendedArtisanIds(): string[] {
@@ -176,20 +248,19 @@ export async function recordDecision(params: {
       verified: true,
       verificationStatus: 'verifie',
       verificationDossier: {
-        idCardUploaded: true,
-        portraitUploaded: true,
-        portraitUrl: app.portrait,
-        workshopPhotoUploaded: true,
-        workshopPhotoUrl: app.workshopPhoto,
-        diplomaUploaded: true,
+        idCardUploaded: false,
+        portraitUploaded: !!app.portrait,
+        portraitUrl: app.portrait || '',
+        workshopPhotoUploaded: false,
+        diplomaUploaded: false,
         diplomaName: app.diplomaTitle,
         yearsExperience: app.yearsExperience,
         legalStatus: 'Maison Vérifiée SIKA · Lomé',
         submittedAt: new Date(app.createdAt).toLocaleDateString('fr-FR'),
         adminFeedback: params.note,
       },
-      avatar: app.portrait || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
-      coverImage: app.workshopPhoto || 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=900&auto=format&fit=crop&q=80',
+      avatar: app.portrait || '',
+      coverImage: '',
       bio: app.bio || `${app.businessName} — Maison spécialisée en ${app.specialties.join(', ')} à ${app.district}, ${app.city}.`,
       phone: app.phone,
       whatsapp: (app.whatsapp || app.phone).replace(/\D/g, ''),
@@ -199,7 +270,7 @@ export async function recordDecision(params: {
       coordinates: app.coordinates || { lat: 6.1375, lng: 1.2123 },
       basePriceEUR: app.basePriceEUR,
       specialties: app.specialties,
-      stats: { posts: 2, clients: 12, rating: 5 },
+      stats: { posts: 0, clients: 0, rating: 5 },
       services: [
         {
           id: uid('srv'),
@@ -209,9 +280,7 @@ export async function recordDecision(params: {
           priceEUR: app.basePriceEUR,
         },
       ],
-      instagramFeed: [
-        { id: uid('ig'), image: app.workshopPhoto || '', title: 'Showroom', likes: 14, comments: 2, tag: 'atelier' },
-      ],
+      instagramFeed: [],
     };
     approved = [...approved.filter((a) => a.id !== artisanId), newArtisan];
     writeJSON(KEYS.approved, approved);

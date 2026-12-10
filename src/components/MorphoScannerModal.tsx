@@ -186,13 +186,8 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
     if (!preset) return;
 
     stopCamera();
-    setCapturedImage(
-      'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&auto=format&fit=crop&q=80'
-    );
-    runAiScanAnalysis(
-      'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&auto=format&fit=crop&q=80',
-      preset
-    );
+    setCapturedImage(null);
+    runAiScanAnalysis('', preset);
   };
 
   const runAiScanAnalysis = (imageUrl: string, customPreset?: Partial<MorphoProfile>) => {

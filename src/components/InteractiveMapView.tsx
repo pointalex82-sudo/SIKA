@@ -125,17 +125,21 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
               className="absolute -translate-x-1/2 -translate-y-1/2 z-15 cursor-pointer group transition-all"
             >
               <div
-                className={`relative flex items-center justify-center rounded-full transition-all duration-300 ${
+                className={`relative flex items-center justify-center rounded-full transition-all duration-300 bg-[#0E0E0C] text-[#FFC21A] font-bold ${
                   isSelected
                     ? 'w-14 h-14 ring-4 ring-[#0F7A4C] scale-110 shadow-2xl'
                     : 'w-11 h-11 ring-2 ring-white/60 hover:scale-110 shadow-lg'
                 }`}
               >
-                <img
-                  src={artisan.avatar}
-                  alt={artisan.name}
-                  className="w-full h-full object-cover rounded-full"
-                />
+                {artisan.avatar ? (
+                  <img
+                    src={artisan.avatar}
+                    alt={artisan.name}
+                    className="w-full h-full object-cover rounded-full"
+                  />
+                ) : (
+                  <span className="text-sm">{artisan.name[0] || 'S'}</span>
+                )}
                 <span className="absolute -bottom-1 -right-1 text-xs">
                   {artisan.category === 'couture'
                     ? '✂️'
@@ -167,11 +171,17 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
         <div className="absolute bottom-4 inset-x-4 sm:inset-x-auto sm:right-4 sm:max-w-md z-30 bg-[#F6F4EF] rounded-2xl p-4 border border-[#E6E2D9] shadow-2xl animate-fadeIn text-[#0E0E0C]">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <img
-                src={selectedPin.avatar}
-                alt={selectedPin.name}
-                className="w-12 h-12 rounded-xl object-cover border border-[#0F7A4C]"
-              />
+              {selectedPin.avatar ? (
+                <img
+                  src={selectedPin.avatar}
+                  alt={selectedPin.name}
+                  className="w-12 h-12 rounded-xl object-cover border border-[#0F7A4C]"
+                />
+              ) : (
+                <div className="w-12 h-12 rounded-xl bg-[#0E0E0C] text-[#FFC21A] border border-[#0F7A4C] flex items-center justify-center font-bold text-lg shrink-0">
+                  {selectedPin.name[0] || 'S'}
+                </div>
+              )}
               <div>
                 <div className="flex items-center gap-1.5">
                   <h4 className="font-serif-heading font-semibold text-sm text-[#0E0E0C]">

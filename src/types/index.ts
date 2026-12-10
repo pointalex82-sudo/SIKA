@@ -205,6 +205,7 @@ export interface ClientAccount {
   phone: string;
   email?: string;
   password?: string;
+  avatar?: string;
   city: string;
   birthYear?: string;
   interests: Category[];
@@ -240,28 +241,29 @@ export interface ProviderApplication {
   district: string;
   address: string;
   coordinates?: { lat: number; lng: number };
-  // Documents (data URLs, stockés en local pour la démo)
-  idDocType: 'cni' | 'passeport' | 'permis';
-  idNumber: string;
+  // Photo de profil (optionnelle après inscription ou à l'inscription)
+  idDocType?: 'cni' | 'passeport' | 'permis';
+  idNumber?: string;
   idFront?: string;
   idBack?: string;
   portrait?: string;
   workshopPhoto?: string;
   diploma?: string;
-  diplomaTitle: string;
-  diplomaSchool: string;
-  consent: boolean;
+  diplomaTitle?: string;
+  diplomaSchool?: string;
+  consent?: boolean;
 }
 
 export interface ProviderAccount {
   role: 'provider';
   id: string;
   applicationId: string;
-  artisanId?: string; // défini une fois validé
+  artisanId?: string; // défini immédiatement à l'inscription
   firstName: string;
   businessName: string;
   email?: string;
   password?: string;
+  avatar?: string;
   category: Category;
   createdAt: string;
 }

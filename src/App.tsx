@@ -21,8 +21,15 @@ import { SEED_PRODUCTS } from './data/products';
 import { calculateDistanceKm } from './utils/geo';
 import { formatPrice } from './utils/currency';
 import { usePersisted, uid } from './utils/storage';
-import { ensureSeedApplications, getSuspendedArtisanIds, onBackendSync, submitProviderApplication } from './services/backendService';
+import {
+  broadcastBackendSync,
+  ensureSeedApplications,
+  getSuspendedArtisanIds,
+  onBackendSync,
+  submitAndActivateProviderApplication,
+} from './services/backendService';
 import { Header, View } from './components/Header';
+import { PhotosManager } from './components/PhotosManager';
 import { ArtisanCard } from './components/ArtisanCard';
 import { ArtisanProfileModal } from './components/ArtisanProfileModal';
 import { MorphoScannerModal } from './components/MorphoScannerModal';
@@ -298,22 +305,68 @@ export default function App() {
     showToast(`Bienvenue ${c.firstName} !`);
   };
 
-  const handleApplication = (app: ProviderApplication) => {
-    const nextApps = submitProviderApplication(app);
-    setApplications(nextApps);
+  const handleApplication = async (app: ProviderApplication) => {
+    const res = await submitAndActivateProviderApplication(app);
+    setApplications(res.applications);
+    setApprovedArtisans(res.approvedArtisans);
     const acc: ProviderAccount = {
       role: 'provider',
-      id: `pro-${app.id}`,
-      applicationId: app.id,
-      firstName: app.firstName,
-      businessName: app.businessName,
-      email: app.email.trim().toLowerCase(),
-      password: app.password,
-      category: app.category,
-      createdAt: app.createdAt,
+      id: `pro-${res.app.id}`,
+      applicationId: res.app.id,
+      artisanId: res.artisan.id,
+      firstName: res.app.firstName,
+      businessName: res.app.businessName,
+      email: res.app.email.trim().toLowerCase(),
+      password: res.app.password,
+      avatar: res.app.portrait || '',
+      category: res.app.category,
+      createdAt: res.app.createdAt,
     };
     login(acc);
-    notify(acc.id, 'Dossier transmis', `Votre dossier ${app.id.toUpperCase()} est en cours d’examen.`, 'info');
+    notify(acc.id, 'Compte activé !', `${res.app.businessName} est maintenant en ligne sur SIKA.`, 'success');
+    showToast(`Compte activé — ${res.app.businessName}`);
+  };
+
+  const handleUpdateAvatar = (dataUrl: string) => {
+    if (!account) return;
+    setAccounts((prev) =>
+      prev.map((a) => (a.id === account.id && a.role !== 'admin' ? { ...a, avatar: dataUrl } : a))
+    );
+    if (account.role === 'provider') {
+      const targetArtisanId = account.artisanId || `artisan-${account.applicationId}`;
+      setApprovedArtisans((prev) =>
+        prev.map((a) => (a.id === targetArtisanId ? { ...a, avatar: dataUrl } : a))
+      );
+      setApplications((prev) =>
+        prev.map((app) => (app.id === account.applicationId ? { ...app, portrait: dataUrl } : app))
+      );
+    }
+    broadcastBackendSync();
+    showToast(dataUrl ? 'Photo de profil mise à jour' : 'Photo de profil retirée');
+  };
+
+  const handleUpdateCover = (artisanId: string, dataUrl: string) => {
+    setApprovedArtisans((prev) => prev.map((a) => (a.id === artisanId ? { ...a, coverImage: dataUrl } : a)));
+    broadcastBackendSync();
+    showToast(dataUrl ? 'Photo de couverture mise à jour' : 'Photo de couverture retirée');
+  };
+
+  const handleAddPortfolioPhoto = (artisanId: string, post: InstagramPost) => {
+    setApprovedArtisans((prev) =>
+      prev.map((a) => (a.id === artisanId ? { ...a, instagramFeed: [post, ...a.instagramFeed] } : a))
+    );
+    broadcastBackendSync();
+    showToast('Photo ajoutée au portfolio');
+  };
+
+  const handleRemovePortfolioPhoto = (artisanId: string, postId: string) => {
+    setApprovedArtisans((prev) =>
+      prev.map((a) =>
+        a.id === artisanId ? { ...a, instagramFeed: a.instagramFeed.filter((p) => p.id !== postId) } : a
+      )
+    );
+    broadcastBackendSync();
+    showToast('Photo retirée');
   };
 
   const logout = () => {
@@ -625,6 +678,19 @@ export default function App() {
         </main>
       )}
 
+      {/* ═════════ ONGLET + (GESTION DES PHOTOS) ═════════ */}
+      {view === 'photos' && (
+        <PhotosManager
+          account={account}
+          providerArtisan={providerArtisan}
+          onLogin={() => setLoginOpen(true)}
+          onUpdateAvatar={handleUpdateAvatar}
+          onUpdateCover={handleUpdateCover}
+          onAddPortfolioPhoto={handleAddPortfolioPhoto}
+          onRemovePortfolioPhoto={handleRemovePortfolioPhoto}
+        />
+      )}
+
       {/* ═════════ ESPACE PRO ═════════ */}
       {view === 'pro' && (
         <main className="flex-1">
@@ -674,7 +740,13 @@ export default function App() {
               <div className="bg-white border-b border-line">
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                   <div className="flex items-center gap-3.5">
-                    <img src={providerArtisan.avatar} className="w-12 h-12 rounded-xl object-cover" alt="" />
+                    {providerArtisan.avatar ? (
+                      <img src={providerArtisan.avatar} className="w-12 h-12 rounded-xl object-cover" alt="" />
+                    ) : (
+                      <span className="w-12 h-12 rounded-xl bg-ink text-saffron flex items-center justify-center font-editorial italic text-xl font-bold">
+                        {providerArtisan.name[0] || 'S'}
+                      </span>
+                    )}
                     <div>
                       <div className="font-bold text-lg">{providerArtisan.name}</div>
                       <span className="verified-badge">
@@ -713,9 +785,8 @@ export default function App() {
                   onAddOrder={(o) => setOrders((p) => [o, ...p])}
                   measurements={measurements}
                   onAddMeasurement={(m) => setMeasurements((p) => [m, ...p])}
-                  onAddFeedPost={(aid, post) =>
-                    setApprovedArtisans((p) => p.map((a) => (a.id === aid ? { ...a, instagramFeed: [post, ...a.instagramFeed] } : a)))
-                  }
+                  onAddFeedPost={handleAddPortfolioPhoto}
+                  onRemoveFeedPost={handleRemovePortfolioPhoto}
                   onUpdateArtisanServices={(aid, services) =>
                     setApprovedArtisans((p) => p.map((a) => (a.id === aid ? { ...a, services } : a)))
                   }
@@ -908,7 +979,7 @@ export default function App() {
               </div>
 
               <div>
-                <label className="field-label">Mot de passe</label>
+                <label className="field-label">Code / Mot de passe</label>
                 <input
                   id="login-password"
                   type="password"
@@ -918,7 +989,7 @@ export default function App() {
                     setLoginPassword(e.target.value);
                     setLoginError(null);
                   }}
-                  placeholder="Votre mot de passe"
+                  placeholder="Votre code ou mot de passe"
                   className="field"
                   autoComplete="current-password"
                 />

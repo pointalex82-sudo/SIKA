@@ -8,6 +8,8 @@ import {
   ServiceItem,
 } from '../types';
 import { formatPrice } from '../utils/currency';
+import { fileToDataUrl } from '../utils/storage';
+import { UploadTile } from './ui';
 import {
   Briefcase,
   Users,
@@ -43,6 +45,7 @@ interface ProCRMProps {
   measurements: DigitalMeasurementEntry[];
   onAddMeasurement: (entry: DigitalMeasurementEntry) => void;
   onAddFeedPost: (artisanId: string, post: InstagramPost) => void;
+  onRemoveFeedPost?: (artisanId: string, postId: string) => void;
   onUpdateArtisanServices: (artisanId: string, services: ServiceItem[]) => void;
   onUpdateArtisanLocation: (artisanId: string, address: string, lat: number, lng: number) => void;
   currentCurrency: Currency;
@@ -59,6 +62,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
   measurements,
   onAddMeasurement,
   onAddFeedPost,
+  onRemoveFeedPost,
   onUpdateArtisanServices,
   onUpdateArtisanLocation,
   currentCurrency,
@@ -223,11 +227,17 @@ export const ProCRM: React.FC<ProCRMProps> = ({
         {/* Profile Switcher & Back Button */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-[#E6E2D9]">
-            <img
-              src={activeArtisan.avatar}
-              alt={activeArtisan.name}
-              className="w-7 h-7 rounded-full object-cover"
-            />
+            {activeArtisan.avatar ? (
+              <img
+                src={activeArtisan.avatar}
+                alt={activeArtisan.name}
+                className="w-7 h-7 rounded-full object-cover"
+              />
+            ) : (
+              <span className="w-7 h-7 rounded-full bg-[#0E0E0C] text-[#FFC21A] flex items-center justify-center text-xs font-bold">
+                {activeArtisan.name[0] || 'S'}
+              </span>
+            )}
             <select
               aria-label="Sélectionner l'atelier artisan"
               value={activeArtisanId}
@@ -376,7 +386,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                     id: `CMD-${Math.floor(1000 + Math.random() * 9000)}`,
                     clientName: 'Nouveau Client Atelier',
                     clientPhone: '+33 6 12 34 56 78',
-                    clientAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+                    clientAvatar: '',
                     serviceName: 'Costume Sur-Mesure 2 Pièces',
                     category: activeArtisan.category,
                     date: new Date().toLocaleDateString('fr-FR'),
@@ -620,11 +630,27 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                   className="rounded-2xl overflow-hidden bg-white border border-[#E6E2D9] shadow-xs group"
                 >
                   <div className="relative aspect-square overflow-hidden bg-[#EAE2D8]">
-                    <img
-                      src={post.image}
-                      alt={post.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                    />
+                    {post.image ? (
+                      <img
+                        src={post.image}
+                        alt={post.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-[#8C8075]">
+                        <ImageIcon className="w-6 h-6" />
+                      </div>
+                    )}
+                    {onRemoveFeedPost && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveFeedPost(activeArtisan.id, post.id)}
+                        className="absolute top-2 left-2 bg-black/80 hover:bg-rose-600 text-white text-[10px] font-bold px-2 py-1 rounded-full flex items-center gap-1 transition-colors cursor-pointer"
+                        title="Retirer cette photo"
+                      >
+                        <Trash2 className="w-3 h-3" /> Retirer
+                      </button>
+                    )}
                     <div className="absolute top-2 right-2 bg-black/75 text-white text-[10px] font-bold px-2 py-0.5 rounded">
                       ❤️ {post.likes}
                     </div>
@@ -1056,14 +1082,14 @@ export const ProCRM: React.FC<ProCRMProps> = ({
               </div>
 
               <div>
-                <label className="font-semibold block mb-1">URL de la photo</label>
-                <input
-                  type="url"
-                  required
-                  placeholder="https://images.unsplash.com/..."
+                <label className="font-semibold block mb-1">Photo</label>
+                <UploadTile
+                  label="+ Ajouter une photo"
+                  hint="Importer depuis votre appareil"
                   value={postImageUrl}
-                  onChange={(e) => setPostImageUrl(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-[#DCD7CC] rounded-lg"
+                  aspect="aspect-[16/9]"
+                  onFile={async (f) => setPostImageUrl(await fileToDataUrl(f, 900))}
+                  onRemove={() => setPostImageUrl('')}
                 />
               </div>
 

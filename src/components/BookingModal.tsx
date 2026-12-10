@@ -80,7 +80,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       id: orderId,
       clientName: clientName.trim() || 'Client Invité',
       clientPhone: clientPhone.trim() || '+33 6 00 00 00 00',
-      clientAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+      clientAvatar: '',
       serviceName: `${selectedService.name} (${locationType === 'domicile' ? 'À Domicile' : 'Atelier'})`,
       category: artisan.category,
       date: new Date().toLocaleDateString('fr-FR'),

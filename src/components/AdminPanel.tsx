@@ -35,7 +35,7 @@ export const AdminPanel: React.FC<Props> = ({ applications, onDecide, onExit }) 
     refuse: applications.filter((a) => a.status === 'refuse').length,
   };
   const current = applications.find((a) => a.id === openId) || null;
-  const CHECKLIST = ['Identité conforme au selfie', 'Pièce valide & lisible', 'Atelier réel et équipé', 'Diplôme / attestation crédible'];
+  const CHECKLIST = ['Photo de profil conforme'];
   const allChecked = CHECKLIST.every((c) => checks[c]);
 
   const decide = (status: 'verifie' | 'refuse') => {
@@ -177,16 +177,10 @@ export const AdminPanel: React.FC<Props> = ({ applications, onDecide, onExit }) 
               <div className="space-y-6">
                 <dl className="card divide-y divide-line text-sm">
                   {[
-                    ['Nom complet', `${current.firstName} ${current.lastName}`],
-                    ['Sexe · naissance', `${current.gender === 'femme' ? 'Femme' : 'Homme'} · ${current.birthDate}`],
-                    ['Téléphone', current.phone],
-                    ['WhatsApp', current.whatsapp || current.phone],
+                    ['Nom complet', `${current.firstName} ${current.lastName}`.trim() || current.businessName],
                     ['E-mail', current.email],
                     ['Métier', `${CAT[current.category]} · clientèle ${current.clientele}`],
-                    ['Expérience', `${current.yearsExperience} ans`],
-                    ['Pièce', `${current.idDocType.toUpperCase()} n° ${current.idNumber}`],
-                    ['Diplôme', `${current.diplomaTitle}${current.diplomaSchool ? ` — ${current.diplomaSchool}` : ''}`],
-                    ['Spécialités', current.specialties.join(', ')],
+                    ['Spécialités', current.specialties?.length ? current.specialties.join(', ') : '—'],
                   ].map(([k, v]) => (
                     <div key={k} className="flex justify-between gap-4 px-5 py-3">
                       <dt className="text-muted shrink-0">{k}</dt>

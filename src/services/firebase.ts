@@ -1,4 +1,5 @@
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
+import { getAnalytics, isSupported as isAnalyticsSupported, Analytics } from 'firebase/analytics';
 import {
   Auth,
   getAuth,
@@ -16,12 +17,13 @@ import { FirebaseStorage, getStorage, ref, uploadString, getDownloadURL } from '
 const env = (import.meta as any).env || {};
 
 const firebaseConfig = {
-  apiKey: env.VITE_FIREBASE_API_KEY as string | undefined,
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
-  projectId: env.VITE_FIREBASE_PROJECT_ID as string | undefined,
-  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined,
-  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined,
-  appId: env.VITE_FIREBASE_APP_ID as string | undefined,
+  apiKey: (env.VITE_FIREBASE_API_KEY as string | undefined) || 'AIzaSyAxVcTj5cP3Tz6-JLGQ8KfFy3OrYXaqZZU',
+  authDomain: (env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined) || 'sika-15164.firebaseapp.com',
+  projectId: (env.VITE_FIREBASE_PROJECT_ID as string | undefined) || 'sika-15164',
+  storageBucket: (env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined) || 'sika-15164.firebasestorage.app',
+  messagingSenderId: (env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined) || '185911224044',
+  appId: (env.VITE_FIREBASE_APP_ID as string | undefined) || '1:185911224044:web:dbb069dddef1d9217f67c9',
+  measurementId: (env.VITE_FIREBASE_MEASUREMENT_ID as string | undefined) || 'G-0VLQ0524ST',
 };
 
 export const isFirebaseConfigured = Boolean(
@@ -32,6 +34,7 @@ let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
 let db: Firestore | null = null;
 let storage: FirebaseStorage | null = null;
+let analytics: Analytics | null = null;
 let googleProvider: GoogleAuthProvider | null = null;
 
 if (isFirebaseConfigured) {
@@ -44,12 +47,30 @@ if (isFirebaseConfigured) {
     }
     googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+    if (typeof window !== 'undefined' && firebaseConfig.measurementId) {
+      void isAnalyticsSupported()
+        .then((supported) => {
+          if (supported && app) {
+            analytics = getAnalytics(app);
+          }
+        })
+        .catch(() => {
+          // ignore analytics errors (e.g. adblockers)
+        });
+    }
   } catch (err) {
     console.warn('[SIKA Firebase] Erreur d’initialisation :', err);
   }
 }
 
-export { app as firebaseApp, auth as firebaseAuth, db as firestoreDb, storage as firebaseStorage };
+export {
+  app as firebaseApp,
+  auth as firebaseAuth,
+  db as firestoreDb,
+  storage as firebaseStorage,
+  analytics as firebaseAnalytics,
+};
 
 export interface GoogleUserInfo {
   uid: string;

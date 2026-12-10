@@ -170,3 +170,4 @@ export async function fetchAllFirestoreUsers(): Promise<Account[]> {
     return [];
   }
 }
+

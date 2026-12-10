@@ -45,3 +45,4 @@ export const GoogleButton: React.FC<Props> = ({
     <span>{loading ? 'Connexion Google…' : label}</span>
   </button>
 );
+

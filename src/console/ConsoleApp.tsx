@@ -33,6 +33,7 @@ import {
   recordDecision,
   toggleSuspendArtisan,
 } from '../services/backendService';
+import { subscribeFirestoreApplications, subscribeFirestoreArtisans } from '../services/firestoreService';
 
 type AdminRole = 'super_admin' | 'verificateur' | 'moderateur';
 
@@ -116,7 +117,40 @@ export default function ConsoleApp() {
   };
 
   useEffect(() => {
-    return onBackendSync(refresh);
+    const unsubLocal = onBackendSync(refresh);
+    const unsubApps = subscribeFirestoreApplications((remoteApps) => {
+      if (!remoteApps.length) return;
+      try {
+        const local = getApplications();
+        const map = new Map<string, ProviderApplication>();
+        local.forEach((a) => map.set(a.id, a));
+        remoteApps.forEach((a) => map.set(a.id, a));
+        const merged = Array.from(map.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        localStorage.setItem('sika_applications', JSON.stringify(merged));
+        setApplications(merged);
+      } catch {
+        // ignore
+      }
+    });
+    const unsubArtisans = subscribeFirestoreArtisans((remoteArtisans) => {
+      if (!remoteArtisans.length) return;
+      try {
+        const raw = localStorage.getItem('sika_approved_artisans');
+        const local = raw ? JSON.parse(raw) : [];
+        const map = new Map<string, any>();
+        local.forEach((a: any) => map.set(a.id, a));
+        remoteArtisans.forEach((a) => map.set(a.id, a));
+        localStorage.setItem('sika_approved_artisans', JSON.stringify(Array.from(map.values())));
+        setArtisans(getAllArtisansForAdmin());
+      } catch {
+        // ignore
+      }
+    });
+    return () => {
+      unsubLocal();
+      unsubApps();
+      unsubArtisans();
+    };
   }, []);
 
   const saveSession = (nextSession: AdminSession, permanent: boolean) => {

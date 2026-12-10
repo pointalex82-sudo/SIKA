@@ -222,11 +222,10 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
                 {checks.items.map((item) => (
                   <div key={item.key} className="flex items-center gap-2.5 text-sm">
                     <span
-                      className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                        item.ok
-                          ? 'bg-[#B5945B] text-white'
-                          : 'bg-white/10 text-white/40 border border-white/15'
-                      }`}
+                      className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${item.ok
+                        ? 'bg-[#B5945B] text-white'
+                        : 'bg-white/10 text-white/40 border border-white/15'
+                        }`}
                     >
                       <Check className="w-3 h-3" strokeWidth={3} />
                     </span>
@@ -248,11 +247,10 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
               <div className="flex flex-wrap items-center justify-between gap-2 pr-10">
                 <span className="eyebrow text-[#B5945B]">Inscription Prestataire · Sans mot de passe</span>
                 <span
-                  className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full border ${
-                    checks.allComplete
-                      ? 'bg-[#232426] text-[#D8C194] border-[#232426]'
-                      : 'bg-[#EAEAE6] text-[#3A3C40] border-[#DCDCD6]'
-                  }`}
+                  className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full border ${checks.allComplete
+                    ? 'bg-[#232426] text-[#D8C194] border-[#232426]'
+                    : 'bg-[#EAEAE6] text-[#3A3C40] border-[#DCDCD6]'
+                    }`}
                 >
                   {checks.allComplete ? (
                     <>

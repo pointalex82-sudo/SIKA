@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Artisan, ServiceItem, Currency, MorphoProfile, OrderCRM } from '../types';
+import React, { useEffect, useState } from 'react';
+import { Artisan, ClientAccount, ServiceItem, Currency, MorphoProfile, OrderCRM } from '../types';
 import { formatPrice } from '../utils/currency';
 import {
   X,
@@ -23,6 +23,7 @@ interface BookingModalProps {
   selectedService: ServiceItem | null;
   currentCurrency: Currency;
   savedMorpho: MorphoProfile | null;
+  clientAccount?: ClientAccount | null;
   onConfirmBooking: (order: OrderCRM) => void;
   onOpenWhatsApp: (artisan: Artisan, message: string) => void;
 }
@@ -34,14 +35,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   selectedService,
   currentCurrency,
   savedMorpho,
+  clientAccount,
   onConfirmBooking,
   onOpenWhatsApp,
 }) => {
-  if (!isOpen || !artisan || !selectedService) return null;
-
-  const isCouture = artisan.category === 'couture';
-
-  // Dates: Next 7 available days
   const today = new Date();
   const availableDates = Array.from({ length: 7 }).map((_, i) => {
     const d = new Date();
@@ -60,12 +57,25 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [selectedDate, setSelectedDate] = useState<string>(availableDates[0].full);
   const [selectedSlot, setSelectedSlot] = useState<string>(availableSlots[1]);
   const [locationType, setLocationType] = useState<'atelier' | 'domicile'>('atelier');
-  const [clientName, setClientName] = useState<string>('Membre SIKA');
-  const [clientPhone, setClientPhone] = useState<string>('+33 6 12 34 56 78');
+  const [clientName, setClientName] = useState<string>(
+    clientAccount ? `${clientAccount.firstName} ${clientAccount.lastName}`.trim() : 'Membre SIKA'
+  );
+  const [clientPhone, setClientPhone] = useState<string>(clientAccount?.phone || '+228 90 00 00 00');
   const [notes, setNotes] = useState<string>('');
   const [attachMorpho, setAttachMorpho] = useState<boolean>(true);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [createdOrderId, setCreatedOrderId] = useState<string>('');
+
+  useEffect(() => {
+    if (clientAccount) {
+      setClientName(`${clientAccount.firstName} ${clientAccount.lastName}`.trim() || 'Membre SIKA');
+      if (clientAccount.phone) setClientPhone(clientAccount.phone);
+    }
+  }, [clientAccount, isOpen]);
+
+  if (!isOpen || !artisan || !selectedService) return null;
+
+  const isCouture = artisan.category === 'couture';
 
   const homeFeeEUR = locationType === 'domicile' ? 25 : 0;
   const totalPriceEUR = selectedService.priceEUR + homeFeeEUR;

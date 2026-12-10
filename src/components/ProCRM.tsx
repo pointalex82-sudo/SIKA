@@ -209,24 +209,24 @@ export const ProCRM: React.FC<ProCRMProps> = ({
   const activeOrdersCount = orders.filter((o) => o.status !== 'livre').length;
 
   return (
-    <div className="min-h-screen bg-[#F6F4EF] py-8 px-4 sm:px-6 lg:px-8 space-y-8 animate-fadeIn">
+    <div className="min-h-screen bg-[#F4F4F2] py-8 px-4 sm:px-6 lg:px-8 space-y-8 animate-fadeIn">
       {/* CRM TOP BAR */}
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#E6E2D9]">
+      <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#E0E0DB]">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider bg-[#0E0E0C] text-[#F6F4EF] px-2.5 py-1 rounded">
+            <span className="text-[10px] font-bold uppercase tracking-wider bg-[#1E1F21] text-[#F4F4F2] px-2.5 py-1 rounded">
               Espace Professionnel
             </span>
             <span className="text-xs text-[#7B7067]">Tableau de bord de gestion artisanale</span>
           </div>
-          <h1 className="font-serif-heading text-2xl sm:text-3xl font-bold text-[#0E0E0C] mt-1">
+          <h1 className="font-serif-heading text-2xl sm:text-3xl font-bold text-[#1E1F21] mt-1">
             SIKA Pro · Maison & Studio
           </h1>
         </div>
 
         {/* Profile Switcher & Back Button */}
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-[#E6E2D9]">
+          <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-[#E0E0DB]">
             {activeArtisan.avatar ? (
               <img
                 src={activeArtisan.avatar}
@@ -234,7 +234,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                 className="w-7 h-7 rounded-full object-cover"
               />
             ) : (
-              <span className="w-7 h-7 rounded-full bg-[#0E0E0C] text-[#FFC21A] flex items-center justify-center text-xs font-bold">
+              <span className="w-7 h-7 rounded-full bg-[#1E1F21] text-[#B5945B] flex items-center justify-center text-xs font-bold">
                 {activeArtisan.name[0] || 'S'}
               </span>
             )}
@@ -242,7 +242,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
               aria-label="Sélectionner l'atelier artisan"
               value={activeArtisanId}
               onChange={(e) => onSelectArtisan(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-[#0E0E0C] focus:outline-none cursor-pointer"
+              className="bg-transparent text-xs font-semibold text-[#1E1F21] focus:outline-none cursor-pointer"
             >
               {artisans.map((artisan) => (
                 <option key={artisan.id} value={artisan.id}>
@@ -254,7 +254,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
 
           <button
             onClick={onBackToClient}
-            className="px-4 py-2 text-xs font-semibold rounded-xl bg-white border border-[#E6E2D9] text-[#0E0E0C] hover:border-[#0F7A4C] transition-colors"
+            className="px-4 py-2 text-xs font-semibold rounded-xl bg-white border border-[#E0E0DB] text-[#1E1F21] hover:border-[#232426] transition-colors"
           >
             Retour Vue Client
           </button>
@@ -263,9 +263,9 @@ export const ProCRM: React.FC<ProCRMProps> = ({
 
       {/* METRICS ROW */}
       <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl bg-white border border-[#E6E2D9] shadow-xs">
+        <div className="p-5 rounded-2xl bg-white border border-[#E0E0DB] shadow-xs">
           <span className="text-xs text-[#6E6C66] block">Chiffre d'Affaires Confection</span>
-          <span className="font-serif-heading text-2xl font-bold text-[#0E0E0C] block mt-1">
+          <span className="font-serif-heading text-2xl font-bold text-[#1E1F21] block mt-1">
             {formatPrice(totalRevenueEUR, currentCurrency)}
           </span>
           <div className="text-[11px] text-emerald-700 mt-1 flex items-center gap-1 font-medium">
@@ -274,9 +274,9 @@ export const ProCRM: React.FC<ProCRMProps> = ({
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-[#E6E2D9] shadow-xs">
+        <div className="p-5 rounded-2xl bg-white border border-[#E0E0DB] shadow-xs">
           <span className="text-xs text-[#6E6C66] block">Commandes en Cours</span>
-          <span className="font-serif-heading text-2xl font-bold text-[#0F7A4C] block mt-1">
+          <span className="font-serif-heading text-2xl font-bold text-[#232426] block mt-1">
             {activeOrdersCount} actives
           </span>
           <span className="text-[11px] text-[#6E6C66] mt-1 block">
@@ -284,9 +284,9 @@ export const ProCRM: React.FC<ProCRMProps> = ({
           </span>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-[#E6E2D9] shadow-xs">
+        <div className="p-5 rounded-2xl bg-white border border-[#E0E0DB] shadow-xs">
           <span className="text-xs text-[#6E6C66] block">Fiches Mensurations Enregistrées</span>
-          <span className="font-serif-heading text-2xl font-bold text-[#0E0E0C] block mt-1">
+          <span className="font-serif-heading text-2xl font-bold text-[#1E1F21] block mt-1">
             {measurements.length} profils
           </span>
           <span className="text-[11px] text-[#6E6C66] mt-1 block">
@@ -294,9 +294,9 @@ export const ProCRM: React.FC<ProCRMProps> = ({
           </span>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-[#E6E2D9] shadow-xs">
+        <div className="p-5 rounded-2xl bg-white border border-[#E0E0DB] shadow-xs">
           <span className="text-xs text-[#6E6C66] block">Note Client & Visibilité</span>
-          <span className="font-serif-heading text-2xl font-bold text-[#0E0E0C] flex items-center gap-1 mt-1">
+          <span className="font-serif-heading text-2xl font-bold text-[#1E1F21] flex items-center gap-1 mt-1">
             <span>{activeArtisan.rating.toFixed(2)}</span>
             <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
           </span>
@@ -308,18 +308,18 @@ export const ProCRM: React.FC<ProCRMProps> = ({
 
       {/* 4 FUNCTIONAL CRM TABS */}
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-[#E6E2D9]">
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-[#E0E0DB]">
           <button
             onClick={() => setActiveTab('kanban')}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'kanban'
-                ? 'bg-[#0E0E0C] text-[#F6F4EF] shadow-sm'
-                : 'bg-white text-[#6E645D] hover:text-[#0E0E0C] border border-[#E6E2D9]'
+                ? 'bg-[#1E1F21] text-[#F4F4F2] shadow-sm'
+                : 'bg-white text-[#6E645D] hover:text-[#1E1F21] border border-[#E0E0DB]'
             }`}
           >
-            <Clock className="w-4 h-4 text-[#0F7A4C]" />
+            <Clock className="w-4 h-4 text-[#232426]" />
             <span>1. Commandes & Suivi (CRM)</span>
-            <span className="text-[10px] bg-[#0F7A4C] text-white px-2 py-0.5 rounded-full font-bold">
+            <span className="text-[10px] bg-[#232426] text-white px-2 py-0.5 rounded-full font-bold">
               {orders.length}
             </span>
           </button>
@@ -328,13 +328,13 @@ export const ProCRM: React.FC<ProCRMProps> = ({
             onClick={() => setActiveTab('measurements')}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'measurements'
-                ? 'bg-[#0E0E0C] text-[#F6F4EF] shadow-sm'
-                : 'bg-white text-[#6E645D] hover:text-[#0E0E0C] border border-[#E6E2D9]'
+                ? 'bg-[#1E1F21] text-[#F4F4F2] shadow-sm'
+                : 'bg-white text-[#6E645D] hover:text-[#1E1F21] border border-[#E0E0DB]'
             }`}
           >
-            <Scissors className="w-4 h-4 text-[#0F7A4C]" />
+            <Scissors className="w-4 h-4 text-[#232426]" />
             <span>2. Carnet de Mesures Digital</span>
-            <span className="text-[10px] bg-[#EAE1D7] text-[#0E0E0C] px-2 py-0.5 rounded-full font-bold">
+            <span className="text-[10px] bg-[#EAE1D7] text-[#1E1F21] px-2 py-0.5 rounded-full font-bold">
               {measurements.length}
             </span>
           </button>
@@ -343,13 +343,13 @@ export const ProCRM: React.FC<ProCRMProps> = ({
             onClick={() => setActiveTab('portfolio')}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'portfolio'
-                ? 'bg-[#0E0E0C] text-[#F6F4EF] shadow-sm'
-                : 'bg-white text-[#6E645D] hover:text-[#0E0E0C] border border-[#E6E2D9]'
+                ? 'bg-[#1E1F21] text-[#F4F4F2] shadow-sm'
+                : 'bg-white text-[#6E645D] hover:text-[#1E1F21] border border-[#E0E0DB]'
             }`}
           >
-            <ImageIcon className="w-4 h-4 text-[#0F7A4C]" />
+            <ImageIcon className="w-4 h-4 text-[#232426]" />
             <span>3. Mon Portfolio (Feed Instagram)</span>
-            <span className="text-[10px] bg-[#EAE1D7] text-[#0E0E0C] px-2 py-0.5 rounded-full font-bold">
+            <span className="text-[10px] bg-[#EAE1D7] text-[#1E1F21] px-2 py-0.5 rounded-full font-bold">
               {activeArtisan.instagramFeed.length}
             </span>
           </button>
@@ -358,11 +358,11 @@ export const ProCRM: React.FC<ProCRMProps> = ({
             onClick={() => setActiveTab('settings')}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'settings'
-                ? 'bg-[#0E0E0C] text-[#F6F4EF] shadow-sm'
-                : 'bg-white text-[#6E645D] hover:text-[#0E0E0C] border border-[#E6E2D9]'
+                ? 'bg-[#1E1F21] text-[#F4F4F2] shadow-sm'
+                : 'bg-white text-[#6E645D] hover:text-[#1E1F21] border border-[#E0E0DB]'
             }`}
           >
-            <MapPin className="w-4 h-4 text-[#0F7A4C]" />
+            <MapPin className="w-4 h-4 text-[#232426]" />
             <span>4. Tarifs & Localisation Maps</span>
           </button>
         </div>
@@ -372,7 +372,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
-                <h3 className="font-serif-heading text-xl font-bold text-[#0E0E0C]">
+                <h3 className="font-serif-heading text-xl font-bold text-[#1E1F21]">
                   Tableau Kanban des Commandes en Atelier
                 </h3>
                 <p className="text-xs text-[#6E6C66]">
@@ -397,7 +397,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                   };
                   onAddOrder(newOrd);
                 }}
-                className="flex items-center gap-1.5 px-4 py-2 bg-[#0F7A4C] hover:bg-[#0B5A38] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-4 py-2 bg-[#232426] hover:bg-[#35373A] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Nouvelle Commande</span>
@@ -411,14 +411,14 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                 return (
                   <div
                     key={statusItem.id}
-                    className="bg-[#F5EFE8] rounded-2xl p-4 border border-[#E6E2D9] flex flex-col min-h-[500px]"
+                    className="bg-[#F5EFE8] rounded-2xl p-4 border border-[#E0E0DB] flex flex-col min-h-[500px]"
                   >
                     {/* Column Header */}
-                    <div className="flex items-center justify-between pb-3 border-b border-[#E6E2D9] mb-3">
-                      <span className="font-serif-heading text-sm font-bold text-[#0E0E0C]">
+                    <div className="flex items-center justify-between pb-3 border-b border-[#E0E0DB] mb-3">
+                      <span className="font-serif-heading text-sm font-bold text-[#1E1F21]">
                         {statusItem.label}
                       </span>
-                      <span className="text-xs font-bold bg-white text-[#0E0E0C] px-2 py-0.5 rounded-full border border-[#E6E2D9]">
+                      <span className="text-xs font-bold bg-white text-[#1E1F21] px-2 py-0.5 rounded-full border border-[#E0E0DB]">
                         {columnOrders.length}
                       </span>
                     </div>
@@ -428,7 +428,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                       {columnOrders.map((order) => (
                         <div
                           key={order.id}
-                          className="p-4 bg-white rounded-xl border border-[#E6E2D9] hover:border-[#0F7A4C] shadow-xs space-y-3 transition-all cursor-pointer group"
+                          className="p-4 bg-white rounded-xl border border-[#E0E0DB] hover:border-[#232426] shadow-xs space-y-3 transition-all cursor-pointer group"
                           onClick={() => setSelectedOrderDetails(order)}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -436,11 +436,11 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                               <span className="text-[10px] font-mono text-[#8C8075] block">
                                 {order.id}
                               </span>
-                              <h5 className="font-serif-heading font-semibold text-sm text-[#0E0E0C] group-hover:text-[#0F7A4C]">
+                              <h5 className="font-serif-heading font-semibold text-sm text-[#1E1F21] group-hover:text-[#232426]">
                                 {order.clientName}
                               </h5>
                             </div>
-                            <span className="font-serif-heading font-bold text-xs text-[#0E0E0C]">
+                            <span className="font-serif-heading font-bold text-xs text-[#1E1F21]">
                               {formatPrice(order.amountEUR, currentCurrency)}
                             </span>
                           </div>
@@ -450,9 +450,9 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                           </p>
 
                           {order.morphoSheet && (
-                            <div className="bg-[#E7F4ED] text-[#0B5A38] text-[10px] font-semibold px-2 py-1 rounded flex items-center justify-between">
+                            <div className="bg-[#EAEAE6] text-[#35373A] text-[10px] font-semibold px-2 py-1 rounded flex items-center justify-between">
                               <span className="flex items-center gap-1">
-                                <Scissors className="w-3 h-3 text-[#0F7A4C]" />
+                                <Scissors className="w-3 h-3 text-[#232426]" />
                                 <span>Fiche Morpho : {order.morphoSheet.silhouette}</span>
                               </span>
                               <span>✓</span>
@@ -472,7 +472,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                                   e.target.value as OrderCRM['status']
                                 )
                               }
-                              className="bg-[#F6F4EF] border border-[#DCD7CC] text-[10px] font-semibold text-[#0E0E0C] rounded px-1.5 py-0.5"
+                              className="bg-[#F4F4F2] border border-[#DCD7CC] text-[10px] font-semibold text-[#1E1F21] rounded px-1.5 py-0.5"
                             >
                               <option value="en_attente">En attente</option>
                               <option value="en_confection">En confection</option>
@@ -484,7 +484,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                       ))}
 
                       {columnOrders.length === 0 && (
-                        <div className="h-32 flex items-center justify-center border-2 border-dashed border-[#E6E2D9] rounded-xl text-xs text-[#A89E96]">
+                        <div className="h-32 flex items-center justify-center border-2 border-dashed border-[#E0E0DB] rounded-xl text-xs text-[#A89E96]">
                           Aucune commande
                         </div>
                       )}
@@ -501,7 +501,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
-                <h3 className="font-serif-heading text-xl font-bold text-[#0E0E0C]">
+                <h3 className="font-serif-heading text-xl font-bold text-[#1E1F21]">
                   Carnet de Mesures Digital des Clients
                 </h3>
                 <p className="text-xs text-[#6E6C66]">
@@ -517,13 +517,13 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                     placeholder="Rechercher client..."
                     value={measurementSearch}
                     onChange={(e) => setMeasurementSearch(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-white border border-[#E6E2D9] rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-[#0F7A4C]"
+                    className="w-full pl-9 pr-3 py-2 bg-white border border-[#E0E0DB] rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-[#232426]"
                   />
                 </div>
 
                 <button
                   onClick={() => setShowAddMeasurementModal(true)}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-[#0F7A4C] hover:bg-[#0B5A38] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors shrink-0 cursor-pointer"
+                  className="flex items-center gap-1.5 px-4 py-2 bg-[#232426] hover:bg-[#35373A] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors shrink-0 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Ajouter Mesure</span>
@@ -536,62 +536,62 @@ export const ProCRM: React.FC<ProCRMProps> = ({
               {filteredMeasurements.map((mes) => (
                 <div
                   key={mes.id}
-                  className="p-5 rounded-2xl bg-white border border-[#E6E2D9] shadow-xs space-y-4 hover:border-[#0F7A4C] transition-all"
+                  className="p-5 rounded-2xl bg-white border border-[#E0E0DB] shadow-xs space-y-4 hover:border-[#232426] transition-all"
                 >
                   <div className="flex items-start justify-between border-b border-[#F0EAE1] pb-3">
                     <div>
                       <span className="text-[10px] font-mono text-[#8C8075]">{mes.id} · {mes.date}</span>
-                      <h4 className="font-serif-heading font-semibold text-base text-[#0E0E0C]">
+                      <h4 className="font-serif-heading font-semibold text-base text-[#1E1F21]">
                         {mes.clientName}
                       </h4>
                       <p className="text-xs text-[#7B7067] flex items-center gap-1 mt-0.5">
-                        <Phone className="w-3 h-3 text-[#0F7A4C]" />
+                        <Phone className="w-3 h-3 text-[#232426]" />
                         <span>{mes.clientPhone}</span>
                       </p>
                     </div>
 
-                    <span className="text-xs font-bold bg-[#E7F4ED] text-[#0B5A38] px-2.5 py-1 rounded-md">
+                    <span className="text-xs font-bold bg-[#EAEAE6] text-[#35373A] px-2.5 py-1 rounded-md">
                       {mes.silhouette}
                     </span>
                   </div>
 
                   {/* Measurements 3x2 Matrix */}
-                  <div className="grid grid-cols-3 gap-2 bg-[#F6F4EF] p-3 rounded-xl text-xs">
+                  <div className="grid grid-cols-3 gap-2 bg-[#F4F4F2] p-3 rounded-xl text-xs">
                     <div>
                       <span className="text-[10px] text-[#847970] block">Épaules</span>
-                      <strong className="font-mono text-[#0E0E0C]">{mes.measurements.shoulders} cm</strong>
+                      <strong className="font-mono text-[#1E1F21]">{mes.measurements.shoulders} cm</strong>
                     </div>
                     <div>
                       <span className="text-[10px] text-[#847970] block">Poitrine</span>
-                      <strong className="font-mono text-[#0E0E0C]">{mes.measurements.bust} cm</strong>
+                      <strong className="font-mono text-[#1E1F21]">{mes.measurements.bust} cm</strong>
                     </div>
                     <div>
                       <span className="text-[10px] text-[#847970] block">Taille</span>
-                      <strong className="font-mono text-[#0E0E0C]">{mes.measurements.waist} cm</strong>
+                      <strong className="font-mono text-[#1E1F21]">{mes.measurements.waist} cm</strong>
                     </div>
                     <div>
                       <span className="text-[10px] text-[#847970] block">Hanches</span>
-                      <strong className="font-mono text-[#0E0E0C]">{mes.measurements.hips} cm</strong>
+                      <strong className="font-mono text-[#1E1F21]">{mes.measurements.hips} cm</strong>
                     </div>
                     <div>
                       <span className="text-[10px] text-[#847970] block">Hauteur</span>
-                      <strong className="font-mono text-[#0E0E0C]">{mes.measurements.height} cm</strong>
+                      <strong className="font-mono text-[#1E1F21]">{mes.measurements.height} cm</strong>
                     </div>
                     <div>
                       <span className="text-[10px] text-[#847970] block">Bras</span>
-                      <strong className="font-mono text-[#0E0E0C]">{mes.measurements.armLength || 62} cm</strong>
+                      <strong className="font-mono text-[#1E1F21]">{mes.measurements.armLength || 62} cm</strong>
                     </div>
                   </div>
 
                   {mes.garmentNotes && (
                     <div className="text-xs text-[#5D544E] bg-[#F7F3EE] p-2.5 rounded-lg">
-                      <span className="font-semibold text-[#0E0E0C] block mb-0.5 text-[11px]">Notes Confection :</span>
+                      <span className="font-semibold text-[#1E1F21] block mb-0.5 text-[11px]">Notes Confection :</span>
                       {mes.garmentNotes}
                     </div>
                   )}
 
                   {mes.fabricPreference && (
-                    <div className="text-[11px] text-[#0B5A38]">
+                    <div className="text-[11px] text-[#35373A]">
                       <strong>Tissus :</strong> {mes.fabricPreference}
                     </div>
                   )}
@@ -606,7 +606,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
-                <h3 className="font-serif-heading text-xl font-bold text-[#0E0E0C]">
+                <h3 className="font-serif-heading text-xl font-bold text-[#1E1F21]">
                   Gestion du Portfolio (Feed Instagram)
                 </h3>
                 <p className="text-xs text-[#6E6C66]">
@@ -616,7 +616,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
 
               <button
                 onClick={() => setShowAddPostModal(true)}
-                className="flex items-center gap-1.5 px-4 py-2 bg-[#0F7A4C] hover:bg-[#0B5A38] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-4 py-2 bg-[#232426] hover:bg-[#35373A] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Publier une Réalisation</span>
@@ -627,7 +627,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
               {activeArtisan.instagramFeed.map((post) => (
                 <div
                   key={post.id}
-                  className="rounded-2xl overflow-hidden bg-white border border-[#E6E2D9] shadow-xs group"
+                  className="rounded-2xl overflow-hidden bg-white border border-[#E0E0DB] shadow-xs group"
                 >
                   <div className="relative aspect-square overflow-hidden bg-[#EAE2D8]">
                     {post.image ? (
@@ -656,13 +656,13 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                     </div>
                   </div>
                   <div className="p-3 space-y-1">
-                    <h5 className="font-serif-heading font-semibold text-xs text-[#0E0E0C] line-clamp-1">
+                    <h5 className="font-serif-heading font-semibold text-xs text-[#1E1F21] line-clamp-1">
                       {post.title}
                     </h5>
                     <div className="flex items-center justify-between text-[11px] pt-1">
                       <span className="text-[#6E6C66]">{post.tag}</span>
                       {post.priceEUR && (
-                        <span className="font-bold text-[#0F7A4C]">
+                        <span className="font-bold text-[#232426]">
                           {formatPrice(post.priceEUR, currentCurrency)}
                         </span>
                       )}
@@ -678,10 +678,10 @@ export const ProCRM: React.FC<ProCRMProps> = ({
         {activeTab === 'settings' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left: Services & Prices Editor */}
-            <div className="lg:col-span-7 bg-white rounded-2xl p-6 border border-[#E6E2D9] shadow-xs space-y-6">
+            <div className="lg:col-span-7 bg-white rounded-2xl p-6 border border-[#E0E0DB] shadow-xs space-y-6">
               <div className="flex items-center justify-between border-b border-[#F0EAE1] pb-4">
                 <div>
-                  <h4 className="font-serif-heading text-lg font-bold text-[#0E0E0C]">
+                  <h4 className="font-serif-heading text-lg font-bold text-[#1E1F21]">
                     Grille des Prestations & Tarifs
                   </h4>
                   <p className="text-xs text-[#6E6C66]">
@@ -691,7 +691,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
 
                 <button
                   onClick={() => setShowAddServiceModal(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0E0E0C] hover:bg-[#0F7A4C] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1E1F21] hover:bg-[#232426] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Ajouter</span>
@@ -702,10 +702,10 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                 {activeArtisan.services.map((srv) => (
                   <div
                     key={srv.id}
-                    className="p-4 rounded-xl bg-[#F6F4EF] border border-[#E6E2D9] flex items-center justify-between gap-4"
+                    className="p-4 rounded-xl bg-[#F4F4F2] border border-[#E0E0DB] flex items-center justify-between gap-4"
                   >
                     <div>
-                      <h5 className="font-serif-heading font-semibold text-sm text-[#0E0E0C]">
+                      <h5 className="font-serif-heading font-semibold text-sm text-[#1E1F21]">
                         {srv.name}
                       </h5>
                       <p className="text-xs text-[#756B63]">{srv.description}</p>
@@ -715,7 +715,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                     </div>
 
                     <div className="flex items-center gap-4 shrink-0">
-                      <span className="font-serif-heading font-bold text-base text-[#0E0E0C]">
+                      <span className="font-serif-heading font-bold text-base text-[#1E1F21]">
                         {formatPrice(srv.priceEUR, currentCurrency)}
                       </span>
                       <button
@@ -732,9 +732,9 @@ export const ProCRM: React.FC<ProCRMProps> = ({
             </div>
 
             {/* Right: Studio Maps & GPS Coordinates */}
-            <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-[#E6E2D9] shadow-xs space-y-5">
+            <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-[#E0E0DB] shadow-xs space-y-5">
               <div className="border-b border-[#F0EAE1] pb-3">
-                <h4 className="font-serif-heading text-lg font-bold text-[#0E0E0C]">
+                <h4 className="font-serif-heading text-lg font-bold text-[#1E1F21]">
                   Localisation Atelier Google Maps
                 </h4>
                 <p className="text-xs text-[#6E6C66]">
@@ -744,20 +744,20 @@ export const ProCRM: React.FC<ProCRMProps> = ({
 
               <div className="space-y-3">
                 <div>
-                  <label className="text-xs font-semibold text-[#0E0E0C] block mb-1">
+                  <label className="text-xs font-semibold text-[#1E1F21] block mb-1">
                     Adresse complète du salon / atelier
                   </label>
                   <input
                     type="text"
                     value={studioAddress}
                     onChange={(e) => setStudioAddress(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#F6F4EF] border border-[#DCD7CC] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0F7A4C]"
+                    className="w-full px-3 py-2 text-xs bg-[#F4F4F2] border border-[#DCD7CC] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#232426]"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-semibold text-[#0E0E0C] block mb-1">
+                    <label className="text-xs font-semibold text-[#1E1F21] block mb-1">
                       Latitude GPS
                     </label>
                     <input
@@ -765,12 +765,12 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                       step="0.0001"
                       value={studioLat}
                       onChange={(e) => setStudioLat(parseFloat(e.target.value))}
-                      className="w-full px-3 py-2 text-xs bg-[#F6F4EF] border border-[#DCD7CC] rounded-lg focus:outline-none"
+                      className="w-full px-3 py-2 text-xs bg-[#F4F4F2] border border-[#DCD7CC] rounded-lg focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="text-xs font-semibold text-[#0E0E0C] block mb-1">
+                    <label className="text-xs font-semibold text-[#1E1F21] block mb-1">
                       Longitude GPS
                     </label>
                     <input
@@ -778,14 +778,14 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                       step="0.0001"
                       value={studioLng}
                       onChange={(e) => setStudioLng(parseFloat(e.target.value))}
-                      className="w-full px-3 py-2 text-xs bg-[#F6F4EF] border border-[#DCD7CC] rounded-lg focus:outline-none"
+                      className="w-full px-3 py-2 text-xs bg-[#F4F4F2] border border-[#DCD7CC] rounded-lg focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <button
                   onClick={handleSaveLocation}
-                  className="w-full py-2.5 rounded-lg bg-[#0F7A4C] hover:bg-[#0B5A38] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full py-2.5 rounded-lg bg-[#232426] hover:bg-[#35373A] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>Enregistrer la Position GPS</span>
@@ -799,7 +799,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
               </div>
 
               {/* Map Preview */}
-              <div className="h-44 rounded-xl overflow-hidden border border-[#E6E2D9]">
+              <div className="h-44 rounded-xl overflow-hidden border border-[#E0E0DB]">
                 <iframe
                   title="Aperçu Maps Atelier"
                   width="100%"
@@ -819,19 +819,19 @@ export const ProCRM: React.FC<ProCRMProps> = ({
       {/* MODAL: ORDER DETAILS WITH MORPHO SHEET */}
       {selectedOrderDetails && (
         <div className="fixed inset-0 z-60 bg-black/75 flex items-center justify-center p-4">
-          <div className="max-w-xl w-full bg-[#F6F4EF] rounded-2xl overflow-hidden border border-[#E6E2D9] shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#E6E2D9] pb-3">
+          <div className="max-w-xl w-full bg-[#F4F4F2] rounded-2xl overflow-hidden border border-[#E0E0DB] shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#E0E0DB] pb-3">
               <div>
                 <span className="text-xs font-mono text-[#8C8075]">
                   Détail Commande · {selectedOrderDetails.id}
                 </span>
-                <h4 className="font-serif-heading text-lg font-bold text-[#0E0E0C]">
+                <h4 className="font-serif-heading text-lg font-bold text-[#1E1F21]">
                   {selectedOrderDetails.clientName}
                 </h4>
               </div>
               <button
                 onClick={() => setSelectedOrderDetails(null)}
-                className="p-1 text-[#8C8075] hover:text-[#0E0E0C]"
+                className="p-1 text-[#8C8075] hover:text-[#1E1F21]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -840,34 +840,34 @@ export const ProCRM: React.FC<ProCRMProps> = ({
             <div className="space-y-3 text-xs">
               <div className="flex justify-between py-1 border-b border-[#F0EAE1]">
                 <span className="text-[#6E6C66]">Téléphone client :</span>
-                <strong className="text-[#0E0E0C]">{selectedOrderDetails.clientPhone}</strong>
+                <strong className="text-[#1E1F21]">{selectedOrderDetails.clientPhone}</strong>
               </div>
               <div className="flex justify-between py-1 border-b border-[#F0EAE1]">
                 <span className="text-[#6E6C66]">Prestation :</span>
-                <strong className="text-[#0E0E0C]">{selectedOrderDetails.serviceName}</strong>
+                <strong className="text-[#1E1F21]">{selectedOrderDetails.serviceName}</strong>
               </div>
               <div className="flex justify-between py-1 border-b border-[#F0EAE1]">
                 <span className="text-[#6E6C66]">Montant facturé :</span>
-                <strong className="text-[#0F7A4C] font-bold">
+                <strong className="text-[#232426] font-bold">
                   {formatPrice(selectedOrderDetails.amountEUR, currentCurrency)}
                 </strong>
               </div>
               <div className="flex justify-between py-1 border-b border-[#F0EAE1]">
                 <span className="text-[#6E6C66]">Date de livraison prévue :</span>
-                <strong className="text-[#0E0E0C]">{selectedOrderDetails.deliveryDate}</strong>
+                <strong className="text-[#1E1F21]">{selectedOrderDetails.deliveryDate}</strong>
               </div>
 
               {selectedOrderDetails.notes && (
-                <div className="bg-white p-3 rounded-lg border border-[#E6E2D9]">
-                  <strong className="block text-[#0E0E0C] mb-1">Notes de coupe :</strong>
+                <div className="bg-white p-3 rounded-lg border border-[#E0E0DB]">
+                  <strong className="block text-[#1E1F21] mb-1">Notes de coupe :</strong>
                   <p className="text-[#5D544E]">{selectedOrderDetails.notes}</p>
                 </div>
               )}
 
               {/* Morpho Sheet if attached */}
               {selectedOrderDetails.morphoSheet && (
-                <div className="bg-[#E7F4ED] border border-[#E6D0C0] p-4 rounded-xl space-y-3">
-                  <div className="flex items-center justify-between font-semibold text-[#0B5A38]">
+                <div className="bg-[#EAEAE6] border border-[#E6D0C0] p-4 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between font-semibold text-[#35373A]">
                     <span className="flex items-center gap-1.5">
                       <ShieldCheck className="w-4 h-4 text-emerald-600" />
                       <span>Fiche Morpho IA : {selectedOrderDetails.morphoSheet.silhouette}</span>
@@ -911,14 +911,14 @@ export const ProCRM: React.FC<ProCRMProps> = ({
       {/* MODAL: ADD CLIENT MEASUREMENT */}
       {showAddMeasurementModal && (
         <div className="fixed inset-0 z-60 bg-black/75 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="max-w-lg w-full bg-[#F6F4EF] rounded-2xl overflow-hidden border border-[#E6E2D9] shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E6E2D9] pb-3">
-              <h4 className="font-serif-heading text-lg font-bold text-[#0E0E0C]">
+          <div className="max-w-lg w-full bg-[#F4F4F2] rounded-2xl overflow-hidden border border-[#E0E0DB] shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E0E0DB] pb-3">
+              <h4 className="font-serif-heading text-lg font-bold text-[#1E1F21]">
                 Nouvelle Fiche de Mesures Client
               </h4>
               <button
                 onClick={() => setShowAddMeasurementModal(false)}
-                className="p-1 text-[#8C8075] hover:text-[#0E0E0C]"
+                className="p-1 text-[#8C8075] hover:text-[#1E1F21]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1042,7 +1042,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#0F7A4C] text-white font-semibold rounded-lg"
+                  className="px-4 py-2 bg-[#232426] text-white font-semibold rounded-lg"
                 >
                   Enregistrer la Fiche
                 </button>
@@ -1055,14 +1055,14 @@ export const ProCRM: React.FC<ProCRMProps> = ({
       {/* MODAL: ADD INSTAGRAM POST */}
       {showAddPostModal && (
         <div className="fixed inset-0 z-60 bg-black/75 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="max-w-md w-full bg-[#F6F4EF] rounded-2xl overflow-hidden border border-[#E6E2D9] shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E6E2D9] pb-3">
-              <h4 className="font-serif-heading text-lg font-bold text-[#0E0E0C]">
+          <div className="max-w-md w-full bg-[#F4F4F2] rounded-2xl overflow-hidden border border-[#E0E0DB] shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E0E0DB] pb-3">
+              <h4 className="font-serif-heading text-lg font-bold text-[#1E1F21]">
                 Publier sur votre Feed Instagram
               </h4>
               <button
                 onClick={() => setShowAddPostModal(false)}
-                className="p-1 text-[#8C8075] hover:text-[#0E0E0C]"
+                className="p-1 text-[#8C8075] hover:text-[#1E1F21]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1121,7 +1121,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                     id="isCoutureCheck"
                     checked={isCoutureModel}
                     onChange={(e) => setIsCoutureModel(e.target.checked)}
-                    className="rounded text-[#0F7A4C]"
+                    className="rounded text-[#232426]"
                   />
                   <label htmlFor="isCoutureCheck" className="text-xs text-[#524943]">
                     Activer le bouton "Commander ce modèle à mes mesures"
@@ -1139,7 +1139,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#0E0E0C] text-white font-semibold rounded-lg"
+                  className="px-4 py-2 bg-[#1E1F21] text-white font-semibold rounded-lg"
                 >
                   Mettre en Ligne
                 </button>
@@ -1152,14 +1152,14 @@ export const ProCRM: React.FC<ProCRMProps> = ({
       {/* MODAL: ADD SERVICE */}
       {showAddServiceModal && (
         <div className="fixed inset-0 z-60 bg-black/75 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="max-w-md w-full bg-[#F6F4EF] rounded-2xl overflow-hidden border border-[#E6E2D9] shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E6E2D9] pb-3">
-              <h4 className="font-serif-heading text-lg font-bold text-[#0E0E0C]">
+          <div className="max-w-md w-full bg-[#F4F4F2] rounded-2xl overflow-hidden border border-[#E0E0DB] shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E0E0DB] pb-3">
+              <h4 className="font-serif-heading text-lg font-bold text-[#1E1F21]">
                 Ajouter une Prestation Officielle
               </h4>
               <button
                 onClick={() => setShowAddServiceModal(false)}
-                className="p-1 text-[#8C8075] hover:text-[#0E0E0C]"
+                className="p-1 text-[#8C8075] hover:text-[#1E1F21]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1222,7 +1222,7 @@ export const ProCRM: React.FC<ProCRMProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#0F7A4C] text-white font-semibold rounded-lg"
+                  className="px-4 py-2 bg-[#232426] text-white font-semibold rounded-lg"
                 >
                   Ajouter au Menu
                 </button>

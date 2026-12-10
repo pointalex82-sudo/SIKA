@@ -207,6 +207,8 @@ export interface ClientAccount {
   password?: string;
   avatar?: string;
   city: string;
+  address?: string;
+  bio?: string;
   birthYear?: string;
   interests: Category[];
   createdAt: string;

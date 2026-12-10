@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Artisan, Currency, InstagramPost, ServiceItem, MorphoProfile } from '../types';
 import { formatPrice } from '../utils/currency';
+import { addArtisanReview, getReviewsForArtisan } from '../services/chatService';
 import {
   X,
   Star,
@@ -44,7 +45,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
   const [activeTab, setActiveTab] = useState<'feed' | 'services' | 'map' | 'reviews'>('feed');
   const [selectedPost, setSelectedPost] = useState<InstagramPost | null>(null);
   const [likesState, setLikesState] = useState<Record<string, { count: number; liked: boolean }>>({});
-  const [customReviews, setCustomReviews] = useState<Array<{ id: string; author: string; rating: number; date: string; comment: string; service: string }>>([
+  const DEFAULT_REVIEWS = [
     {
       id: 'rev-1',
       author: 'Sena K.',
@@ -61,7 +62,15 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
       comment: 'Une Maison d’une rare exigence à Lomé. L’accueil privé et le choix des étoffes sont dignes des plus grands salons.',
       service: 'Sartorial & Coupe',
     },
-  ]);
+  ];
+  const [customReviews, setCustomReviews] = useState<Array<{ id: string; author: string; rating: number; date: string; comment: string; service: string }>>(DEFAULT_REVIEWS);
+
+  useEffect(() => {
+    if (!artisan) return;
+    const stored = getReviewsForArtisan(artisan.id);
+    setCustomReviews([...stored, ...DEFAULT_REVIEWS]);
+  }, [artisan?.id]);
+
   const [newReviewAuthor, setNewReviewAuthor] = useState('');
   const [newReviewComment, setNewReviewComment] = useState('');
   const [newReviewRating, setNewReviewRating] = useState(5);
@@ -69,19 +78,18 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
 
   const handleAddReview = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newReviewAuthor.trim() || !newReviewComment.trim()) return;
+    if (!artisan || !newReviewAuthor.trim() || !newReviewComment.trim()) return;
 
-    setCustomReviews([
-      {
-        id: `rev-${Date.now()}`,
-        author: newReviewAuthor.trim(),
-        rating: newReviewRating,
-        date: "Aujourd'hui",
-        comment: newReviewComment.trim(),
-        service: 'Expérience Client Vérifiée',
-      },
-      ...customReviews,
-    ]);
+    const stored = addArtisanReview({
+      id: `rev-${Date.now()}`,
+      artisanId: artisan.id,
+      author: newReviewAuthor.trim(),
+      rating: newReviewRating,
+      date: "Aujourd'hui",
+      comment: newReviewComment.trim(),
+      service: 'Expérience Client Vérifiée',
+    });
+    setCustomReviews([...stored, ...DEFAULT_REVIEWS]);
 
     setNewReviewAuthor('');
     setNewReviewComment('');
@@ -119,17 +127,17 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 md:p-6 animate-fadeIn">
-      <div className="relative w-full max-w-4xl bg-[#F6F4EF] rounded-3xl shadow-2xl border border-[#E6E2D9] overflow-hidden flex flex-col max-h-[94vh]">
+      <div className="relative w-full max-w-4xl bg-[#F4F4F2] rounded-3xl shadow-2xl border border-[#E0E0DB] overflow-hidden flex flex-col max-h-[94vh]">
         {/* Modal Top Bar */}
-        <div className="sticky top-0 z-20 bg-[#F6F4EF]/95 backdrop-blur-md border-b border-[#E6E2D9] px-6 py-3.5 flex items-center justify-between">
+        <div className="sticky top-0 z-20 bg-[#F4F4F2]/95 backdrop-blur-md border-b border-[#E0E0DB] px-6 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs text-[#6E6C66]">
-            <span className="font-semibold text-[#0E0E0C]">{artisan.city}</span>
+            <span className="font-semibold text-[#1E1F21]">{artisan.city}</span>
             <span>·</span>
             <span className="capitalize">{artisan.category}</span>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full text-[#6E6C66] hover:text-[#0E0E0C] hover:bg-[#EAE1D7] transition-colors"
+            className="p-1.5 rounded-full text-[#6E6C66] hover:text-[#1E1F21] hover:bg-[#EAE1D7] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -141,7 +149,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
           <div className="flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-10 pb-6 border-b border-[#E8DFD6]">
             {/* Avatar with luxury ring */}
             <div className="relative shrink-0">
-              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 bg-gradient-to-tr from-[#0F7A4C] via-[#E28E5C] to-[#0E0E0C]">
+              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 bg-gradient-to-tr from-[#232426] via-[#B5945B] to-[#1E1F21]">
                 {artisan.avatar ? (
                   <img
                     src={artisan.avatar}
@@ -149,14 +157,14 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                     className="w-full h-full object-cover rounded-full border-2 border-white"
                   />
                 ) : (
-                  <div className="w-full h-full rounded-full border-2 border-white bg-[#0E0E0C] text-[#FFC21A] flex items-center justify-center font-editorial italic text-3xl font-bold">
+                  <div className="w-full h-full rounded-full border-2 border-white bg-[#1E1F21] text-[#B5945B] flex items-center justify-center font-editorial italic text-3xl font-bold">
                     {artisan.name[0] || 'S'}
                   </div>
                 )}
               </div>
               {artisan.verified && (
                 <div
-                  className="absolute bottom-1 right-1 w-6 h-6 rounded-full bg-[#0F7A4C] text-white flex items-center justify-center border-2 border-white"
+                  className="absolute bottom-1 right-1 w-6 h-6 rounded-full bg-[#232426] text-white flex items-center justify-center border-2 border-white"
                   title="Artisan Vérifié"
                 >
                   <CheckCircle className="w-4 h-4" />
@@ -169,7 +177,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center justify-center md:justify-start gap-2">
-                    <h2 className="font-serif-heading text-2xl sm:text-3xl font-bold text-[#0E0E0C]">
+                    <h2 className="font-serif-heading text-2xl sm:text-3xl font-bold text-[#1E1F21]">
                       {artisan.name}
                     </h2>
                   </div>
@@ -189,14 +197,14 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                         tag: 'Pinterest',
                       })
                     }
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFC21A] hover:bg-[#E6A800] text-[#0E0E0C] text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#B5945B] hover:bg-[#9D7F4B] text-[#1E1F21] text-xs font-bold shadow-xs transition-colors cursor-pointer"
                   >
                     <span>📌 J’ai un modèle Pinterest</span>
                   </button>
 
                   <button
                     onClick={() => onOpenChat(artisan)}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0E0E0C] hover:bg-[#2A2624] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1E1F21] hover:bg-[#2A2624] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
                     <span>Conciergerie</span>
@@ -215,20 +223,20 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
               {/* Instagram Stats Row */}
               <div className="flex items-center justify-center md:justify-start gap-6 sm:gap-10 text-xs sm:text-sm">
                 <div>
-                  <strong className="text-base sm:text-lg font-bold text-[#0E0E0C] block">
+                  <strong className="text-base sm:text-lg font-bold text-[#1E1F21] block">
                     {artisan.stats.posts}
                   </strong>
                   <span className="text-[#84786F]">publications</span>
                 </div>
                 <div>
-                  <strong className="text-base sm:text-lg font-bold text-[#0E0E0C] block">
+                  <strong className="text-base sm:text-lg font-bold text-[#1E1F21] block">
                     {artisan.stats.clients}+
                   </strong>
                   <span className="text-[#84786F]">clients servis</span>
                 </div>
                 <div>
-                  <strong className="text-base sm:text-lg font-bold text-[#0E0E0C] flex items-center gap-1">
-                    <Star className="w-4 h-4 fill-[#0F7A4C] text-[#0F7A4C]" />
+                  <strong className="text-base sm:text-lg font-bold text-[#1E1F21] flex items-center gap-1">
+                    <Star className="w-4 h-4 fill-[#232426] text-[#232426]" />
                     <span>{artisan.rating.toFixed(1)}</span>
                   </strong>
                   <span className="text-[#84786F]">{artisan.reviewsCount} avis certifiés</span>
@@ -239,7 +247,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
               <div className="space-y-2 text-xs sm:text-sm text-[#4E4640] max-w-xl">
                 <p className="leading-relaxed">{artisan.bio}</p>
                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 text-xs text-[#847971]">
-                  <MapPin className="w-3.5 h-3.5 text-[#0F7A4C]" />
+                  <MapPin className="w-3.5 h-3.5 text-[#232426]" />
                   <span>{artisan.address}</span>
                 </div>
               </div>
@@ -252,8 +260,8 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
               onClick={() => setActiveTab('feed')}
               className={`pb-3 border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
                 activeTab === 'feed'
-                  ? 'border-[#0E0E0C] text-[#0E0E0C]'
-                  : 'border-transparent text-[#968C83] hover:text-[#0E0E0C]'
+                  ? 'border-[#1E1F21] text-[#1E1F21]'
+                  : 'border-transparent text-[#968C83] hover:text-[#1E1F21]'
               }`}
             >
               <span>Feed Réalisations</span>
@@ -266,8 +274,8 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
               onClick={() => setActiveTab('services')}
               className={`pb-3 border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
                 activeTab === 'services'
-                  ? 'border-[#0E0E0C] text-[#0E0E0C]'
-                  : 'border-transparent text-[#968C83] hover:text-[#0E0E0C]'
+                  ? 'border-[#1E1F21] text-[#1E1F21]'
+                  : 'border-transparent text-[#968C83] hover:text-[#1E1F21]'
               }`}
             >
               <span>Grille Tarifaire ({artisan.services.length})</span>
@@ -277,8 +285,8 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
               onClick={() => setActiveTab('map')}
               className={`pb-3 border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
                 activeTab === 'map'
-                  ? 'border-[#0E0E0C] text-[#0E0E0C]'
-                  : 'border-transparent text-[#968C83] hover:text-[#0E0E0C]'
+                  ? 'border-[#1E1F21] text-[#1E1F21]'
+                  : 'border-transparent text-[#968C83] hover:text-[#1E1F21]'
               }`}
             >
               <MapPin className="w-3.5 h-3.5" />
@@ -289,8 +297,8 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
               onClick={() => setActiveTab('reviews')}
               className={`pb-3 border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
                 activeTab === 'reviews'
-                  ? 'border-[#0E0E0C] text-[#0E0E0C]'
-                  : 'border-transparent text-[#968C83] hover:text-[#0E0E0C]'
+                  ? 'border-[#1E1F21] text-[#1E1F21]'
+                  : 'border-transparent text-[#968C83] hover:text-[#1E1F21]'
               }`}
             >
               <Star className="w-3.5 h-3.5" />
@@ -302,9 +310,9 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
           {activeTab === 'feed' && (
             <div className="space-y-6">
               {isCouture && savedMorpho && (
-                <div className="bg-[#E7F4ED] border border-[#E9D5C8] rounded-xl p-3.5 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2 text-[#0B5A38]">
-                    <Sparkles className="w-4 h-4 text-[#0F7A4C]" />
+                <div className="bg-[#EAEAE6] border border-[#E9D5C8] rounded-xl p-3.5 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2 text-[#35373A]">
+                    <Sparkles className="w-4 h-4 text-[#232426]" />
                     <span>
                       <strong>Votre Fiche Morpho IA ({savedMorpho.silhouette})</strong> est prête : commandez n'importe quel modèle ci-dessous à vos mesures exactes.
                     </span>
@@ -313,7 +321,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
               )}
 
               {artisan.instagramFeed.length === 0 ? (
-                <div className="p-10 text-center rounded-2xl bg-white border border-[#E6E2D9] text-xs text-[#6E6C66]">
+                <div className="p-10 text-center rounded-2xl bg-white border border-[#E0E0DB] text-xs text-[#6E6C66]">
                   Aucune photo publiée pour le moment. Les réalisations ajoutées depuis l’onglet + apparaîtront ici.
                 </div>
               ) : (
@@ -332,7 +340,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                           loading="lazy"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center p-4 text-center text-xs font-semibold text-[#0E0E0C]">
+                        <div className="w-full h-full flex items-center justify-center p-4 text-center text-xs font-semibold text-[#1E1F21]">
                           {post.title}
                         </div>
                       )}
@@ -353,7 +361,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                         {post.title}
                       </p>
                       {post.priceEUR && (
-                        <div className="mt-2 text-xs font-bold bg-[#0F7A4C] text-white px-2 py-0.5 rounded">
+                        <div className="mt-2 text-xs font-bold bg-[#232426] text-white px-2 py-0.5 rounded">
                           {formatPrice(post.priceEUR, currentCurrency)}
                         </div>
                       )}
@@ -362,7 +370,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                     {/* Couture exclusive pill tag */}
                     {isCouture && post.isCoutureModel && (
                       <div className="absolute bottom-2 left-2 text-[9px] font-bold uppercase tracking-wider bg-black/80 backdrop-blur-xs text-white px-2 py-0.5 rounded flex items-center gap-1">
-                        <Scissors className="w-2.5 h-2.5 text-[#0F7A4C]" />
+                        <Scissors className="w-2.5 h-2.5 text-[#232426]" />
                         <span>Sur-mesure</span>
                       </div>
                     )}
@@ -377,7 +385,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
           {activeTab === 'services' && (
             <div className="space-y-4 max-w-2xl mx-auto">
               <div className="text-center pb-2">
-                <h4 className="font-serif-heading text-xl font-bold text-[#0E0E0C]">
+                <h4 className="font-serif-heading text-xl font-bold text-[#1E1F21]">
                   Prestations & Tarifs Officiels
                 </h4>
                 <p className="text-xs text-[#6E6C66]">
@@ -389,11 +397,11 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                 {artisan.services.map((service) => (
                   <div
                     key={service.id}
-                    className="p-5 rounded-2xl bg-white border border-[#E6E2D9] shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:border-[#0F7A4C] transition-all"
+                    className="p-5 rounded-2xl bg-white border border-[#E0E0DB] shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:border-[#232426] transition-all"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <h5 className="font-serif-heading text-base font-semibold text-[#0E0E0C]">
+                        <h5 className="font-serif-heading text-base font-semibold text-[#1E1F21]">
                           {service.name}
                         </h5>
                       </div>
@@ -401,14 +409,14 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                         {service.description}
                       </p>
                       <div className="flex items-center gap-1.5 text-[11px] text-[#9A8F85] pt-1">
-                        <Clock className="w-3.5 h-3.5 text-[#0F7A4C]" />
+                        <Clock className="w-3.5 h-3.5 text-[#232426]" />
                         <span>Durée estimée : {service.durationMinutes} min</span>
                       </div>
                     </div>
 
                     <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto shrink-0 gap-3">
                       <div className="text-right">
-                        <span className="font-serif-heading text-xl font-bold text-[#0E0E0C] block">
+                        <span className="font-serif-heading text-xl font-bold text-[#1E1F21] block">
                           {formatPrice(service.priceEUR, currentCurrency)}
                         </span>
                         <span className="text-[10px] text-[#8C8075]">Tout compris</span>
@@ -416,7 +424,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
 
                       <button
                         onClick={() => onBookService(artisan, service)}
-                        className="px-4 py-2 rounded-xl bg-[#0E0E0C] hover:bg-[#0F7A4C] text-white text-xs font-semibold transition-colors cursor-pointer"
+                        className="px-4 py-2 rounded-xl bg-[#1E1F21] hover:bg-[#232426] text-white text-xs font-semibold transition-colors cursor-pointer"
                       >
                         Réserver
                       </button>
@@ -430,9 +438,9 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
           {/* TAB 3: LOCATION & MAPS */}
           {activeTab === 'map' && (
             <div className="space-y-4 max-w-2xl mx-auto">
-              <div className="p-4 rounded-2xl bg-white border border-[#E6E2D9] flex items-center justify-between">
+              <div className="p-4 rounded-2xl bg-white border border-[#E0E0DB] flex items-center justify-between">
                 <div>
-                  <h4 className="font-serif-heading text-base font-semibold text-[#0E0E0C]">
+                  <h4 className="font-serif-heading text-base font-semibold text-[#1E1F21]">
                     {artisan.name}
                   </h4>
                   <p className="text-xs text-[#6F665F]">{artisan.address}</p>
@@ -443,7 +451,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F6F4EF] border border-[#DCD7CC] text-xs font-medium text-[#0E0E0C] hover:border-[#0F7A4C]"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F4F4F2] border border-[#DCD7CC] text-xs font-medium text-[#1E1F21] hover:border-[#232426]"
                 >
                   <span>Ouvrir Maps</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -451,7 +459,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
               </div>
 
               {/* Embedded Google Maps iFrame */}
-              <div className="w-full h-80 rounded-2xl overflow-hidden border border-[#E6E2D9] shadow-xs relative bg-[#EFE9DF]">
+              <div className="w-full h-80 rounded-2xl overflow-hidden border border-[#E0E0DB] shadow-xs relative bg-[#EFE9DF]">
                 <iframe
                   title={`Localisation Maps de ${artisan.name}`}
                   width="100%"
@@ -468,19 +476,19 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
           {/* TAB 4: REVIEWS & TESTIMONIALS */}
           {activeTab === 'reviews' && (
             <div className="space-y-6 max-w-2xl mx-auto">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-5 rounded-2xl bg-white border border-[#E6E2D9]">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-5 rounded-2xl bg-white border border-[#E0E0DB]">
                 <div>
-                  <h4 className="font-serif-heading text-xl font-bold text-[#0E0E0C]">
+                  <h4 className="font-serif-heading text-xl font-bold text-[#1E1F21]">
                     Avis & Retours d'Expérience
                   </h4>
                   <p className="text-xs text-[#786D65]">
                     Clients certifiés ayant fait confectionner ou réaliser leurs prestations chez {artisan.name}.
                   </p>
                 </div>
-                <div className="flex items-center gap-2 bg-[#E7F4ED] px-3.5 py-2 rounded-xl text-center">
-                  <Star className="w-5 h-5 fill-[#0F7A4C] text-[#0F7A4C]" />
+                <div className="flex items-center gap-2 bg-[#EAEAE6] px-3.5 py-2 rounded-xl text-center">
+                  <Star className="w-5 h-5 fill-[#232426] text-[#232426]" />
                   <div>
-                    <span className="font-serif-heading font-bold text-lg text-[#0E0E0C]">
+                    <span className="font-serif-heading font-bold text-lg text-[#1E1F21]">
                       {artisan.rating.toFixed(1)} / 5
                     </span>
                     <span className="text-[10px] text-[#8C8075] block">
@@ -491,8 +499,8 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
               </div>
 
               {/* Leave Review Form */}
-              <div className="p-5 rounded-2xl bg-[#E7F4ED] border border-[#ECD9CC] space-y-3">
-                <h5 className="font-serif-heading font-bold text-sm text-[#0E0E0C]">
+              <div className="p-5 rounded-2xl bg-[#EAEAE6] border border-[#ECD9CC] space-y-3">
+                <h5 className="font-serif-heading font-bold text-sm text-[#1E1F21]">
                   Laisser un avis certifié
                 </h5>
                 <form onSubmit={handleAddReview} className="space-y-3 text-xs">
@@ -517,7 +525,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                           <Star
                             className={`w-4 h-4 ${
                               s <= newReviewRating
-                                ? 'fill-[#0F7A4C] text-[#0F7A4C]'
+                                ? 'fill-[#232426] text-[#232426]'
                                 : 'text-slate-300'
                             }`}
                           />
@@ -548,7 +556,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
 
                     <button
                       type="submit"
-                      className="px-4 py-2 bg-[#0F7A4C] hover:bg-[#0B5A38] text-white font-semibold rounded-lg text-xs"
+                      className="px-4 py-2 bg-[#232426] hover:bg-[#35373A] text-white font-semibold rounded-lg text-xs"
                     >
                       Publier l'Avis
                     </button>
@@ -561,15 +569,15 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                 {customReviews.map((rev) => (
                   <div
                     key={rev.id}
-                    className="p-4 rounded-xl bg-white border border-[#E6E2D9] shadow-xs space-y-2"
+                    className="p-4 rounded-xl bg-white border border-[#E0E0DB] shadow-xs space-y-2"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-[#0E0E0C] text-[#F6F4EF] font-serif-heading font-bold flex items-center justify-center text-xs">
+                        <div className="w-8 h-8 rounded-full bg-[#1E1F21] text-[#F4F4F2] font-serif-heading font-bold flex items-center justify-center text-xs">
                           {rev.author[0]}
                         </div>
                         <div>
-                          <span className="font-semibold text-xs text-[#0E0E0C] block">
+                          <span className="font-semibold text-xs text-[#1E1F21] block">
                             {rev.author}
                           </span>
                           <span className="text-[10px] text-[#9A8F85]">{rev.service}</span>
@@ -578,7 +586,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
 
                       <div className="flex items-center gap-1">
                         {Array.from({ length: rev.rating }).map((_, i) => (
-                          <Star key={i} className="w-3.5 h-3.5 fill-[#0F7A4C] text-[#0F7A4C]" />
+                          <Star key={i} className="w-3.5 h-3.5 fill-[#232426] text-[#232426]" />
                         ))}
                       </div>
                     </div>
@@ -598,7 +606,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
       {/* LIGHTBOX FOR SINGLE INSTAGRAM POST */}
       {selectedPost && (
         <div className="fixed inset-0 z-60 bg-black/90 flex items-center justify-center p-3 sm:p-6 animate-fadeIn">
-          <div className="relative max-w-3xl w-full bg-[#0E0E0C] text-[#F6F4EF] rounded-2xl overflow-hidden border border-[#3E352F] flex flex-col md:flex-row max-h-[85vh]">
+          <div className="relative max-w-3xl w-full bg-[#1E1F21] text-[#F4F4F2] rounded-2xl overflow-hidden border border-[#3E352F] flex flex-col md:flex-row max-h-[85vh]">
             <button
               onClick={() => setSelectedPost(null)}
               className="absolute top-3 right-3 z-10 p-2 rounded-full bg-black/60 text-white hover:bg-black/90 transition-colors"
@@ -625,10 +633,10 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                     <img
                       src={artisan.avatar}
                       alt={artisan.name}
-                      className="w-10 h-10 rounded-full object-cover border border-[#0F7A4C]"
+                      className="w-10 h-10 rounded-full object-cover border border-[#232426]"
                     />
                   ) : (
-                    <div className="w-10 h-10 rounded-full bg-[#1C1A18] text-[#FFC21A] border border-[#0F7A4C] flex items-center justify-center font-bold text-sm shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-[#1C1A18] text-[#B5945B] border border-[#232426] flex items-center justify-center font-bold text-sm shrink-0">
                       {artisan.name[0] || 'S'}
                     </div>
                   )}
@@ -645,7 +653,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                     {selectedPost.title}
                   </h4>
                   {selectedPost.priceEUR && (
-                    <div className="text-xl font-bold font-serif-heading text-[#FFC21A]">
+                    <div className="text-xl font-bold font-serif-heading text-[#B5945B]">
                       {formatPrice(selectedPost.priceEUR, currentCurrency)}
                     </div>
                   )}
@@ -680,7 +688,7 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                       onOpenChat(artisan, selectedPost);
                       setSelectedPost(null);
                     }}
-                    className="w-full py-3 rounded-xl bg-gradient-to-r from-[#0F7A4C] to-[#0B5A38] hover:from-[#C57043] hover:to-[#A3532A] text-white text-xs font-bold uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all"
+                    className="w-full py-3 rounded-xl bg-gradient-to-r from-[#232426] to-[#35373A] hover:from-[#35373A] hover:to-[#232426] text-white text-xs font-bold uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all"
                   >
                     <Scissors className="w-4 h-4" />
                     <span>Commander ce modèle à mes mesures</span>
@@ -691,9 +699,9 @@ export const ArtisanProfileModal: React.FC<ArtisanProfileModalProps> = ({
                       onOpenChat(artisan, selectedPost);
                       setSelectedPost(null);
                     }}
-                    className="w-full py-3 rounded-xl bg-[#F6F4EF] hover:bg-white text-[#0E0E0C] text-xs font-bold uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all"
+                    className="w-full py-3 rounded-xl bg-[#F4F4F2] hover:bg-white text-[#1E1F21] text-xs font-bold uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all"
                   >
-                    <MessageSquare className="w-4 h-4 text-[#0F7A4C]" />
+                    <MessageSquare className="w-4 h-4 text-[#232426]" />
                     <span>Demander cette réalisation</span>
                   </button>
                 )}

@@ -54,13 +54,13 @@ export const PhotosManager: React.FC<Props> = ({
 
   return (
     <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
-      <div className="rounded-3xl bg-gradient-to-br from-[#0B6E56] via-[#0F8C6D] to-[#16A682] text-white p-7 sm:p-9 shadow-lg flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="rounded-3xl bg-[#EAEAE6] border border-[#DCDCD6] text-[#1E1F21] p-7 sm:p-9 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span className="inline-block text-xs font-bold uppercase tracking-[0.16em] text-[#FFE07D]">
+          <span className="inline-block text-xs font-semibold uppercase tracking-[0.16em] text-[#B5945B]">
             Gestion des photos
           </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold mt-2">Onglet + · Ajouter ou retirer des photos</h1>
-          <p className="text-sm sm:text-base text-white/90 mt-1">
+          <h1 className="text-3xl sm:text-4xl font-extrabold mt-2 text-[#1E1F21]">Onglet + · Ajouter ou retirer des photos</h1>
+          <p className="text-sm sm:text-base text-[#66686D] mt-1">
             Ajoutez ou retirez librement votre photo de profil et les photos de votre espace à tout moment.
           </p>
         </div>

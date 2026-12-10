@@ -276,11 +276,11 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-fadeIn">
-      <div className="relative w-full max-w-4xl bg-[#F6F4EF] rounded-2xl shadow-2xl border border-[#E6E2D9] overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="relative w-full max-w-4xl bg-[#F4F4F2] rounded-2xl shadow-2xl border border-[#E0E0DB] overflow-hidden flex flex-col max-h-[92vh]">
         {/* Top Header */}
-        <div className="bg-[#0E0E0C] text-[#F6F4EF] px-6 py-4 flex items-center justify-between border-b border-[#312B27]">
+        <div className="bg-[#1E1F21] text-[#F4F4F2] px-6 py-4 flex items-center justify-between border-b border-[#312B27]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#0F7A4C]/20 border border-[#0F7A4C]/40 flex items-center justify-center text-[#0F7A4C]">
+            <div className="w-9 h-9 rounded-lg bg-[#232426]/20 border border-[#232426]/40 flex items-center justify-center text-[#232426]">
               <Scissors className="w-5 h-5" />
             </div>
             <div>
@@ -288,7 +288,7 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                 <h3 className="font-serif-heading text-lg font-medium text-white tracking-wide">
                   Scanner Morphologique IA
                 </h3>
-                <span className="text-[10px] uppercase tracking-wider bg-[#0F7A4C] text-white px-2 py-0.5 rounded-full font-bold">
+                <span className="text-[10px] uppercase tracking-wider bg-[#232426] text-white px-2 py-0.5 rounded-full font-bold">
                   Exclusif Couture
                 </span>
               </div>
@@ -323,8 +323,8 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                   }}
                   className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-all ${
                     mode === 'camera'
-                      ? 'bg-[#0E0E0C] text-white shadow-xs'
-                      : 'text-[#675E56] hover:text-[#0E0E0C]'
+                      ? 'bg-[#1E1F21] text-white shadow-xs'
+                      : 'text-[#675E56] hover:text-[#1E1F21]'
                   }`}
                 >
                   <Camera className="w-4 h-4" />
@@ -338,8 +338,8 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                   }}
                   className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-all ${
                     mode === 'upload'
-                      ? 'bg-[#0E0E0C] text-white shadow-xs'
-                      : 'text-[#675E56] hover:text-[#0E0E0C]'
+                      ? 'bg-[#1E1F21] text-white shadow-xs'
+                      : 'text-[#675E56] hover:text-[#1E1F21]'
                   }`}
                 >
                   <Upload className="w-4 h-4" />
@@ -353,8 +353,8 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                   }}
                   className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-all ${
                     mode === 'preset'
-                      ? 'bg-[#0E0E0C] text-white shadow-xs'
-                      : 'text-[#675E56] hover:text-[#0E0E0C]'
+                      ? 'bg-[#1E1F21] text-white shadow-xs'
+                      : 'text-[#675E56] hover:text-[#1E1F21]'
                   }`}
                 >
                   <Sparkles className="w-4 h-4 text-amber-400" />
@@ -379,12 +379,12 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                       <div className="absolute inset-4 pointer-events-none border border-white/20 rounded-xl flex flex-col justify-between p-3">
                         {/* 4 Corner Targeting Marks */}
                         <div className="flex justify-between">
-                          <span className="w-4 h-4 border-t-2 border-l-2 border-[#0F7A4C]"></span>
-                          <span className="w-4 h-4 border-t-2 border-r-2 border-[#0F7A4C]"></span>
+                          <span className="w-4 h-4 border-t-2 border-l-2 border-[#232426]"></span>
+                          <span className="w-4 h-4 border-t-2 border-r-2 border-[#232426]"></span>
                         </div>
 
                         {/* Silhouette Framing Guides */}
-                        <div className="my-auto mx-auto border-2 border-dashed border-[#0F7A4C]/50 rounded-[45px] w-48 h-72 flex flex-col items-center justify-between py-4">
+                        <div className="my-auto mx-auto border-2 border-dashed border-[#232426]/50 rounded-[45px] w-48 h-72 flex flex-col items-center justify-between py-4">
                           <span className="text-[10px] bg-black/60 text-white px-2 py-0.5 rounded">
                             Tête / Épaules
                           </span>
@@ -397,8 +397,8 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                         </div>
 
                         <div className="flex justify-between">
-                          <span className="w-4 h-4 border-b-2 border-l-2 border-[#0F7A4C]"></span>
-                          <span className="w-4 h-4 border-b-2 border-r-2 border-[#0F7A4C]"></span>
+                          <span className="w-4 h-4 border-b-2 border-l-2 border-[#232426]"></span>
+                          <span className="w-4 h-4 border-b-2 border-r-2 border-[#232426]"></span>
                         </div>
                       </div>
 
@@ -406,7 +406,7 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                       <div className="absolute bottom-6 inset-x-0 flex justify-center">
                         <button
                           onClick={capturePhoto}
-                          className="flex items-center gap-2 px-6 py-3 bg-[#0F7A4C] hover:bg-[#0B5A38] text-white text-sm font-semibold rounded-full shadow-lg shadow-black/40 hover:scale-105 transition-all"
+                          className="flex items-center gap-2 px-6 py-3 bg-[#232426] hover:bg-[#35373A] text-white text-sm font-semibold rounded-full shadow-lg shadow-black/40 hover:scale-105 transition-all"
                         >
                           <Camera className="w-4 h-4" />
                           <span>Capturer & Analyser</span>
@@ -415,7 +415,7 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                     </>
                   ) : (
                     <div className="p-6 text-center text-[#B0A49B] space-y-4">
-                      <AlertCircle className="w-10 h-10 text-[#0F7A4C] mx-auto" />
+                      <AlertCircle className="w-10 h-10 text-[#232426] mx-auto" />
                       <p className="text-xs leading-relaxed max-w-xs mx-auto">
                         {cameraError || 'Activation du flux vidéo en cours...'}
                       </p>
@@ -428,7 +428,7 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                         </button>
                         <button
                           onClick={() => loadPresetDemo('Sablier (X)')}
-                          className="px-4 py-2 bg-[#0F7A4C] hover:bg-[#0B5A38] text-white text-xs font-semibold rounded-lg transition-colors"
+                          className="px-4 py-2 bg-[#232426] hover:bg-[#35373A] text-white text-xs font-semibold rounded-lg transition-colors"
                         >
                           Lancer la démo instantanée
                         </button>
@@ -443,7 +443,7 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                 <div className="max-w-md mx-auto">
                   <div
                     onClick={() => fileInputRef.current?.click()}
-                    className="border-2 border-dashed border-[#CBBFB4] hover:border-[#0F7A4C] rounded-2xl p-10 text-center cursor-pointer bg-white transition-all hover:bg-[#FAF4ED] group"
+                    className="border-2 border-dashed border-[#CBBFB4] hover:border-[#232426] rounded-2xl p-10 text-center cursor-pointer bg-white transition-all hover:bg-[#FAF4ED] group"
                   >
                     <input
                       ref={fileInputRef}
@@ -452,16 +452,16 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                       onChange={handleFileUpload}
                       className="hidden"
                     />
-                    <div className="w-14 h-14 mx-auto rounded-full bg-[#E7F4ED] text-[#0F7A4C] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                    <div className="w-14 h-14 mx-auto rounded-full bg-[#EAEAE6] text-[#232426] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                       <Upload className="w-7 h-7" />
                     </div>
-                    <h4 className="font-serif-heading text-lg font-medium text-[#0E0E0C] mb-1">
+                    <h4 className="font-serif-heading text-lg font-medium text-[#1E1F21] mb-1">
                       Déposez votre photo en pied
                     </h4>
                     <p className="text-xs text-[#7B7169] mb-4">
                       Photo droite de face, bras légèrement écartés, vêtements ajustés pour une précision optimale.
                     </p>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F7A4C]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#232426]">
                       <span>Parcourir les fichiers</span>
                     </span>
                   </div>
@@ -472,7 +472,7 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
               {mode === 'preset' && (
                 <div className="max-w-2xl mx-auto space-y-4">
                   <div className="text-center">
-                    <h4 className="font-serif-heading text-lg font-medium text-[#0E0E0C]">
+                    <h4 className="font-serif-heading text-lg font-medium text-[#1E1F21]">
                       Choisissez un profil type pour tester l'IA
                     </h4>
                     <p className="text-xs text-[#756B63]">
@@ -487,13 +487,13 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                         <button
                           key={key}
                           onClick={() => loadPresetDemo(key)}
-                          className="p-4 rounded-xl bg-white border border-[#E6E2D9] hover:border-[#0F7A4C] hover:shadow-md text-left transition-all group"
+                          className="p-4 rounded-xl bg-white border border-[#E0E0DB] hover:border-[#232426] hover:shadow-md text-left transition-all group"
                         >
                           <div className="flex items-center justify-between mb-1.5">
-                            <span className="font-serif-heading font-semibold text-base text-[#0E0E0C] group-hover:text-[#0F7A4C] transition-colors">
+                            <span className="font-serif-heading font-semibold text-base text-[#1E1F21] group-hover:text-[#232426] transition-colors">
                               Morphologie {key}
                             </span>
-                            <span className="text-[10px] uppercase font-bold text-[#0F7A4C] bg-[#E7F4ED] px-2 py-0.5 rounded">
+                            <span className="text-[10px] uppercase font-bold text-[#232426] bg-[#EAEAE6] px-2 py-0.5 rounded">
                               Tester
                             </span>
                           </div>
@@ -527,12 +527,12 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
               <div className="absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#E8824D] to-transparent shadow-[0_0_15px_#E8824D] animate-scan-laser pointer-events-none"></div>
 
               {/* Cyber HUD Circles */}
-              <div className="relative z-10 w-24 h-24 rounded-full border-2 border-[#0F7A4C]/60 border-t-white animate-spin flex items-center justify-center mb-6">
-                <div className="w-16 h-16 rounded-full border border-dashed border-[#FFC21A]/80"></div>
+              <div className="relative z-10 w-24 h-24 rounded-full border-2 border-[#232426]/60 border-t-white animate-spin flex items-center justify-center mb-6">
+                <div className="w-16 h-16 rounded-full border border-dashed border-[#B5945B]/80"></div>
               </div>
 
               <div className="relative z-10 space-y-2 max-w-xs">
-                <div className="text-xs uppercase tracking-widest text-[#FFC21A] font-semibold">
+                <div className="text-xs uppercase tracking-widest text-[#B5945B] font-semibold">
                   Analyse Biométrique IA
                 </div>
                 <h4 className="font-serif-heading text-lg font-light text-white">
@@ -541,7 +541,7 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                 {/* Progress bar */}
                 <div className="w-full bg-white/20 h-1.5 rounded-full overflow-hidden mt-4">
                   <div
-                    className="bg-[#0F7A4C] h-full transition-all duration-300"
+                    className="bg-[#232426] h-full transition-all duration-300"
                     style={{ width: `${scanProgress}%` }}
                   ></div>
                 </div>
@@ -555,14 +555,14 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
             analyzedProfile && (
               <div className="space-y-6">
                 {/* Certificate Banner */}
-                <div className="rounded-xl bg-gradient-to-r from-[#0E0E0C] to-[#2D2420] text-white p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-[#40342E]">
+                <div className="rounded-xl bg-gradient-to-r from-[#1E1F21] to-[#2D2420] text-white p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-[#40342E]">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-[#0F7A4C]/20 border border-[#0F7A4C] flex items-center justify-center text-[#FFC21A]">
+                    <div className="w-12 h-12 rounded-xl bg-[#232426]/20 border border-[#232426] flex items-center justify-center text-[#B5945B]">
                       <ShieldCheck className="w-6 h-6" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold tracking-wider uppercase text-[#FFC21A]">
+                        <span className="text-xs font-semibold tracking-wider uppercase text-[#B5945B]">
                           Fiche Morpho Certifiée SIKA
                         </span>
                         <span className="text-[10px] bg-white/10 px-2 py-0.5 rounded text-[#D8CCC4]">
@@ -596,9 +596,9 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                 {/* Grid: Measurements vs Recommendations */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                   {/* Left: Measurements Card */}
-                  <div className="lg:col-span-5 bg-white rounded-xl p-5 border border-[#E6E2D9] shadow-xs space-y-4">
+                  <div className="lg:col-span-5 bg-white rounded-xl p-5 border border-[#E0E0DB] shadow-xs space-y-4">
                     <div className="flex items-center justify-between border-b border-[#F0EAE1] pb-3">
-                      <h5 className="font-serif-heading text-base font-semibold text-[#0E0E0C]">
+                      <h5 className="font-serif-heading text-base font-semibold text-[#1E1F21]">
                         Mensurations Biométriques
                       </h5>
                       <span className="text-xs text-[#6E6C66]">Précision 98.4%</span>
@@ -633,12 +633,12 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                                     Number(e.target.value)
                                   )
                                 }
-                                className="w-16 px-2 py-1 text-right text-xs font-semibold bg-[#F6F4EF] border border-[#DCD7CC] rounded focus:outline-none focus:ring-1 focus:ring-[#0F7A4C]"
+                                className="w-16 px-2 py-1 text-right text-xs font-semibold bg-[#F4F4F2] border border-[#DCD7CC] rounded focus:outline-none focus:ring-1 focus:ring-[#232426]"
                               />
                               <span className="text-[#6B625B]">cm</span>
                             </div>
                           ) : (
-                            <div className="flex items-center gap-1 font-semibold text-[#0E0E0C]">
+                            <div className="flex items-center gap-1 font-semibold text-[#1E1F21]">
                               <span className="text-sm font-mono">{item.value}</span>
                               <span className="text-[11px] text-[#6E6C66]">cm</span>
                             </div>
@@ -655,8 +655,8 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                   {/* Right: Expert Advice & Recommended Cuts */}
                   <div className="lg:col-span-7 space-y-4">
                     {/* Silhouette Anatomical Analysis */}
-                    <div className="bg-white rounded-xl p-5 border border-[#E6E2D9] shadow-xs">
-                      <h5 className="font-serif-heading text-base font-semibold text-[#0E0E0C] mb-2">
+                    <div className="bg-white rounded-xl p-5 border border-[#E0E0DB] shadow-xs">
+                      <h5 className="font-serif-heading text-base font-semibold text-[#1E1F21] mb-2">
                         Analyse Morpho-Stylistique
                       </h5>
                       <p className="text-xs text-[#5D544E] leading-relaxed">
@@ -665,7 +665,7 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                     </div>
 
                     {/* Universal Flattering Cuts */}
-                    <div className="bg-white rounded-xl p-5 border border-[#E6E2D9] shadow-xs space-y-3">
+                    <div className="bg-white rounded-xl p-5 border border-[#E0E0DB] shadow-xs space-y-3">
                       <div className="flex items-center gap-2">
                         <CheckCircle className="w-4 h-4 text-emerald-600" />
                         <h5 className="text-xs font-bold uppercase tracking-wider text-[#2B2521]">
@@ -678,7 +678,7 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                             key={idx}
                             className="flex items-start gap-2 text-xs text-[#4A423D]"
                           >
-                            <span className="text-[#0F7A4C] font-bold">✓</span>
+                            <span className="text-[#232426] font-bold">✓</span>
                             <span>{cut}</span>
                           </div>
                         ))}
@@ -686,7 +686,7 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                     </div>
 
                     {/* Fabrics */}
-                    <div className="bg-white rounded-xl p-5 border border-[#E6E2D9] shadow-xs space-y-2">
+                    <div className="bg-white rounded-xl p-5 border border-[#E0E0DB] shadow-xs space-y-2">
                       <h5 className="text-xs font-bold uppercase tracking-wider text-[#2B2521]">
                         Matières & Étoffes Conseillées
                       </h5>
@@ -694,7 +694,7 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                         {analyzedProfile.fabrics.map((fabric, idx) => (
                           <span
                             key={idx}
-                            className="text-xs bg-[#E7F4ED] text-[#0B5A38] border border-[#E8D4C7] px-2.5 py-1 rounded-md"
+                            className="text-xs bg-[#EAEAE6] text-[#35373A] border border-[#E8D4C7] px-2.5 py-1 rounded-md"
                           >
                             {fabric}
                           </span>
@@ -705,7 +705,7 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                 </div>
 
                 {/* Bottom Action Footer */}
-                <div className="bg-[#F2ECE4] rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 border border-[#E6E2D9]">
+                <div className="bg-[#F2ECE4] rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 border border-[#E0E0DB]">
                   <div className="flex items-center gap-2 text-xs text-[#6A6159]">
                     <Check className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span>Fiche certifiée et sauvegardée sur votre compte client.</span>
@@ -717,7 +717,7 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                       <select
                         value={selectedArtisanForChat}
                         onChange={(e) => setSelectedArtisanForChat(e.target.value)}
-                        className="bg-white border border-[#DCD7CC] text-xs font-medium rounded-lg px-2.5 py-2 text-[#0E0E0C]"
+                        className="bg-white border border-[#DCD7CC] text-xs font-medium rounded-lg px-2.5 py-2 text-[#1E1F21]"
                       >
                         {coutureArtisans.map((artisan) => (
                           <option key={artisan.id} value={artisan.id}>
@@ -730,9 +730,9 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                     {onOpenPassport && analyzedProfile && (
                       <button
                         onClick={() => onOpenPassport(analyzedProfile)}
-                        className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-white border border-[#DCD7CC] hover:border-[#0F7A4C] text-[#0E0E0C] text-xs font-semibold shadow-xs transition-all shrink-0 cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-white border border-[#DCD7CC] hover:border-[#232426] text-[#1E1F21] text-xs font-semibold shadow-xs transition-all shrink-0 cursor-pointer"
                       >
-                        <ShieldCheck className="w-3.5 h-3.5 text-[#0F7A4C]" />
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#232426]" />
                         <span>Passeport Officiel</span>
                       </button>
                     )}
@@ -745,7 +745,7 @@ export const MorphoScannerModal: React.FC<MorphoScannerModalProps> = ({
                         onAttachToChat(analyzedProfile, targetArtisan);
                         onClose();
                       }}
-                      className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F7A4C] hover:bg-[#0B5A38] text-white text-xs font-semibold shadow-md transition-all shrink-0 cursor-pointer"
+                      className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#232426] hover:bg-[#35373A] text-white text-xs font-semibold shadow-md transition-all shrink-0 cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Transmettre au Couturier</span>

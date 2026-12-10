@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Brush, Check, CheckCircle2, MapPin, Scissors, ShieldCheck, Sparkles } from 'lucide-react';
 import { Category, ProviderApplication } from '../types';
 import { Field, Sheet, UploadTile } from './ui';
+import { GoogleButton } from './GoogleButton';
+import { signInWithGoogle } from '../services/firebase';
 import { fileToDataUrl, uid } from '../utils/storage';
 
 interface Props {
@@ -41,6 +43,29 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
   const [portrait, setPortrait] = useState('');
   const [tried, setTried] = useState(false);
   const [done, setDone] = useState<ProviderApplication | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [googleNotice, setGoogleNotice] = useState<string | null>(null);
+
+  const handlePrefillGoogle = async () => {
+    setGoogleLoading(true);
+    setGoogleNotice(null);
+    try {
+      const info = await signInWithGoogle();
+      if (info) {
+        if (info.email) setEmail(info.email);
+        if (info.displayName && !firstName.trim()) setFirstName(info.displayName);
+        if (info.photoURL && !portrait) setPortrait(info.photoURL);
+      }
+    } catch (err: any) {
+      if (err?.message === 'FIREBASE_NOT_CONFIGURED') {
+        setGoogleNotice('Ajoutez vos clés Firebase (VITE_FIREBASE_*) dans .env ou Vercel pour activer Google.');
+      } else if (err?.code !== 'auth/popup-closed-by-user') {
+        setGoogleNotice('Impossible de pré-remplir avec Google pour le moment.');
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
 
   const checks = useMemo(() => {
     const businessOk = businessName.trim().length >= 2;
@@ -258,8 +283,23 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
                 </p>
               </div>
 
+              {/* Pré-remplissage rapide avec Google */}
+              <div className="mt-4 space-y-2">
+                <GoogleButton
+                  label="Pré-remplir avec Google"
+                  loading={googleLoading}
+                  onClick={() => void handlePrefillGoogle()}
+                  className="!py-2.5 !text-sm"
+                />
+                {googleNotice && (
+                  <p className="text-xs text-[#66686D] bg-[#EAEAE6] border border-[#DCDCD6] rounded-xl px-3 py-2">
+                    {googleNotice}
+                  </p>
+                )}
+              </div>
+
               {/* Catégorie */}
-              <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {CAT_OPTIONS.map((opt) => (
                   <button
                     key={opt.value}

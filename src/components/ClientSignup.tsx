@@ -2,12 +2,16 @@ import React, { useState } from 'react';
 import { Check, Sparkles } from 'lucide-react';
 import { Category, ClientAccount, GenderPersona } from '../types';
 import { Field, Sheet, UploadTile } from './ui';
+import { GoogleButton } from './GoogleButton';
 import { fileToDataUrl, uid } from '../utils/storage';
 
 interface Props {
   open: boolean;
   onClose: () => void;
   onCreated: (account: ClientAccount) => void;
+  onGoogleLogin?: () => Promise<void>;
+  googleLoading?: boolean;
+  googleError?: string | null;
   onSwitchToProvider: () => void;
 }
 
@@ -17,7 +21,15 @@ const nameFromEmail = (email: string) => {
   return first.charAt(0).toUpperCase() + first.slice(1);
 };
 
-export const ClientSignup: React.FC<Props> = ({ open, onClose, onCreated, onSwitchToProvider }) => {
+export const ClientSignup: React.FC<Props> = ({
+  open,
+  onClose,
+  onCreated,
+  onGoogleLogin,
+  googleLoading,
+  googleError,
+  onSwitchToProvider,
+}) => {
   const [gender, setGender] = useState<GenderPersona>('femme');
   const [email, setEmail] = useState('');
   const [avatar, setAvatar] = useState('');
@@ -98,10 +110,30 @@ export const ClientSignup: React.FC<Props> = ({ open, onClose, onCreated, onSwit
               Créer mon compte
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Sans mot de passe — saisissez simplement votre e-mail.
+              Connectez-vous en 1 clic avec Google ou saisissez simplement votre e-mail.
             </p>
 
-            <div className="mt-5 flex gap-2">
+            {onGoogleLogin && (
+              <div className="mt-5 space-y-3">
+                <GoogleButton
+                  label="Continuer avec Google"
+                  loading={googleLoading}
+                  onClick={() => void onGoogleLogin()}
+                />
+                {googleError && (
+                  <div className="p-3 rounded-xl bg-[#EAEAE6] border border-[#DCDCD6] text-xs text-[#3A3C40]">
+                    {googleError}
+                  </div>
+                )}
+                <div className="flex items-center gap-3 text-xs text-muted">
+                  <span className="h-px flex-1 bg-line" />
+                  <span>ou par e-mail</span>
+                  <span className="h-px flex-1 bg-line" />
+                </div>
+              </div>
+            )}
+
+            <div className="mt-4 flex gap-2">
               {(['femme', 'homme'] as GenderPersona[]).map((g) => (
                 <button
                   key={g}

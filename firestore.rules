@@ -1,0 +1,37 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Règles de démarrage SIKA (accès ouvert pour le lancement & tests)
+    // À restreindre par request.auth.uid une fois tous les comptes migrés sur Firebase Auth.
+    match /artisans/{artisanId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /provider_applications/{appId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /chat_threads/{threadId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if true;
+      allow write: if true;
+    }
+  }
+}

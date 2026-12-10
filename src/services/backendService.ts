@@ -2,6 +2,12 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { Account, Artisan, AppNotification, ProviderApplication, VerificationStatus } from '../types';
 import { INITIAL_ARTISANS } from '../data/mockArtisans';
 import { uid } from '../utils/storage';
+import {
+  removeArtisanFromFirestore,
+  saveApplicationToFirestore,
+  saveArtisanToFirestore,
+  saveUserToFirestore,
+} from './firestoreService';
 
 /**
  * SIKA Backend Service (Hybride : Supabase Cloud + Temps Réel Local Cross-Tab)
@@ -242,6 +248,13 @@ export async function submitAndActivateProviderApplication(
     : [...accounts, nextAccount];
   writeJSON(KEYS.accounts, nextAccounts);
 
+  // Sync Cloud Firestore (si Firebase est configuré)
+  void saveApplicationToFirestore(app);
+  if (newArtisan) {
+    void saveArtisanToFirestore(newArtisan);
+  }
+  void saveUserToFirestore(nextAccount);
+
   return { app, artisan: newArtisan, autoValidated, missingFields, applications: updatedApps, approvedArtisans: approved };
 }
 
@@ -330,6 +343,7 @@ export async function recordDecision(params: {
     };
     approved = [...approved.filter((a) => a.id !== artisanId), newArtisan];
     writeJSON(KEYS.approved, approved);
+    void saveArtisanToFirestore(newArtisan);
 
     // S'assurer que la maison n'est pas suspendue
     const suspended = getSuspendedArtisanIds();
@@ -343,7 +357,10 @@ export async function recordDecision(params: {
     // En cas de refus, retirer des maisons publiées si elle y était
     approved = approved.filter((a) => a.id !== artisanId);
     writeJSON(KEYS.approved, approved);
+    void removeArtisanFromFirestore(artisanId);
   }
+  const latestApp = updatedApps.find((a) => a.id === params.applicationId);
+  if (latestApp) void saveApplicationToFirestore(latestApp);
 
   // Mettre à jour le compte prestataire associé dans sika_accounts
   const accounts = readJSON<Account[]>(KEYS.accounts, []);

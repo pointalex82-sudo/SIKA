@@ -25,6 +25,27 @@ import {
   onBackendSync,
   submitAndActivateProviderApplication,
 } from './services/backendService';
+import {
+  checkGoogleRedirectResult,
+  GoogleUserInfo,
+  isFirebaseConfigured,
+  onFirebaseAuthChange,
+  signInWithGoogle,
+  signOutFirebase,
+} from './services/firebase';
+import {
+  saveApplicationToFirestore,
+  saveArtisanToFirestore,
+  saveBookingToFirestore,
+  saveUserToFirestore,
+  subscribeFirestoreApplications,
+  subscribeFirestoreArtisans,
+  subscribeFirestoreReviews,
+  subscribeFirestoreThreads,
+  subscribeFirestoreUsers,
+} from './services/firestoreService';
+import { hydrateReviewsFromCloud, hydrateThreadsFromCloud } from './services/chatService';
+import { GoogleButton } from './components/GoogleButton';
 import { Header, View } from './components/Header';
 import { PhotosManager } from './components/PhotosManager';
 import { ProviderProfileEditor } from './components/ProviderProfileEditor';
@@ -132,6 +153,7 @@ export default function App() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [profile, setProfile] = useState<Artisan | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
@@ -231,10 +253,167 @@ export default function App() {
     window.open(`https://wa.me/${a.whatsapp}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
-  const login = (acc: Account) => {
+  const login = useCallback((acc: Account) => {
     setAccounts((p) => (p.some((x) => x.id === acc.id) ? p.map((x) => (x.id === acc.id ? acc : x)) : [...p, acc]));
     setSessionId(acc.id);
+    void saveUserToFirestore(acc);
+  }, [setAccounts, setSessionId]);
+
+  const completeGoogleLogin = useCallback(
+    (info: GoogleUserInfo, navigateAfter = true) => {
+      const cleanEmail = info.email.trim().toLowerCase();
+      if (!cleanEmail) return;
+
+      const matchedApp = applications.find((app) => app.email.trim().toLowerCase() === cleanEmail);
+      if (matchedApp) {
+        const proAccount: ProviderAccount = {
+          role: 'provider',
+          id: `pro-${matchedApp.id}`,
+          applicationId: matchedApp.id,
+          artisanId: `artisan-${matchedApp.id}`,
+          firstName: matchedApp.firstName || info.firstName,
+          businessName: matchedApp.businessName,
+          email: cleanEmail,
+          avatar: matchedApp.portrait || info.photoURL,
+          category: matchedApp.category,
+          createdAt: matchedApp.createdAt,
+        };
+        login(proAccount);
+        setLoginOpen(false);
+        setSignupOpen(false);
+        setLoginError(null);
+        if (navigateAfter) {
+          setProSection('profile');
+          setView('pro');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        showToast(`Connecté avec Google — ${matchedApp.businessName}`);
+        return;
+      }
+
+      const matchedAcc = accounts.find(
+        (acc) => acc.role !== 'admin' && acc.email?.trim().toLowerCase() === cleanEmail
+      );
+      if (matchedAcc) {
+        const enriched =
+          matchedAcc.role === 'client' && !matchedAcc.avatar && info.photoURL
+            ? { ...matchedAcc, avatar: info.photoURL }
+            : matchedAcc;
+        login(enriched);
+        setLoginOpen(false);
+        setSignupOpen(false);
+        setLoginError(null);
+        if (navigateAfter) {
+          if (enriched.role === 'provider') {
+            setProSection('profile');
+            setView('pro');
+          } else {
+            setView('client');
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        showToast(`Bienvenue ${enriched.firstName} !`);
+        return;
+      }
+
+      const googleClient: ClientAccount = {
+        role: 'client',
+        id: `g-${info.uid}`,
+        firstName: info.firstName,
+        lastName: info.lastName,
+        gender: guestGender || 'femme',
+        email: cleanEmail,
+        avatar: info.photoURL,
+        phone: '',
+        city: 'Lomé',
+        interests: ['couture', 'coiffure', 'maquillage', 'barbier'],
+        createdAt: new Date().toISOString(),
+      };
+      login(googleClient);
+      setLoginOpen(false);
+      setSignupOpen(false);
+      setLoginError(null);
+      if (navigateAfter) {
+        setView('client');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      showToast(`Connecté avec Google — Bienvenue ${info.firstName} !`);
+    },
+    [applications, accounts, guestGender, login, showToast]
+  );
+
+  const handleGoogleLogin = async () => {
+    setGoogleLoading(true);
+    setLoginError(null);
+    try {
+      const info = await signInWithGoogle();
+      if (info) {
+        completeGoogleLogin(info, true);
+      }
+    } catch (err: any) {
+      if (err?.message === 'FIREBASE_NOT_CONFIGURED') {
+        setLoginError(
+          'Firebase n’est pas encore relié à vos clés : ajoutez VITE_FIREBASE_* dans .env (local) ou Vercel → Settings → Environment Variables.'
+        );
+      } else if (err?.code === 'auth/popup-closed-by-user') {
+        setLoginError(null);
+      } else {
+        setLoginError('Connexion Google interrompue. Vérifiez que Google Sign-In est activé dans Firebase Auth.');
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
   };
+
+  // Synchronisation temps réel Cloud Firestore & retour redirection Google mobile
+  useEffect(() => {
+    if (!isFirebaseConfigured) return;
+
+    void checkGoogleRedirectResult().then((info) => {
+      if (info) completeGoogleLogin(info, true);
+    });
+
+    const unsubs = [
+      onFirebaseAuthChange((info) => {
+        if (info && !sessionId) {
+          completeGoogleLogin(info, false);
+        }
+      }),
+      subscribeFirestoreArtisans((remoteArtisans) => {
+        if (!remoteArtisans.length) return;
+        setApprovedArtisans((prev) => {
+          const map = new Map<string, Artisan>();
+          prev.forEach((a) => map.set(a.id, a));
+          remoteArtisans.forEach((a) => map.set(a.id, a));
+          return Array.from(map.values());
+        });
+      }),
+      subscribeFirestoreApplications((remoteApps) => {
+        if (!remoteApps.length) return;
+        setApplications((prev) => {
+          const map = new Map<string, ProviderApplication>();
+          prev.forEach((a) => map.set(a.id, a));
+          remoteApps.forEach((a) => map.set(a.id, a));
+          return Array.from(map.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        });
+      }),
+      subscribeFirestoreUsers((remoteUsers) => {
+        if (!remoteUsers.length) return;
+        setAccounts((prev) => {
+          const map = new Map<string, Account>();
+          prev.forEach((u) => map.set(u.id, u));
+          remoteUsers.forEach((u) => map.set(u.id, u));
+          return Array.from(map.values());
+        });
+      }),
+      subscribeFirestoreThreads((threads) => hydrateThreadsFromCloud(threads)),
+      subscribeFirestoreReviews((reviews) => hydrateReviewsFromCloud(reviews)),
+    ];
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [sessionId]);
 
   const handleEmailPasswordLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -327,45 +506,56 @@ export default function App() {
 
   const handleUpdateClientProfile = (updated: Partial<ClientAccount>) => {
     if (!account || account.role !== 'client') return;
+    const nextAcc: ClientAccount = { ...account, ...updated };
     setAccounts((prev) =>
-      prev.map((a) => (a.id === account.id && a.role === 'client' ? { ...a, ...updated } : a))
+      prev.map((a) => (a.id === account.id && a.role === 'client' ? nextAcc : a))
     );
+    void saveUserToFirestore(nextAcc);
     broadcastBackendSync();
     showToast('Profil client enregistré');
   };
 
   const handleUpdateProviderProfile = (artisanId: string, updated: Partial<Artisan>) => {
-    setApprovedArtisans((prev) => prev.map((a) => (a.id === artisanId ? { ...a, ...updated } : a)));
+    setApprovedArtisans((prev) =>
+      prev.map((a) => {
+        if (a.id !== artisanId) return a;
+        const nextArtisan = { ...a, ...updated };
+        void saveArtisanToFirestore(nextArtisan);
+        return nextArtisan;
+      })
+    );
     if (account?.role === 'provider') {
       setAccounts((prev) =>
-        prev.map((acc) =>
-          acc.id === account.id && acc.role === 'provider'
-            ? {
-                ...acc,
-                businessName: updated.name ? updated.name.split('—')[0].trim() : acc.businessName,
-                avatar: updated.avatar !== undefined ? updated.avatar : acc.avatar,
-                category: updated.category || acc.category,
-              }
-            : acc
-        )
+        prev.map((acc) => {
+          if (acc.id !== account.id || acc.role !== 'provider') return acc;
+          const nextAcc: ProviderAccount = {
+            ...acc,
+            businessName: updated.name ? updated.name.split('—')[0].trim() : acc.businessName,
+            avatar: updated.avatar !== undefined ? updated.avatar : acc.avatar,
+            category: updated.category || acc.category,
+          };
+          void saveUserToFirestore(nextAcc);
+          return nextAcc;
+        })
       );
       setApplications((prev) =>
-        prev.map((app) =>
-          app.id === account.applicationId
-            ? {
-                ...app,
-                businessName: updated.name ? updated.name.split('—')[0].trim() : app.businessName,
-                bio: updated.bio !== undefined ? updated.bio : app.bio,
-                phone: updated.phone !== undefined ? updated.phone : app.phone,
-                whatsapp: updated.whatsapp !== undefined ? updated.whatsapp : app.whatsapp,
-                city: updated.city !== undefined ? updated.city : app.city,
-                address: updated.address !== undefined ? updated.address : app.address,
-                coordinates: updated.coordinates || app.coordinates,
-                category: updated.category || app.category,
-                portrait: updated.avatar !== undefined ? updated.avatar : app.portrait,
-              }
-            : app
-        )
+        prev.map((app) => {
+          if (app.id !== account.applicationId) return app;
+          const nextApp: ProviderApplication = {
+            ...app,
+            businessName: updated.name ? updated.name.split('—')[0].trim() : app.businessName,
+            bio: updated.bio !== undefined ? updated.bio : app.bio,
+            phone: updated.phone !== undefined ? updated.phone : app.phone,
+            whatsapp: updated.whatsapp !== undefined ? updated.whatsapp : app.whatsapp,
+            city: updated.city !== undefined ? updated.city : app.city,
+            address: updated.address !== undefined ? updated.address : app.address,
+            coordinates: updated.coordinates || app.coordinates,
+            category: updated.category || app.category,
+            portrait: updated.avatar !== undefined ? updated.avatar : app.portrait,
+          };
+          void saveApplicationToFirestore(nextApp);
+          return nextApp;
+        })
       );
     }
     broadcastBackendSync();
@@ -410,15 +600,30 @@ export default function App() {
   const handleUpdateAvatar = (dataUrl: string) => {
     if (!account) return;
     setAccounts((prev) =>
-      prev.map((a) => (a.id === account.id && a.role !== 'admin' ? { ...a, avatar: dataUrl } : a))
+      prev.map((a) => {
+        if (a.id !== account.id || a.role === 'admin') return a;
+        const next = { ...a, avatar: dataUrl };
+        void saveUserToFirestore(next);
+        return next;
+      })
     );
     if (account.role === 'provider') {
       const targetArtisanId = account.artisanId || `artisan-${account.applicationId}`;
       setApprovedArtisans((prev) =>
-        prev.map((a) => (a.id === targetArtisanId ? { ...a, avatar: dataUrl } : a))
+        prev.map((a) => {
+          if (a.id !== targetArtisanId) return a;
+          const next = { ...a, avatar: dataUrl };
+          void saveArtisanToFirestore(next);
+          return next;
+        })
       );
       setApplications((prev) =>
-        prev.map((app) => (app.id === account.applicationId ? { ...app, portrait: dataUrl } : app))
+        prev.map((app) => {
+          if (app.id !== account.applicationId) return app;
+          const next = { ...app, portrait: dataUrl };
+          void saveApplicationToFirestore(next);
+          return next;
+        })
       );
     }
     broadcastBackendSync();
@@ -426,14 +631,26 @@ export default function App() {
   };
 
   const handleUpdateCover = (artisanId: string, dataUrl: string) => {
-    setApprovedArtisans((prev) => prev.map((a) => (a.id === artisanId ? { ...a, coverImage: dataUrl } : a)));
+    setApprovedArtisans((prev) =>
+      prev.map((a) => {
+        if (a.id !== artisanId) return a;
+        const next = { ...a, coverImage: dataUrl };
+        void saveArtisanToFirestore(next);
+        return next;
+      })
+    );
     broadcastBackendSync();
     showToast(dataUrl ? 'Photo de couverture mise à jour' : 'Photo de couverture retirée');
   };
 
   const handleAddPortfolioPhoto = (artisanId: string, post: InstagramPost) => {
     setApprovedArtisans((prev) =>
-      prev.map((a) => (a.id === artisanId ? { ...a, instagramFeed: [post, ...a.instagramFeed] } : a))
+      prev.map((a) => {
+        if (a.id !== artisanId) return a;
+        const next = { ...a, instagramFeed: [post, ...a.instagramFeed] };
+        void saveArtisanToFirestore(next);
+        return next;
+      })
     );
     broadcastBackendSync();
     showToast('Photo ajoutée au portfolio');
@@ -441,15 +658,19 @@ export default function App() {
 
   const handleRemovePortfolioPhoto = (artisanId: string, postId: string) => {
     setApprovedArtisans((prev) =>
-      prev.map((a) =>
-        a.id === artisanId ? { ...a, instagramFeed: a.instagramFeed.filter((p) => p.id !== postId) } : a
-      )
+      prev.map((a) => {
+        if (a.id !== artisanId) return a;
+        const next = { ...a, instagramFeed: a.instagramFeed.filter((p) => p.id !== postId) };
+        void saveArtisanToFirestore(next);
+        return next;
+      })
     );
     broadcastBackendSync();
     showToast('Photo retirée');
   };
 
   const logout = () => {
+    void signOutFirebase();
     setSessionId(null);
     navigate('home');
     showToast('Déconnecté');
@@ -1065,6 +1286,9 @@ export default function App() {
         open={signupOpen}
         onClose={() => setSignupOpen(false)}
         onCreated={handleClientCreated}
+        onGoogleLogin={handleGoogleLogin}
+        googleLoading={googleLoading}
+        googleError={loginError}
         onSwitchToProvider={() => {
           setSignupOpen(false);
           setApplyOpen(true);
@@ -1130,15 +1354,31 @@ export default function App() {
             </div>
           </div>
 
-          {/* Colonne droite : Connexion rapide par E-mail (sans mot de passe) */}
+          {/* Colonne droite : Connexion Google + E-mail rapide */}
           <div className="p-7 sm:p-9 flex flex-col justify-center">
-            <span className="eyebrow">Accès Ouvert · Sans mot de passe</span>
+            <span className="eyebrow text-[#B5945B]">
+              {isFirebaseConfigured ? 'Firebase & Google actifs' : 'Accès Rapide · Google & E-mail'}
+            </span>
             <h3 className="text-2xl sm:text-3xl font-extrabold mt-1">Se connecter</h3>
             <p className="text-sm sm:text-base text-muted mt-1">
-              Saisissez simplement votre adresse e-mail pour accéder directement à votre espace.
+              Connectez-vous en un clic avec Google ou saisissez votre adresse e-mail.
             </p>
 
-            <form onSubmit={handleEmailPasswordLogin} className="mt-6 space-y-4">
+            <div className="mt-6 space-y-4">
+              <GoogleButton
+                label="Continuer avec Google"
+                loading={googleLoading}
+                onClick={() => void handleGoogleLogin()}
+              />
+
+              <div className="flex items-center gap-3 text-xs text-muted">
+                <span className="h-px flex-1 bg-line" />
+                <span>ou par e-mail (sans mot de passe)</span>
+                <span className="h-px flex-1 bg-line" />
+              </div>
+            </div>
+
+            <form onSubmit={handleEmailPasswordLogin} className="mt-4 space-y-4">
               <div>
                 <label className="field-label">Adresse e-mail</label>
                 <input
@@ -1157,7 +1397,7 @@ export default function App() {
               </div>
 
               {loginError && (
-                <div className="p-3.5 rounded-xl bg-danger/10 border border-danger/25 text-sm font-medium text-danger">
+                <div className="p-3.5 rounded-xl bg-[#EAEAE6] border border-[#DCDCD6] text-xs sm:text-sm font-medium text-[#1E1F21]">
                   {loginError}
                 </div>
               )}
@@ -1228,6 +1468,7 @@ export default function App() {
         clientAccount={account?.role === 'client' ? account : null}
         onConfirmBooking={(o) => {
           setOrders((p) => [o, ...p]);
+          void saveBookingToFirestore(o);
           showToast('Rendez-vous confirmé');
         }}
         onOpenWhatsApp={(a, msg) => openWhatsApp(a, msg)}

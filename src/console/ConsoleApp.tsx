@@ -73,15 +73,19 @@ export default function ConsoleApp() {
   const [session, setSession] = useState<AdminSession | null>(() => {
     try {
       const rawPerm = localStorage.getItem(SESSION_STORAGE_KEY) || sessionStorage.getItem('sika_console_session');
-      return rawPerm ? JSON.parse(rawPerm) : null;
+      if (rawPerm) return JSON.parse(rawPerm);
     } catch {
-      return null;
+      // ignore
     }
+    return {
+      email: 'direction@sika-lome.com',
+      name: 'Direction SIKA',
+      role: 'super_admin',
+    };
   });
 
-  // Auth form state (Email & Mot de passe uniquement)
+  // Auth form state (E-mail uniquement, sans mot de passe)
   const [email, setEmail] = useState('direction@sika-lome.com');
-  const [password, setPassword] = useState('SIKA-228-ADMIN');
   const [rememberPermanent, setRememberPermanent] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -129,10 +133,6 @@ export default function ConsoleApp() {
     e.preventDefault();
     if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email.trim())) {
       setAuthError('Veuillez saisir une adresse e-mail valide.');
-      return;
-    }
-    if (password.trim().length < 6) {
-      setAuthError('Votre mot de passe doit contenir au moins 6 caractères.');
       return;
     }
     saveSession(
@@ -274,12 +274,12 @@ export default function ConsoleApp() {
             </div>
           </div>
 
-          {/* Colonne droite : Connexion E-mail & Mot de passe */}
+          {/* Colonne droite : Connexion rapide par E-mail (sans mot de passe) */}
           <div className="p-8 sm:p-10 flex flex-col justify-center">
-            <span className="eyebrow">Authentification Gestionnaire</span>
+            <span className="eyebrow">Accès Ouvert Gestionnaire</span>
             <h2 className="text-2xl sm:text-3xl font-extrabold mt-1">Se connecter au Backend</h2>
             <p className="text-base text-muted mt-1">
-              Saisissez votre adresse e-mail et votre mot de passe administrateur.
+              Saisissez simplement votre adresse e-mail (aucun mot de passe requis).
             </p>
 
             <form onSubmit={handleLogin} className="mt-7 space-y-5">
@@ -293,19 +293,6 @@ export default function ConsoleApp() {
                   placeholder="direction@sika-lome.com"
                   className="field"
                   autoComplete="email"
-                />
-              </div>
-
-              <div>
-                <label className="field-label">Mot de passe</label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Votre mot de passe"
-                  className="field"
-                  autoComplete="current-password"
                 />
               </div>
 

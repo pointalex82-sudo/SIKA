@@ -25,7 +25,6 @@ const nameFromEmail = (email: string) => {
 
 export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubmit }) => {
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [portrait, setPortrait] = useState('');
   const [businessName, setBusinessName] = useState('');
   const [category, setCategory] = useState<Category>('couture');
@@ -33,14 +32,11 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
   const [done, setDone] = useState<ProviderApplication | null>(null);
 
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
-  const codeOk = password.trim().length >= 4;
-  const photoOk = !!portrait;
-  const valid = emailOk && codeOk && photoOk;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setTried(true);
-    if (!valid) return;
+    if (!emailOk) return;
 
     const cleanEmail = email.trim().toLowerCase();
     const firstName = nameFromEmail(cleanEmail);
@@ -57,7 +53,6 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
       phone: '',
       whatsapp: '',
       email: cleanEmail,
-      password: password.trim(),
       businessName: maisonName,
       category,
       clientele: 'mixte',
@@ -80,7 +75,6 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
     if (done) {
       setDone(null);
       setEmail('');
-      setPassword('');
       setPortrait('');
       setBusinessName('');
       setCategory('couture');
@@ -92,7 +86,7 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
     <Sheet open={open} onClose={close} size="lg" label="Inscription Maison Partenaire SIKA">
       {done ? (
         <div className="p-8 sm:p-12 text-center max-w-lg mx-auto">
-          <div className="mx-auto w-20 h-20 rounded-full bg-trust text-white flex items-center justify-center">
+          <div className="mx-auto w-20 h-20 rounded-full bg-[#232426] text-[#D8C194] flex items-center justify-center">
             <CheckCircle2 className="w-9 h-9" />
           </div>
           <h2 className="mt-6 text-3xl font-extrabold">Compte activé, {done.firstName} !</h2>
@@ -106,7 +100,7 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
             </div>
             <div>
               <span className="text-muted">Statut : </span>
-              <strong className="text-trust">Actif immédiatement (sans attente)</strong>
+              <strong className="text-[#9B7D48]">Actif immédiatement</strong>
             </div>
           </div>
           <button onClick={close} className="btn-ink mt-8">
@@ -114,44 +108,43 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
           </button>
         </div>
       ) : (
-        <div className="grid md:grid-cols-[0.85fr_1.15fr] min-h-[500px]">
-          <div className="hidden md:flex flex-col justify-between bg-ink text-white p-8 lg:p-10 rounded-l-[28px]">
+        <div className="grid md:grid-cols-[0.85fr_1.15fr] min-h-[460px]">
+          <div className="hidden md:flex flex-col justify-between bg-[#232426] text-white p-8 lg:p-10 rounded-l-[28px]">
             <div>
               <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-lg bg-saffron text-ink flex items-center justify-center font-editorial italic text-xl font-bold">
+                <span className="w-8 h-8 rounded-lg bg-[#B5945B] text-white flex items-center justify-center font-editorial italic text-xl font-bold">
                   S
                 </span>
                 <span className="font-extrabold text-lg tracking-tight">SIKA PRO</span>
               </div>
 
-              <p className="mt-8 text-xs font-bold uppercase tracking-[0.18em] text-saffron">
-                Inscription Simplifiée
+              <p className="mt-8 text-xs font-bold uppercase tracking-[0.18em] text-[#D8C194]">
+                Accès Ouvert
               </p>
               <h3 className="mt-2 text-3xl font-extrabold leading-tight">
-                Activez votre Maison <span className="font-editorial italic font-normal text-saffron">immédiatement.</span>
+                Activez votre Maison <span className="font-editorial italic font-normal text-[#D8C194]">immédiatement.</span>
               </h3>
-              <p className="mt-4 text-sm text-white/70 leading-relaxed">
-                Aucune pièce d’identité ni diplôme requis. Indiquez simplement votre e-mail, votre code et une photo de vous pour démarrer.
+              <p className="mt-4 text-sm text-white/75 leading-relaxed">
+                Aucun mot de passe ni justificatif requis pour le moment. Saisissez votre e-mail et personnalisez votre fiche Maison librement.
               </p>
             </div>
 
             <div className="pt-6 border-t border-white/10 text-xs text-white/65 space-y-1">
-              <div className="font-bold text-saffron">Publication directe</div>
-              <div>Vous pourrez ajouter ou retirer vos photos à tout moment depuis l’onglet +.</div>
+              <div className="font-bold text-[#D8C194]">Publication directe</div>
+              <div>Vous pourrez modifier votre description, localisation et photos à tout moment.</div>
             </div>
           </div>
 
           <form onSubmit={submit} className="p-6 sm:p-10 flex flex-col justify-between">
             <div>
-              <span className="eyebrow">Inscription Prestataire · Express</span>
+              <span className="eyebrow">Inscription Prestataire · Sans mot de passe</span>
               <h2 className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight">
                 Ouvrir mon espace Pro
               </h2>
               <p className="mt-1 text-sm text-muted">
-                E-mail, code et photo de vous — activation instantanée.
+                Saisissez votre e-mail pour activer et personnaliser votre Maison.
               </p>
 
-              {/* Choix rapide discipline */}
               <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {CAT_OPTIONS.map((opt) => (
                   <button
@@ -171,7 +164,7 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
                   <input
                     id="pro-business"
                     className="field"
-                    placeholder="Ex : Maison Koffi (laisser vide si souhaité)"
+                    placeholder="Ex : Maison Koffi"
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
                   />
@@ -189,42 +182,24 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
                   />
                 </Field>
 
-                <Field label="Code / Mot de passe" required error={tried && !codeOk ? '4 caractères minimum' : undefined}>
-                  <input
-                    id="pro-password"
-                    type="password"
-                    className="field"
-                    placeholder="Minimum 4 caractères"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    autoComplete="new-password"
-                  />
-                </Field>
-
                 <div>
-                  <span className="field-label">
-                    Photo de soi <span className="text-danger">*</span>
-                  </span>
+                  <span className="field-label">Photo de soi (optionnelle)</span>
                   <UploadTile
                     label="Ajouter une photo de vous"
                     hint="Portrait ou selfie depuis votre appareil"
                     value={portrait}
                     aspect="aspect-[16/8]"
-                    error={tried && !photoOk}
                     capture
                     onFile={async (f) => setPortrait(await fileToDataUrl(f, 600))}
                     onRemove={() => setPortrait('')}
                   />
-                  {tried && !photoOk && (
-                    <p className="mt-1.5 text-xs font-medium text-danger">Veuillez ajouter une photo de vous avant de vous inscrire.</p>
-                  )}
                 </div>
               </div>
             </div>
 
             <div className="mt-7 pt-5 border-t border-line flex justify-end">
-              <button id="apply-submit" type="submit" className="btn-saffron w-full sm:w-auto">
-                S’inscrire et activer <Check className="w-4 h-4" />
+              <button id="apply-submit" type="submit" className="btn-ink w-full sm:w-auto">
+                Ouvrir mon espace Pro <Check className="w-4 h-4" />
               </button>
             </div>
           </form>

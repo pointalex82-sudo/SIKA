@@ -129,7 +129,6 @@ export default function App() {
   const [applyOpen, setApplyOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [profile, setProfile] = useState<Artisan | null>(null);
@@ -147,30 +146,17 @@ export default function App() {
     setTimeout(() => setToast(null), 3000);
   }, []);
 
-  const requireAuth = useCallback(
-    (action: () => void, message = 'Connectez-vous ou créez un compte pour accéder à cette fonctionnalité.') => {
-      if (!account) {
-        setLoginOpen(true);
-        showToast(message);
-        return;
-      }
-      action();
-    },
-    [account, showToast]
-  );
+  const requireAuth = useCallback((action: () => void) => {
+    action();
+  }, []);
 
   const navigate = (v: View) => {
-    if (v !== 'home' && !account) {
-      setLoginOpen(true);
-      showToast('Connectez-vous pour accéder à votre espace et explorer SIKA.');
-      return;
-    }
     setView(v);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const openProfileSafe = (a: Artisan) => requireAuth(() => setProfile(a));
-  const openScannerSafe = () => requireAuth(() => setScannerOpen(true));
+  const openProfileSafe = (a: Artisan) => setProfile(a);
+  const openScannerSafe = () => setScannerOpen(true);
 
   const notify = (to: string, title: string, body: string, tone: AppNotification['tone'] = 'info') =>
     setNotifications((p) => [{ id: uid('ntf'), to, title, body, createdAt: new Date().toISOString(), read: false, tone }, ...p]);
@@ -229,22 +215,18 @@ export default function App() {
   };
 
   const openChat = (a: Artisan, model?: InstagramPost) => {
-    requireAuth(() => {
-      setChatArtisan(a);
-      setChatModel(model || null);
-      setChatOpen(true);
-    }, 'Connectez-vous pour discuter avec un prestataire.');
+    setChatArtisan(a);
+    setChatModel(model || null);
+    setChatOpen(true);
   };
 
   const openWhatsApp = (a: Artisan, custom?: string) => {
-    requireAuth(() => {
-      let text = custom || `Bonjour ${a.name.split('—')[0].trim()}, je vous contacte via SIKA. J’aimerais convenir d’un rendez-vous.`;
-      if (!custom && a.category === 'couture' && savedMorpho) {
-        const m = savedMorpho.measurements;
-        text += `\n\n📐 Mes mesures SIKA : épaules ${m.shoulders} cm · poitrine ${m.bust} cm · taille ${m.waist} cm · hanches ${m.hips} cm · stature ${m.height} cm`;
-      }
-      window.open(`https://wa.me/${a.whatsapp}?text=${encodeURIComponent(text)}`, '_blank');
-    }, 'Connectez-vous pour contacter ce prestataire.');
+    let text = custom || `Bonjour ${a.name.split('—')[0].trim()}, je vous contacte via SIKA. J’aimerais convenir d’un rendez-vous.`;
+    if (!custom && a.category === 'couture' && savedMorpho) {
+      const m = savedMorpho.measurements;
+      text += `\n\n📐 Mes mesures SIKA : épaules ${m.shoulders} cm · poitrine ${m.bust} cm · taille ${m.waist} cm · hanches ${m.hips} cm · stature ${m.height} cm`;
+    }
+    window.open(`https://wa.me/${a.whatsapp}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   const login = (acc: Account) => {
@@ -255,27 +237,24 @@ export default function App() {
   const handleEmailPasswordLogin = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanEmail = loginEmail.trim().toLowerCase();
-    const cleanPassword = loginPassword.trim();
 
-    if (!cleanEmail || !cleanPassword) {
-      setLoginError('Veuillez renseigner votre adresse e-mail et votre mot de passe.');
+    if (!cleanEmail || !/^\S+@\S+\.\S+$/.test(cleanEmail)) {
+      setLoginError('Veuillez renseigner une adresse e-mail valide.');
       return;
     }
 
-    // 1. Recherche dans les dossiers prestataires (inscrits via le formulaire Maison)
-    const matchedApp = applications.find(
-      (app) => app.email.trim().toLowerCase() === cleanEmail && (!app.password || app.password === cleanPassword)
-    );
+    // 1. Recherche dans les dossiers prestataires (sans mot de passe requis)
+    const matchedApp = applications.find((app) => app.email.trim().toLowerCase() === cleanEmail);
     if (matchedApp) {
       const proAccount: ProviderAccount = {
         role: 'provider',
         id: `pro-${matchedApp.id}`,
         applicationId: matchedApp.id,
-        artisanId: matchedApp.status === 'verifie' ? `artisan-${matchedApp.id}` : undefined,
+        artisanId: `artisan-${matchedApp.id}`,
         firstName: matchedApp.firstName,
         businessName: matchedApp.businessName,
         email: matchedApp.email.trim().toLowerCase(),
-        password: matchedApp.password,
+        avatar: matchedApp.portrait || '',
         category: matchedApp.category,
         createdAt: matchedApp.createdAt,
       };
@@ -283,7 +262,6 @@ export default function App() {
       setLoginOpen(false);
       setLoginError(null);
       setLoginEmail('');
-      setLoginPassword('');
       setProSection('profile');
       setView('pro');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -291,19 +269,15 @@ export default function App() {
       return;
     }
 
-    // 2. Recherche dans les comptes clients ou prestataires existants
+    // 2. Recherche dans les comptes clients ou prestataires existants (sans mot de passe requis)
     const matchedAcc = accounts.find(
-      (acc) =>
-        acc.role !== 'admin' &&
-        acc.email?.trim().toLowerCase() === cleanEmail &&
-        (!acc.password || acc.password === cleanPassword)
+      (acc) => acc.role !== 'admin' && acc.email?.trim().toLowerCase() === cleanEmail
     );
     if (matchedAcc) {
       login(matchedAcc);
       setLoginOpen(false);
       setLoginError(null);
       setLoginEmail('');
-      setLoginPassword('');
       if (matchedAcc.role === 'provider') {
         setProSection('profile');
         setView('pro');
@@ -315,7 +289,29 @@ export default function App() {
       return;
     }
 
-    setLoginError('E-mail ou mot de passe incorrect. Vérifiez vos identifiants ou créez votre compte.');
+    // 3. Connexion directe ouverte : crée automatiquement un compte client sans mot de passe
+    const rawName = cleanEmail.split('@')[0]?.replace(/[._-]+/g, ' ').trim() || 'Membre';
+    const first = rawName.split(' ')[0] || 'Membre';
+    const displayFirst = first.charAt(0).toUpperCase() + first.slice(1);
+    const instantClient: ClientAccount = {
+      role: 'client',
+      id: uid('cli'),
+      firstName: displayFirst,
+      lastName: '',
+      gender: guestGender || 'femme',
+      email: cleanEmail,
+      phone: '',
+      city: 'Lomé',
+      interests: ['couture', 'coiffure', 'maquillage', 'barbier'],
+      createdAt: new Date().toISOString(),
+    };
+    login(instantClient);
+    setLoginOpen(false);
+    setLoginError(null);
+    setLoginEmail('');
+    setView('client');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast(`Bienvenue ${displayFirst} !`);
   };
 
   const handleClientCreated = (c: ClientAccount) => {
@@ -663,7 +659,7 @@ export default function App() {
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-bold text-[#1E1F21] mt-1.5">Vous dirigez un atelier ou un salon ?</h3>
                 <p className="text-base text-[#66686D] mt-2 leading-relaxed">
-                  Inscrivez votre Maison simplement avec votre e-mail, votre code et une photo de vous — activation immédiate.
+                  Inscrivez votre Maison simplement avec votre e-mail (sans mot de passe) — activation immédiate.
                 </p>
               </div>
               <div className="mt-7 flex items-center">
@@ -809,7 +805,7 @@ export default function App() {
               <ShieldCheck className="w-12 h-12 mx-auto text-trust" />
               <h1 className="text-3xl font-extrabold mt-4">Espace Maison Partenaire</h1>
               <p className="text-base text-muted mt-2 leading-relaxed">
-                Connectez-vous avec l’adresse e-mail et le mot de passe renseignés lors de votre inscription, ou déposez le dossier de votre établissement.
+                Connectez-vous simplement avec votre adresse e-mail (sans mot de passe), ou inscrivez votre Maison en quelques secondes.
               </p>
               <div className="mt-7 flex flex-wrap justify-center gap-3">
                 <button onClick={() => setLoginOpen(true)} className="btn-ink">
@@ -1072,12 +1068,12 @@ export default function App() {
             </div>
           </div>
 
-          {/* Colonne droite : Connexion E-mail & Mot de passe */}
+          {/* Colonne droite : Connexion rapide par E-mail (sans mot de passe) */}
           <div className="p-7 sm:p-9 flex flex-col justify-center">
-            <span className="eyebrow">Espace Membre & Partenaire</span>
+            <span className="eyebrow">Accès Ouvert · Sans mot de passe</span>
             <h3 className="text-2xl sm:text-3xl font-extrabold mt-1">Se connecter</h3>
             <p className="text-sm sm:text-base text-muted mt-1">
-              Saisissez l’adresse e-mail et le mot de passe renseignés lors de votre inscription.
+              Saisissez simplement votre adresse e-mail pour accéder directement à votre espace.
             </p>
 
             <form onSubmit={handleEmailPasswordLogin} className="mt-6 space-y-4">
@@ -1098,23 +1094,6 @@ export default function App() {
                 />
               </div>
 
-              <div>
-                <label className="field-label">Code / Mot de passe</label>
-                <input
-                  id="login-password"
-                  type="password"
-                  required
-                  value={loginPassword}
-                  onChange={(e) => {
-                    setLoginPassword(e.target.value);
-                    setLoginError(null);
-                  }}
-                  placeholder="Votre code ou mot de passe"
-                  className="field"
-                  autoComplete="current-password"
-                />
-              </div>
-
               {loginError && (
                 <div className="p-3.5 rounded-xl bg-danger/10 border border-danger/25 text-sm font-medium text-danger">
                   {loginError}
@@ -1122,7 +1101,7 @@ export default function App() {
               )}
 
               <button type="submit" className="btn-ink w-full !py-3.5 !text-base mt-2">
-                Se connecter <ArrowRight className="w-4 h-4" />
+                Continuer <ArrowRight className="w-4 h-4" />
               </button>
             </form>
           </div>
@@ -1155,14 +1134,12 @@ export default function App() {
           openChat(a, m);
         }}
         onOpenWhatsApp={(a, msg) => openWhatsApp(a, msg)}
-        onBookService={(a, s) =>
-          requireAuth(() => {
-            setBookingArtisan(a);
-            setBookingService(s);
-            setBookingOpen(true);
-            setProfile(null);
-          }, 'Connectez-vous pour réserver un rendez-vous.')
-        }
+        onBookService={(a, s) => {
+          setBookingArtisan(a);
+          setBookingService(s);
+          setBookingOpen(true);
+          setProfile(null);
+        }}
       />
       <ChatDrawer
         isOpen={chatOpen}

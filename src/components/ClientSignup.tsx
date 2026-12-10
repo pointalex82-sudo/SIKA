@@ -20,19 +20,15 @@ const nameFromEmail = (email: string) => {
 export const ClientSignup: React.FC<Props> = ({ open, onClose, onCreated, onSwitchToProvider }) => {
   const [gender, setGender] = useState<GenderPersona>('femme');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [avatar, setAvatar] = useState('');
   const [tried, setTried] = useState(false);
 
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
-  const codeOk = password.trim().length >= 4;
-  const photoOk = !!avatar;
-  const infoOk = emailOk && codeOk && photoOk;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setTried(true);
-    if (!infoOk) return;
+    if (!emailOk) return;
 
     const cleanEmail = email.trim().toLowerCase();
     const defaultInterests: Category[] =
@@ -45,7 +41,6 @@ export const ClientSignup: React.FC<Props> = ({ open, onClose, onCreated, onSwit
       lastName: '',
       gender,
       email: cleanEmail,
-      password: password.trim(),
       avatar,
       phone: '',
       city: 'Lomé',
@@ -53,43 +48,42 @@ export const ClientSignup: React.FC<Props> = ({ open, onClose, onCreated, onSwit
       createdAt: new Date().toISOString(),
     });
     setEmail('');
-    setPassword('');
     setAvatar('');
     setTried(false);
   };
 
   return (
     <Sheet open={open} onClose={onClose} size="lg" label="Inscription rapide SIKA">
-      <div className="grid md:grid-cols-[0.85fr_1.15fr] min-h-[480px]">
-        <div className="hidden md:flex flex-col justify-between bg-ink text-white p-8 lg:p-10 rounded-l-[28px]">
+      <div className="grid md:grid-cols-[0.85fr_1.15fr] min-h-[440px]">
+        <div className="hidden md:flex flex-col justify-between bg-[#232426] text-white p-8 lg:p-10 rounded-l-[28px]">
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-lg bg-saffron text-ink flex items-center justify-center font-editorial italic text-xl font-bold">
+              <span className="w-8 h-8 rounded-lg bg-[#B5945B] text-white flex items-center justify-center font-editorial italic text-xl font-bold">
                 S
               </span>
               <span className="font-extrabold text-lg tracking-tight">SIKA</span>
             </div>
 
-            <p className="mt-8 text-xs font-bold uppercase tracking-[0.18em] text-saffron">
-              Inscription Express
+            <p className="mt-8 text-xs font-bold uppercase tracking-[0.18em] text-[#D8C194]">
+              Accès Ouvert
             </p>
             <h3 className="mt-2 text-3xl font-extrabold leading-tight">
-              Rejoignez SIKA en <span className="font-editorial italic font-normal text-saffron">30 secondes.</span>
+              Rejoignez SIKA <span className="font-editorial italic font-normal text-[#D8C194]">instantanément.</span>
             </h3>
-            <p className="mt-4 text-sm text-white/70 leading-relaxed">
-              Un e-mail, un code d’accès et une photo de vous suffisent pour activer votre compte immédiatement.
+            <p className="mt-4 text-sm text-white/75 leading-relaxed">
+              Aucun mot de passe requis pour le moment. Saisissez simplement votre adresse e-mail pour ouvrir votre espace client.
             </p>
           </div>
 
           <div className="space-y-3 text-xs text-white/70">
-            <div className="flex items-center gap-2 text-saffron font-semibold">
-              <Sparkles className="w-4 h-4" /> Activation instantanée sans attente
+            <div className="flex items-center gap-2 text-[#D8C194] font-semibold">
+              <Sparkles className="w-4 h-4" /> Accès direct sans mot de passe
             </div>
             <div className="pt-4 border-t border-white/10">
               <button
                 type="button"
                 onClick={onSwitchToProvider}
-                className="text-xs text-white/80 hover:text-saffron underline underline-offset-4 text-left"
+                className="text-xs text-white/80 hover:text-[#D8C194] underline underline-offset-4 text-left"
               >
                 Vous êtes prestataire / Maison ? S’inscrire en Pro →
               </button>
@@ -104,10 +98,9 @@ export const ClientSignup: React.FC<Props> = ({ open, onClose, onCreated, onSwit
               Créer mon compte
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Renseignez votre e-mail, votre code et une photo de vous.
+              Sans mot de passe — saisissez simplement votre e-mail.
             </p>
 
-            {/* Choix rapide vestiaire */}
             <div className="mt-5 flex gap-2">
               {(['femme', 'homme'] as GenderPersona[]).map((g) => (
                 <button
@@ -135,35 +128,17 @@ export const ClientSignup: React.FC<Props> = ({ open, onClose, onCreated, onSwit
                 />
               </Field>
 
-              <Field label="Code / Mot de passe" required error={tried && !codeOk ? '4 caractères minimum' : undefined}>
-                <input
-                  id="cli-password"
-                  type="password"
-                  className="field"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 4 caractères"
-                  autoComplete="new-password"
-                />
-              </Field>
-
               <div>
-                <span className="field-label">
-                  Photo de soi <span className="text-danger">*</span>
-                </span>
+                <span className="field-label">Photo de soi (optionnelle)</span>
                 <UploadTile
                   label="Ajouter une photo de vous"
                   hint="Selfie ou portrait depuis votre appareil"
                   value={avatar}
                   aspect="aspect-[16/8]"
-                  error={tried && !photoOk}
                   capture
                   onFile={async (f) => setAvatar(await fileToDataUrl(f, 600))}
                   onRemove={() => setAvatar('')}
                 />
-                {tried && !photoOk && (
-                  <p className="mt-1.5 text-xs font-medium text-danger">Veuillez ajouter une photo de vous avant de vous inscrire.</p>
-                )}
               </div>
             </div>
           </div>
@@ -176,8 +151,8 @@ export const ClientSignup: React.FC<Props> = ({ open, onClose, onCreated, onSwit
             >
               Je suis un professionnel (Pro)
             </button>
-            <button id="signup-submit" type="submit" className="btn-saffron w-full sm:w-auto ml-auto">
-              S’inscrire sur SIKA <Check className="w-4 h-4" />
+            <button id="signup-submit" type="submit" className="btn-ink w-full sm:w-auto ml-auto">
+              Ouvrir mon espace <Check className="w-4 h-4" />
             </button>
           </div>
         </form>

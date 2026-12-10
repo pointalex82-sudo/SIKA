@@ -73,7 +73,7 @@ export const PhotosManager: React.FC<Props> = ({
           </div>
           <h2 className="text-2xl font-extrabold">Connectez-vous pour gérer vos photos</h2>
           <p className="text-sm text-muted">
-            Inscrivez-vous en quelques secondes avec votre e-mail, votre code et une photo de vous.
+            Connectez-vous simplement avec votre e-mail (aucun mot de passe requis) pour ajouter ou retirer vos photos.
           </p>
           <button onClick={onLogin} className="btn-ink mx-auto">
             <Plus className="w-4 h-4" /> Connexion / Inscription

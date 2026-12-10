@@ -12,17 +12,20 @@
   --font-display: 'Inter Tight', system-ui, sans-serif;
   --font-editorial: 'Instrument Serif', Georgia, serif;
 
-  --color-ink: #0E0E0C;
-  --color-ink-2: #2A2925;
-  --color-paper: #F6F4EF;
+  --color-ink: #121614;
+  --color-ink-2: #2C332F;
+  --color-paper: #FAF3E6;
   --color-card: #FFFFFF;
-  --color-muted: #6E6C66;
-  --color-line: #E6E2D9;
+  --color-muted: #5F635E;
+  --color-line: #E6DAC6;
   --color-saffron: #FFC21A;
-  --color-saffron-deep: #E6A800;
-  --color-trust: #0F7A4C;
-  --color-trust-soft: #E7F4ED;
-  --color-blush: #FFE9DF;
+  --color-saffron-deep: #E5A000;
+  --color-trust: #0F7A52;
+  --color-trust-soft: #E0F5EC;
+  --color-terracotta: #D45D32;
+  --color-berry: #B83B5E;
+  --color-indigo: #1D3557;
+  --color-blush: #FFE6D6;
   --color-danger: #D7372B;
 }
 
@@ -39,7 +42,11 @@
   }
   body {
     font-family: var(--font-sans);
-    background: var(--color-paper);
+    background:
+      radial-gradient(1100px 520px at 8% -4%, rgba(255, 194, 26, 0.22), transparent 60%),
+      radial-gradient(900px 480px at 94% 6%, rgba(15, 122, 82, 0.14), transparent 58%),
+      radial-gradient(900px 500px at 50% 100%, rgba(212, 93, 50, 0.10), transparent 60%),
+      var(--color-paper);
     color: var(--color-ink);
     letter-spacing: -0.005em;
     line-height: 1.55;

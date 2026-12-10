@@ -11,15 +11,12 @@ import {
   InstagramPost,
   MorphoProfile,
   OrderCRM,
-  Product,
   ProviderAccount,
   ProviderApplication,
   ServiceItem,
 } from './types';
 import { INITIAL_ARTISANS, INITIAL_ORDERS, INITIAL_DIGITAL_MEASUREMENTS } from './data/mockArtisans';
-import { SEED_PRODUCTS } from './data/products';
 import { calculateDistanceKm } from './utils/geo';
-import { formatPrice } from './utils/currency';
 import { usePersisted, uid } from './utils/storage';
 import {
   broadcastBackendSync,
@@ -40,8 +37,6 @@ import { MorphoPassportModal } from './components/MorphoPassportModal';
 import { InteractiveMapView } from './components/InteractiveMapView';
 import { ClientSignup } from './components/ClientSignup';
 import { ProviderApplicationFlow } from './components/ProviderApplication';
-import { Shop } from './components/Shop';
-import { ProductManager } from './components/ProductManager';
 import { Sheet, Toast } from './components/ui';
 import {
   ArrowRight,
@@ -53,8 +48,6 @@ import {
   Search,
   ShieldCheck,
   ShieldX,
-  Store,
-  ClipboardList,
   Crosshair,
 } from 'lucide-react';
 
@@ -83,9 +76,17 @@ export default function App() {
   const [applications, setApplications] = usePersisted<ProviderApplication[]>('sika_applications', () => ensureSeedApplications());
   const [approvedArtisans, setApprovedArtisans] = usePersisted<Artisan[]>('sika_approved_artisans', []);
   const [suspendedIds, setSuspendedIds] = useState<string[]>(() => getSuspendedArtisanIds());
-  const [products, setProducts] = usePersisted<Product[]>('sika_products', SEED_PRODUCTS);
   const [notifications, setNotifications] = usePersisted<AppNotification[]>('sika_notifications', []);
   const [savedMorpho, setSavedMorpho] = usePersisted<MorphoProfile | null>('sika_morpho', null);
+
+  // Nettoyer les anciens produits mis en cache (fonctionnalité boutique supprimée)
+  useEffect(() => {
+    try {
+      localStorage.removeItem('sika_products');
+    } catch {
+      // ignore
+    }
+  }, []);
 
   // Synchronisation temps réel avec la Console de Gestion séparée (/console.html)
   useEffect(() => {
@@ -119,7 +120,6 @@ export default function App() {
   const [baseArtisans] = useState<Artisan[]>(INITIAL_ARTISANS);
   const [orders, setOrders] = useState<OrderCRM[]>(INITIAL_ORDERS);
   const [measurements, setMeasurements] = useState<DigitalMeasurementEntry[]>(INITIAL_DIGITAL_MEASUREMENTS);
-  const [proTab, setProTab] = useState<'shop' | 'crm'>('shop');
 
   const [signupOpen, setSignupOpen] = useState(false);
   const [applyOpen, setApplyOpen] = useState(false);
@@ -218,16 +218,6 @@ export default function App() {
     }
     window.open(`https://wa.me/${a.whatsapp}?text=${encodeURIComponent(text)}`, '_blank');
   };
-
-  const productAsPost = (p: Product): InstagramPost => ({
-    id: p.id,
-    image: p.image,
-    title: p.name,
-    likes: 0,
-    comments: 0,
-    priceEUR: p.priceEUR,
-    tag: p.kind,
-  });
 
   const login = (acc: Account) => {
     setAccounts((p) => (p.some((x) => x.id === acc.id) ? p.map((x) => (x.id === acc.id ? acc : x)) : [...p, acc]));
@@ -401,79 +391,91 @@ export default function App() {
         onOpenScanner={() => setScannerOpen(true)}
       />
 
-      {/* ═════════ ACCUEIL ÉPURÉ & HARMONIEUX (TYPOGRAPHIE CONFORTABLE) ═════════ */}
+      {/* ═════════ ACCUEIL CHALEUREUX & COLORÉ ═════════ */}
       {view === 'home' && (
         <main className="flex-1">
-          {/* HERO LISIBLE & HARMONIEUX */}
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-12">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white border border-line px-4 py-1.5 text-sm font-semibold">
-              <ShieldCheck className="w-4 h-4 text-trust" />
-              <span>Maisons & Studios vérifiés sur place à Lomé</span>
-            </div>
+          {/* HERO VIBRANT ÉMERAUDE & OR SIKA */}
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-12">
+            <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#0B4631] via-[#0F6848] to-[#17463C] text-white p-7 sm:p-12 shadow-xl border border-white/10">
+              {/* Halos colorés chauds */}
+              <div className="pointer-events-none absolute -top-24 -right-16 w-80 h-80 rounded-full bg-[#FFC21A]/25 blur-3xl" />
+              <div className="pointer-events-none absolute -bottom-24 left-1/3 w-72 h-72 rounded-full bg-[#D45D32]/25 blur-3xl" />
 
-            <h1 className="mt-5 text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.06] max-w-3xl">
-              L’or du style, façonné à <span className="font-editorial italic font-normal">Lomé.</span>
-            </h1>
+              <div className="relative">
+                <div className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur-md border border-white/20 px-4 py-1.5 text-sm font-semibold text-[#FFE596]">
+                  <ShieldCheck className="w-4 h-4 text-[#FFC21A]" />
+                  <span>Maisons & Studios à Lomé</span>
+                </div>
 
-            <p className="mt-4 text-base sm:text-lg text-muted max-w-2xl leading-relaxed">
-              Couture sur-mesure, coiffure, make-up et barbier : réservez auprès d’adresses contrôlées et commandez leurs étoffes en direct.
-            </p>
+                <h1 className="mt-5 text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.06] max-w-3xl text-white">
+                  L’or du style, façonné à <span className="font-editorial italic font-normal text-[#FFC21A]">Lomé.</span>
+                </h1>
 
-            {/* Barre de recherche unique & confortable */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                navigate('explore');
-              }}
-              className="mt-7 bg-white rounded-full border border-line p-2 flex items-center gap-1.5 max-w-xl shadow-xs"
-            >
-              <div className="flex-1 flex items-center gap-2.5 pl-4 min-w-0">
-                <Search className="w-5 h-5 text-muted shrink-0" />
-                <input
-                  id="hero-search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Kaba, Sénateur, Knotless, Tokoin…"
-                  className="w-full py-2 bg-transparent outline-none text-base placeholder:text-[#A9A69E]"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={locate}
-                className="p-2.5 rounded-full hover:bg-paper text-muted hover:text-ink"
-                title="Autour de moi"
-              >
-                <Crosshair className="w-5 h-5" />
-              </button>
-              <button type="submit" className="btn-ink !py-2.5 !px-5">
-                Rechercher
-              </button>
-            </form>
+                <p className="mt-4 text-base sm:text-lg text-white/85 max-w-2xl leading-relaxed">
+                  Couture sur-mesure, coiffure, make-up et barbier : réservez directement auprès des meilleures adresses et partagez vos mesures IA.
+                </p>
 
-            {/* Filtres rapides : Vestiaire + Métiers sur une seule ligne claire */}
-            <div className="mt-6 flex items-center gap-2.5 overflow-x-auto no-scrollbar">
-              {(['femme', 'homme'] as GenderPersona[]).map((g) => (
-                <button
-                  key={g}
-                  onClick={() => setGuestGender(gender === g ? null : g)}
-                  className={`chip ${gender === g ? 'chip-active' : ''}`}
-                >
-                  {g === 'femme' ? 'Vestiaire Femme' : 'Vestiaire Homme'}
-                </button>
-              ))}
-              <span className="h-5 w-px bg-line mx-1 shrink-0" />
-              {cats.map((c) => (
-                <button
-                  key={c}
-                  onClick={() => {
-                    setCategory(c);
+                {/* Barre de recherche lumineuse */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
                     navigate('explore');
                   }}
-                  className="chip"
+                  className="mt-7 bg-white text-ink rounded-full border-2 border-[#FFC21A]/60 p-2 flex items-center gap-1.5 max-w-xl shadow-lg"
                 >
-                  {CATEGORY_META[c].label}
-                </button>
-              ))}
+                  <div className="flex-1 flex items-center gap-2.5 pl-4 min-w-0">
+                    <Search className="w-5 h-5 text-trust shrink-0" />
+                    <input
+                      id="hero-search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="Kaba, Sénateur, Knotless, Tokoin…"
+                      className="w-full py-2 bg-transparent outline-none text-base placeholder:text-[#8E8B82]"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={locate}
+                    className="p-2.5 rounded-full hover:bg-paper text-muted hover:text-trust"
+                    title="Autour de moi"
+                  >
+                    <Crosshair className="w-5 h-5" />
+                  </button>
+                  <button type="submit" className="btn-saffron !py-2.5 !px-5">
+                    Rechercher
+                  </button>
+                </form>
+
+                {/* Filtres rapides colorés */}
+                <div className="mt-6 flex items-center gap-2.5 overflow-x-auto no-scrollbar">
+                  {(['femme', 'homme'] as GenderPersona[]).map((g) => (
+                    <button
+                      key={g}
+                      onClick={() => setGuestGender(gender === g ? null : g)}
+                      className={`px-4 py-2 rounded-full text-sm font-bold transition whitespace-nowrap ${
+                        gender === g
+                          ? 'bg-[#FFC21A] text-ink shadow-md'
+                          : 'bg-white/15 text-white border border-white/20 hover:bg-white/25'
+                      }`}
+                    >
+                      {g === 'femme' ? 'Vestiaire Femme' : 'Vestiaire Homme'}
+                    </button>
+                  ))}
+                  <span className="h-5 w-px bg-white/25 mx-1 shrink-0" />
+                  {cats.map((c) => (
+                    <button
+                      key={c}
+                      onClick={() => {
+                        setCategory(c);
+                        navigate('explore');
+                      }}
+                      className="px-4 py-2 rounded-full text-sm font-semibold bg-white/10 text-white border border-white/20 hover:bg-[#FFC21A] hover:text-ink hover:border-[#FFC21A] transition whitespace-nowrap"
+                    >
+                      {CATEGORY_META[c].label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </section>
 
@@ -481,12 +483,13 @@ export default function App() {
           <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
             <div className="flex items-end justify-between gap-4 mb-6">
               <div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold">Maisons & Studios à Lomé</h2>
+                <span className="eyebrow text-terracotta">Répertoire Officiel</span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold mt-1">Maisons & Studios à Lomé</h2>
                 <p className="text-sm sm:text-base text-muted mt-1">
-                  Sélectionnez une adresse pour voir ses créations, tarifs et réserver.
+                  Sélectionnez une adresse pour voir ses prestations, tarifs et réserver.
                 </p>
               </div>
-              <button onClick={() => navigate('explore')} className="text-sm sm:text-base font-bold underline underline-offset-4 shrink-0">
+              <button onClick={() => navigate('explore')} className="text-sm sm:text-base font-bold text-trust underline underline-offset-4 shrink-0">
                 Tout voir ({visible.length})
               </button>
             </div>
@@ -498,14 +501,16 @@ export default function App() {
             </div>
           </section>
 
-          {/* BANDEAU HARMONIEUX : MESURES IA & DEVENIR PARTENAIRE */}
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 grid md:grid-cols-2 gap-6">
-            <div className="rounded-3xl bg-saffron p-7 sm:p-8 flex flex-col justify-between">
+          {/* BANDEAU COLORÉ : MESURES IA & DEVENIR PARTENAIRE */}
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-20 grid md:grid-cols-2 gap-6">
+            <div className="rounded-3xl bg-gradient-to-br from-[#FFC21A] via-[#FFB31A] to-[#F59E0B] text-ink p-7 sm:p-8 flex flex-col justify-between shadow-lg">
               <div>
-                <span className="text-xs font-extrabold uppercase tracking-wider text-ink/75">Sur-mesure</span>
-                <h3 className="text-2xl sm:text-3xl font-extrabold mt-2">Passeport Morphologique IA</h3>
-                <p className="text-sm sm:text-base text-ink-2 mt-2 leading-relaxed">
-                  Enregistrez vos mensurations une seule fois et joignez-les à vos commandes couture ou inspirations Pinterest.
+                <span className="inline-block text-xs font-extrabold uppercase tracking-wider bg-ink/10 text-ink px-3 py-1 rounded-full">
+                  Sur-mesure
+                </span>
+                <h3 className="text-2xl sm:text-3xl font-extrabold mt-3">Passeport Morphologique IA</h3>
+                <p className="text-sm sm:text-base text-ink/85 mt-2 leading-relaxed">
+                  Enregistrez vos mensurations une seule fois et joignez-les à vos rendez-vous couture ou inspirations Pinterest.
                 </p>
               </div>
               <div className="mt-6">
@@ -515,12 +520,14 @@ export default function App() {
               </div>
             </div>
 
-            <div className="rounded-3xl bg-ink text-white p-7 sm:p-8 flex flex-col justify-between">
+            <div className="rounded-3xl bg-gradient-to-br from-[#9E3A1C] via-[#B84624] to-[#6E2312] text-white p-7 sm:p-8 flex flex-col justify-between shadow-lg">
               <div>
-                <span className="text-xs font-extrabold uppercase tracking-wider text-saffron">Espace Professionnel</span>
-                <h3 className="text-2xl sm:text-3xl font-extrabold mt-2">Vous dirigez un atelier ou un salon ?</h3>
-                <p className="text-sm sm:text-base text-white/75 mt-2 leading-relaxed">
-                  Obtenez le badge Vérifié SIKA après contrôle de votre atelier à Lomé et vendez vos étoffes ou prestations.
+                <span className="inline-block text-xs font-extrabold uppercase tracking-wider bg-white/15 text-[#FFE596] px-3 py-1 rounded-full">
+                  Espace Professionnel
+                </span>
+                <h3 className="text-2xl sm:text-3xl font-extrabold mt-3">Vous dirigez un atelier ou un salon ?</h3>
+                <p className="text-sm sm:text-base text-white/85 mt-2 leading-relaxed">
+                  Inscrivez votre Maison en 30 secondes avec votre e-mail, votre code et une photo de vous — activation immédiate.
                 </p>
               </div>
               <div className="mt-6">
@@ -529,33 +536,6 @@ export default function App() {
                 </button>
               </div>
             </div>
-          </section>
-
-          {/* APERÇU BOUTIQUE */}
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
-            <div className="flex items-end justify-between gap-4 mb-6">
-              <div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold">Étoffes & soins des Maisons</h2>
-                <p className="text-sm sm:text-base text-muted mt-1">
-                  Bazin Getzner, Pagne tissé de Kpalimé, Vlisco, Karité de Sokodé.
-                </p>
-              </div>
-              <button onClick={() => navigate('shop')} className="text-sm sm:text-base font-bold underline underline-offset-4 shrink-0">
-                Voir la boutique
-              </button>
-            </div>
-            <Shop
-              compact
-              products={products}
-              artisans={allArtisans}
-              currency={currency}
-              gender={gender}
-              onOpenArtisan={setProfile}
-              onChat={(a, p) => openChat(a, productAsPost(p))}
-              onWhatsApp={(a, p) =>
-                openWhatsApp(a, `Bonjour, je souhaite commander « ${p.name} » (${formatPrice(p.priceEUR, currency)} ${p.unit}) vu sur SIKA.`)
-              }
-            />
           </section>
         </main>
       )}
@@ -657,27 +637,6 @@ export default function App() {
         </main>
       )}
 
-      {/* ═════════ BOUTIQUE ═════════ */}
-      {view === 'shop' && (
-        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10">
-          <h1 className="text-3xl sm:text-4xl font-extrabold">Boutique des Maisons</h1>
-          <p className="text-sm sm:text-base text-muted mt-1.5 mb-7">
-            Étoffes nobles, soins capillaires et accessoires vendus directement par les artisans vérifiés.
-          </p>
-          <Shop
-            products={products}
-            artisans={allArtisans}
-            currency={currency}
-            gender={gender}
-            onOpenArtisan={setProfile}
-            onChat={(a, p) => openChat(a, productAsPost(p))}
-            onWhatsApp={(a, p) =>
-              openWhatsApp(a, `Bonjour, je suis intéressé(e) par « ${p.name} » (${formatPrice(p.priceEUR, currency)} ${p.unit}) vu sur SIKA.`)
-            }
-          />
-        </main>
-      )}
-
       {/* ═════════ ONGLET + (GESTION DES PHOTOS) ═════════ */}
       {view === 'photos' && (
         <PhotosManager
@@ -755,48 +714,32 @@ export default function App() {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={() => setProTab('shop')} className={`chip ${proTab === 'shop' ? 'chip-active' : ''}`}>
-                      <Store className="w-4 h-4" /> Produits
-                    </button>
-                    <button onClick={() => setProTab('crm')} className={`chip ${proTab === 'crm' ? 'chip-active' : ''}`}>
-                      <ClipboardList className="w-4 h-4" /> Commandes & Mesures
+                    <button onClick={() => navigate('photos')} className="chip">
+                      + Gérer mes photos
                     </button>
                   </div>
                 </div>
               </div>
-              {proTab === 'shop' ? (
-                <ProductManager
-                  artisan={providerArtisan}
-                  products={products}
-                  currency={currency}
-                  onSave={(p) => {
-                    setProducts((l) => (l.some((x) => x.id === p.id) ? l.map((x) => (x.id === p.id ? p : x)) : [p, ...l]));
-                    showToast('Article enregistré');
-                  }}
-                  onDelete={(id) => setProducts((l) => l.filter((x) => x.id !== id))}
-                />
-              ) : (
-                <ProCRM
-                  artisans={[providerArtisan]}
-                  activeArtisanId={providerArtisan.id}
-                  onSelectArtisan={() => {}}
-                  orders={orders}
-                  onUpdateOrderStatus={(id, s) => setOrders((p) => p.map((o) => (o.id === id ? { ...o, status: s } : o)))}
-                  onAddOrder={(o) => setOrders((p) => [o, ...p])}
-                  measurements={measurements}
-                  onAddMeasurement={(m) => setMeasurements((p) => [m, ...p])}
-                  onAddFeedPost={handleAddPortfolioPhoto}
-                  onRemoveFeedPost={handleRemovePortfolioPhoto}
-                  onUpdateArtisanServices={(aid, services) =>
-                    setApprovedArtisans((p) => p.map((a) => (a.id === aid ? { ...a, services } : a)))
-                  }
-                  onUpdateArtisanLocation={(aid, address, lat, lng) =>
-                    setApprovedArtisans((p) => p.map((a) => (a.id === aid ? { ...a, address, coordinates: { lat, lng } } : a)))
-                  }
-                  currentCurrency={currency}
-                  onBackToClient={() => navigate('home')}
-                />
-              )}
+              <ProCRM
+                artisans={[providerArtisan]}
+                activeArtisanId={providerArtisan.id}
+                onSelectArtisan={() => {}}
+                orders={orders}
+                onUpdateOrderStatus={(id, s) => setOrders((p) => p.map((o) => (o.id === id ? { ...o, status: s } : o)))}
+                onAddOrder={(o) => setOrders((p) => [o, ...p])}
+                measurements={measurements}
+                onAddMeasurement={(m) => setMeasurements((p) => [m, ...p])}
+                onAddFeedPost={handleAddPortfolioPhoto}
+                onRemoveFeedPost={handleRemovePortfolioPhoto}
+                onUpdateArtisanServices={(aid, services) =>
+                  setApprovedArtisans((p) => p.map((a) => (a.id === aid ? { ...a, services } : a)))
+                }
+                onUpdateArtisanLocation={(aid, address, lat, lng) =>
+                  setApprovedArtisans((p) => p.map((a) => (a.id === aid ? { ...a, address, coordinates: { lat, lng } } : a)))
+                }
+                currentCurrency={currency}
+                onBackToClient={() => navigate('home')}
+              />
             </>
           ) : (
             <div className="max-w-xl mx-auto px-4 py-16">
@@ -858,24 +801,24 @@ export default function App() {
         </main>
       )}
 
-      {/* ═════════ PIED DE PAGE ÉPURÉ (SANS AUCUNE TRACE ADMIN) ═════════ */}
-      <footer className="mt-auto border-t border-line bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-9 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted">
+      {/* ═════════ PIED DE PAGE COLORÉ & ANCRÉ ═════════ */}
+      <footer className="mt-auto border-t border-white/10 bg-[#121815] text-white/80">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-9 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
           <div className="flex items-center gap-2.5">
-            <span className="w-7 h-7 rounded-lg bg-ink text-saffron flex items-center justify-center font-editorial italic text-base">
+            <span className="w-7 h-7 rounded-lg bg-[#FFC21A] text-ink flex items-center justify-center font-editorial italic text-base font-bold">
               S
             </span>
-            <span className="font-bold text-ink">SIKA</span>
-            <span>· Maisons & Studios vérifiés à Lomé · Paiements T-Money & Flooz</span>
+            <span className="font-bold text-white">SIKA</span>
+            <span>· Maisons & Studios à Lomé · Paiements T-Money & Flooz</span>
           </div>
           <div className="flex items-center gap-5 font-medium">
-            <button onClick={() => navigate('explore')} className="hover:text-ink">
+            <button onClick={() => navigate('explore')} className="hover:text-[#FFC21A] transition">
               Maisons
             </button>
-            <button onClick={() => navigate('shop')} className="hover:text-ink">
-              Boutique
+            <button onClick={() => navigate('photos')} className="hover:text-[#FFC21A] transition">
+              + Photos
             </button>
-            <button onClick={() => setApplyOpen(true)} className="hover:text-ink">
+            <button onClick={() => setApplyOpen(true)} className="hover:text-[#FFC21A] transition">
               Devenir partenaire
             </button>
           </div>
@@ -930,7 +873,7 @@ export default function App() {
               >
                 <div>
                   <div className="text-base font-extrabold">Créer mon compte Client</div>
-                  <div className="text-xs text-ink/75 mt-0.5">Réserver, enregistrer mes mesures & commander</div>
+                  <div className="text-xs text-ink/75 mt-0.5">Réserver & enregistrer mes mesures IA</div>
                 </div>
                 <ArrowRight className="w-5 h-5 shrink-0" />
               </button>

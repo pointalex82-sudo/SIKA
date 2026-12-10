@@ -137,7 +137,7 @@ export const ProviderApplicationFlow: React.FC<Props> = ({ open, onClose, onSubm
 
             <div className="pt-6 border-t border-white/10 text-xs text-white/65 space-y-1">
               <div className="font-bold text-saffron">Publication directe</div>
-              <div>Vous pourrez ajouter ou retirer vos photos et produits à tout moment depuis l’onglet +.</div>
+              <div>Vous pourrez ajouter ou retirer vos photos à tout moment depuis l’onglet +.</div>
             </div>
           </div>
 

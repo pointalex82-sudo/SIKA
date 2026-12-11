@@ -3,6 +3,7 @@ import { Account, Artisan, AppNotification, ProviderApplication, VerificationSta
 import { INITIAL_ARTISANS } from '../data/mockArtisans';
 import { uid } from '../utils/storage';
 import {
+  deleteHouseFromFirestore,
   removeArtisanFromFirestore,
   saveApplicationToFirestore,
   saveArtisanToFirestore,
@@ -26,7 +27,7 @@ export interface AuditLogEntry {
   id: string;
   adminEmail: string;
   adminRole: 'super_admin' | 'verificateur' | 'moderateur';
-  action: 'VALIDATION_DOSSIER' | 'REFUS_DOSSIER' | 'SUSPENSION_MAISON' | 'REACTIVATION_MAISON';
+  action: 'VALIDATION_DOSSIER' | 'REFUS_DOSSIER' | 'SUSPENSION_MAISON' | 'REACTIVATION_MAISON' | 'SUPPRESSION_MAISON';
   targetId: string;
   targetName: string;
   note: string;
@@ -40,6 +41,7 @@ const KEYS = {
   notifs: 'sika_notifications',
   audit: 'sika_admin_audit_logs',
   accounts: 'sika_accounts',
+  deleted: 'sika_deleted_ids',
 };
 
 const channel = typeof window !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('sika_realtime_sync') : null;
@@ -262,11 +264,89 @@ export function getSuspendedArtisanIds(): string[] {
   return readJSON<string[]>(KEYS.suspended, []);
 }
 
+/** Identifiants supprimés définitivement (Maisons, dossiers, comptes) — masqués partout. */
+export function getDeletedIds(): string[] {
+  return readJSON<string[]>(KEYS.deleted, []);
+}
+
+function addDeletedIds(ids: string[]) {
+  const next = Array.from(new Set([...getDeletedIds(), ...ids]));
+  writeJSON(KEYS.deleted, next);
+}
+
 export function getAllArtisansForAdmin(): (Artisan & { suspended?: boolean })[] {
   const approved = readJSON<Artisan[]>(KEYS.approved, []);
   const suspendedIds = getSuspendedArtisanIds();
-  const merged = [...INITIAL_ARTISANS.filter((a) => a.verified), ...approved];
+  const deleted = getDeletedIds();
+  const merged = [...INITIAL_ARTISANS.filter((a) => a.verified), ...approved].filter((a) => !deleted.includes(a.id));
   return merged.map((a) => ({ ...a, suspended: suspendedIds.includes(a.id) }));
+}
+
+/** Retire localement une Maison, son dossier et son compte (sans toucher au Cloud). */
+function removeHouseLocally(artisanId: string) {
+  const applicationId = artisanId.replace(/^artisan-/, '');
+  const accountId = `pro-${applicationId}`;
+
+  addDeletedIds([artisanId, applicationId, accountId]);
+  writeJSON(
+    KEYS.approved,
+    readJSON<Artisan[]>(KEYS.approved, []).filter((a) => a.id !== artisanId)
+  );
+  writeJSON(
+    KEYS.apps,
+    getApplications().filter((a) => a.id !== applicationId)
+  );
+  writeJSON(
+    KEYS.accounts,
+    readJSON<Account[]>(KEYS.accounts, []).filter((a) => a.id !== accountId)
+  );
+  writeJSON(
+    KEYS.suspended,
+    getSuspendedArtisanIds().filter((id) => id !== artisanId)
+  );
+}
+
+/** Applique des suppressions reçues du Cloud (autre appareil / console). */
+export function applyRemoteDeletions(artisanIds: string[]) {
+  artisanIds.forEach((id) => removeHouseLocally(id));
+}
+
+/**
+ * Suppression définitive d'une Maison : fiche publique, dossier prestataire,
+ * compte de connexion, avis de visibilité — en local et dans Firestore.
+ */
+export async function deleteHousePermanently(params: {
+  artisanId: string;
+  artisanName: string;
+  adminEmail: string;
+  adminRole: AuditLogEntry['adminRole'];
+}): Promise<{ cloudDeleted: boolean }> {
+  const applicationId = params.artisanId.replace(/^artisan-/, '');
+  const accountId = `pro-${applicationId}`;
+
+  const cloudDeleted = await deleteHouseFromFirestore({
+    artisanId: params.artisanId,
+    applicationId,
+    accountId,
+  });
+  if (!cloudDeleted) return { cloudDeleted: false };
+
+  removeHouseLocally(params.artisanId);
+
+  const logs = getAuditLogs();
+  logs.unshift({
+    id: uid('log'),
+    adminEmail: params.adminEmail,
+    adminRole: params.adminRole,
+    action: 'SUPPRESSION_MAISON',
+    targetId: params.artisanId,
+    targetName: params.artisanName,
+    note: 'Maison supprimée définitivement (fiche, dossier et compte).',
+    createdAt: new Date().toISOString(),
+  });
+  writeJSON(KEYS.audit, logs);
+
+  return { cloudDeleted: true };
 }
 
 export function getAuditLogs(): AuditLogEntry[] {

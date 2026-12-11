@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BadgeCheck,
   Bookmark,
+  Calendar,
   Check,
   CheckCircle2,
   Clock,
@@ -10,7 +11,6 @@ import {
   FileCheck2,
   Globe,
   KeyRound,
-  Lock,
   LogOut,
   Mail,
   MapPin,
@@ -19,28 +19,43 @@ import {
   ShieldCheck,
   ShieldX,
   Smartphone,
+  Star,
   Store,
+  Trash2,
   UserCheck,
+  Users,
   X,
 } from 'lucide-react';
-import { ProviderApplication, VerificationStatus } from '../types';
+import { Account, OrderCRM, ProviderApplication, VerificationStatus } from '../types';
 import {
   AuditLogEntry,
+  applyRemoteDeletions,
+  deleteHousePermanently,
   getAllArtisansForAdmin,
   getApplications,
   getAuditLogs,
+  getDeletedIds,
   onBackendSync,
   recordDecision,
   toggleSuspendArtisan,
 } from '../services/backendService';
-import { subscribeFirestoreApplications, subscribeFirestoreArtisans } from '../services/firestoreService';
+import {
+  subscribeFirestoreApplications,
+  subscribeFirestoreArtisans,
+  subscribeFirestoreBookings,
+  subscribeFirestoreUsers,
+} from '../services/firestoreService';
+import { ensureAdminGoogleAuth, isFirebaseConfigured, signInWithGoogle, signOutFirebase } from '../services/firebase';
+import { GoogleButton } from '../components/GoogleButton';
 
 type AdminRole = 'super_admin' | 'verificateur' | 'moderateur';
+type ConsoleTab = 'dossiers' | 'maisons' | 'clients' | 'audit' | 'acces';
 
 interface AdminSession {
   email: string;
   name: string;
   role: AdminRole;
+  avatar?: string;
 }
 
 interface DecisionBanner {
@@ -53,7 +68,7 @@ interface DecisionBanner {
 
 const ROLE_LABELS: Record<AdminRole, string> = {
   super_admin: 'Direction Générale (Super-Admin)',
-  verificateur: 'Inspecteur KYC & Conformité',
+  verificateur: 'Inspecteur Conformité',
   moderateur: 'Modérateur Qualité',
 };
 
@@ -64,10 +79,7 @@ const CAT: Record<string, string> = {
   barbier: 'Barber Club',
 };
 
-const CHECKLIST = [
-  'Photo de profil conforme et compte actif',
-];
-
+const CHECKLIST = ['Informations de la Maison complètes et vérifiées'];
 const SESSION_STORAGE_KEY = 'sika_console_permanent_session';
 
 export default function ConsoleApp() {
@@ -79,24 +91,34 @@ export default function ConsoleApp() {
       // ignore
     }
     return {
-      email: 'direction@sika-lome.com',
+      email: 'pointalex82@gmail.com',
       name: 'Direction SIKA',
       role: 'super_admin',
     };
   });
 
-  // Auth form state (E-mail uniquement, sans mot de passe)
-  const [email, setEmail] = useState('direction@sika-lome.com');
+  // Auth form state (Google + E-mail sans mot de passe)
+  const [email, setEmail] = useState('pointalex82@gmail.com');
   const [rememberPermanent, setRememberPermanent] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
-  // Console navigation & filters
-  const [tab, setTab] = useState<'dossiers' | 'maisons' | 'audit' | 'acces'>('dossiers');
+  // Navigation & filtres
+  const [tab, setTab] = useState<ConsoleTab>('dossiers');
   const [filter, setFilter] = useState<VerificationStatus | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [applications, setApplications] = useState<ProviderApplication[]>(() => getApplications());
   const [artisans, setArtisans] = useState(() => getAllArtisansForAdmin());
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(() => getAuditLogs());
+  const [users, setUsers] = useState<Account[]>(() => {
+    try {
+      const raw = localStorage.getItem('sika_accounts');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [bookings, setBookings] = useState<OrderCRM[]>([]);
 
   const [openId, setOpenId] = useState<string | null>(null);
   const [zoom, setZoom] = useState<string | null>(null);
@@ -114,6 +136,12 @@ export default function ConsoleApp() {
     setApplications(getApplications());
     setArtisans(getAllArtisansForAdmin());
     setAuditLogs(getAuditLogs());
+    try {
+      const rawUsers = localStorage.getItem('sika_accounts');
+      if (rawUsers) setUsers(JSON.parse(rawUsers));
+    } catch {
+      // ignore
+    }
   };
 
   useEffect(() => {
@@ -121,10 +149,11 @@ export default function ConsoleApp() {
     const unsubApps = subscribeFirestoreApplications((remoteApps) => {
       if (!remoteApps.length) return;
       try {
+        const deleted = new Set(getDeletedIds());
         const local = getApplications();
         const map = new Map<string, ProviderApplication>();
         local.forEach((a) => map.set(a.id, a));
-        remoteApps.forEach((a) => map.set(a.id, a));
+        remoteApps.filter((a) => !deleted.has(a.id)).forEach((a) => map.set(a.id, a));
         const merged = Array.from(map.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
         localStorage.setItem('sika_applications', JSON.stringify(merged));
         setApplications(merged);
@@ -132,24 +161,45 @@ export default function ConsoleApp() {
         // ignore
       }
     });
-    const unsubArtisans = subscribeFirestoreArtisans((remoteArtisans) => {
-      if (!remoteArtisans.length) return;
+    const unsubArtisans = subscribeFirestoreArtisans((remoteArtisans, removedIds) => {
       try {
-        const raw = localStorage.getItem('sika_approved_artisans');
-        const local = raw ? JSON.parse(raw) : [];
-        const map = new Map<string, any>();
-        local.forEach((a: any) => map.set(a.id, a));
-        remoteArtisans.forEach((a) => map.set(a.id, a));
-        localStorage.setItem('sika_approved_artisans', JSON.stringify(Array.from(map.values())));
+        if (removedIds.length) {
+          applyRemoteDeletions(removedIds);
+        }
+        if (remoteArtisans.length) {
+          const deleted = new Set(getDeletedIds());
+          const raw = localStorage.getItem('sika_approved_artisans');
+          const local = raw ? JSON.parse(raw) : [];
+          const map = new Map<string, any>();
+          local.forEach((a: any) => map.set(a.id, a));
+          remoteArtisans.filter((a) => !deleted.has(a.id)).forEach((a) => map.set(a.id, a));
+          localStorage.setItem('sika_approved_artisans', JSON.stringify(Array.from(map.values())));
+        }
         setArtisans(getAllArtisansForAdmin());
+        setApplications(getApplications());
       } catch {
         // ignore
       }
     });
+    const unsubUsers = subscribeFirestoreUsers((remoteUsers) => {
+      if (!remoteUsers.length) return;
+      setUsers((prev) => {
+        const map = new Map<string, Account>();
+        prev.forEach((u) => map.set(u.id, u));
+        remoteUsers.forEach((u) => map.set(u.id, u));
+        return Array.from(map.values());
+      });
+    });
+    const unsubBookings = subscribeFirestoreBookings((remoteBookings) => {
+      if (remoteBookings.length) setBookings(remoteBookings);
+    });
+
     return () => {
       unsubLocal();
       unsubApps();
       unsubArtisans();
+      unsubUsers();
+      unsubBookings();
     };
   }, []);
 
@@ -179,7 +229,33 @@ export default function ConsoleApp() {
     );
   };
 
+  const handleGoogleAdminLogin = async () => {
+    setGoogleLoading(true);
+    setAuthError(null);
+    try {
+      const info = await signInWithGoogle();
+      if (info) {
+        saveSession(
+          {
+            email: info.email,
+            name: info.displayName || 'Direction SIKA',
+            role: 'super_admin',
+            avatar: info.photoURL,
+          },
+          rememberPermanent
+        );
+      }
+    } catch (err: any) {
+      if (err?.code !== 'auth/popup-closed-by-user') {
+        setAuthError('Impossible de finaliser la connexion Google pour le moment.');
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
   const handleLogout = () => {
+    void signOutFirebase();
     localStorage.removeItem(SESSION_STORAGE_KEY);
     sessionStorage.removeItem('sika_console_session');
     setSession(null);
@@ -190,6 +266,8 @@ export default function ConsoleApp() {
     verifie: applications.filter((a) => a.status === 'verifie').length,
     refuse: applications.filter((a) => a.status === 'refuse').length,
   };
+
+  const clientAccounts = useMemo(() => users.filter((u) => u.role === 'client'), [users]);
 
   const filteredApplications = useMemo(() => {
     return applications
@@ -229,8 +307,8 @@ export default function ConsoleApp() {
     const finalNote =
       note.trim() ||
       (status === 'verifie'
-        ? 'Votre dossier et votre atelier sont conformes à la charte SIKA. Votre compte Maison Vérifiée est désormais actif sur le site.'
-        : 'Pièces justificatives incomplètes ou non conformes aux critères de vérification SIKA.');
+        ? 'Votre dossier est conforme. Votre Maison est active et visible sur SIKA.'
+        : 'Informations incomplètes. Merci de mettre à jour votre fiche Maison.');
 
     await recordDecision({
       applicationId: appToUpdate.id,
@@ -267,56 +345,120 @@ export default function ConsoleApp() {
     showFeedback(`Visibilité mise à jour pour ${artisanName}`);
   };
 
+  /* ───── Suppression définitive d'une Maison (fiche + dossier + compte) ───── */
+  const [deleteTarget, setDeleteTarget] = useState<{ artisanId: string; name: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const canDelete = session?.role === 'super_admin';
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || !session || !canDelete) return;
+    setDeleting(true);
+
+    // Les suppressions Cloud exigent la connexion Google du compte administrateur.
+    const authed = await ensureAdminGoogleAuth();
+    if (!authed) {
+      showFeedback('Connexion Google administrateur requise (pointalex82@gmail.com) pour supprimer.');
+      setDeleting(false);
+      return;
+    }
+
+    const { cloudDeleted } = await deleteHousePermanently({
+      artisanId: deleteTarget.artisanId,
+      artisanName: deleteTarget.name,
+      adminEmail: session.email,
+      adminRole: session.role,
+    });
+
+    setDeleting(false);
+    if (!cloudDeleted) {
+      showFeedback('Suppression Cloud refusée : reconnectez-vous avec Google (compte administrateur).');
+      return;
+    }
+
+    if (openId && openId.replace(/^dos-?/, '') === deleteTarget.artisanId.replace(/^artisan-/, '')) {
+      setOpenId(null);
+    }
+    showFeedback(`« ${deleteTarget.name} » a été supprimée définitivement.`);
+    setDeleteTarget(null);
+    refresh();
+  };
+
+  const NAV_ITEMS: { id: ConsoleTab; label: string; icon: React.ReactNode; badge?: number }[] = [
+    { id: 'dossiers', label: 'Comptes & Dossiers', icon: <UserCheck className="w-4 h-4" />, badge: applications.length },
+    { id: 'maisons', label: 'Maisons Actives', icon: <Store className="w-4 h-4" />, badge: artisans.length },
+    {
+      id: 'clients',
+      label: 'Clients & RDV',
+      icon: <Users className="w-4 h-4" />,
+      badge: clientAccounts.length + bookings.length,
+    },
+    { id: 'audit', label: 'Journal d’Audit', icon: <FileCheck2 className="w-4 h-4" />, badge: auditLogs.length },
+    { id: 'acces', label: 'Firebase & Accès', icon: <Bookmark className="w-4 h-4" /> },
+  ];
+
   /* ═══════════════════════════════════════════════════════════════════════════
-     1. PORTAIL DE CONNEXION GESTIONNAIRE (E-MAIL & MOT DE PASSE UNIQUEMENT)
+     1. PORTAIL DE CONNEXION GESTIONNAIRE (HARMONISÉ GRIS MINÉRAL, GRAPHITE & OR)
      ═══════════════════════════════════════════════════════════════════════════ */
   if (!session) {
     return (
-      <div className="min-h-screen bg-[#F6F4EF] text-ink flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-4xl rounded-[28px] bg-white border border-line shadow-2xl overflow-hidden grid lg:grid-cols-[0.95fr_1.15fr]">
-          {/* Colonne gauche : Identité du Back-Office */}
-          <div className="bg-ink text-white p-8 sm:p-10 flex flex-col justify-between">
+      <div className="min-h-screen bg-[#F4F4F2] text-[#1E1F21] flex items-center justify-center p-4 sm:p-8">
+        <div className="w-full max-w-4xl rounded-[28px] bg-white border border-[#E0E0DB] shadow-xl overflow-hidden grid lg:grid-cols-[0.92fr_1.08fr]">
+          {/* Colonne gauche : Identité Graphite & Or Brossé */}
+          <div className="bg-[#232426] text-white p-8 sm:p-10 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="w-10 h-10 rounded-xl bg-saffron text-ink flex items-center justify-center font-editorial italic text-2xl font-bold">
+                  <span className="w-10 h-10 rounded-xl bg-[#B5945B] text-white flex items-center justify-center font-editorial italic text-2xl font-bold">
                     S
                   </span>
                   <div>
                     <div className="font-extrabold text-base tracking-tight">SIKA · CONSOLE</div>
-                    <div className="text-xs text-white/55">Portail Gestionnaire Indépendant</div>
+                    <div className="text-xs text-[#D8C194]">Lomé · Administration</div>
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-saffron bg-saffron/15 px-3 py-1 rounded-full">
-                  <Lock className="w-3.5 h-3.5" /> Accès Privé
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D8C194] bg-white/10 border border-white/10 px-3 py-1 rounded-full">
+                  <ShieldCheck className="w-3.5 h-3.5" /> Back-Office
                 </span>
               </div>
 
-              <h1 className="mt-10 text-3xl sm:text-4xl font-extrabold leading-[1.12]">
-                Administration & Validation des <span className="font-editorial italic font-normal text-saffron">Maisons.</span>
+              <h1 className="mt-10 text-3xl sm:text-4xl font-extrabold leading-[1.1]">
+                Gestion des <span className="font-editorial italic font-normal text-[#D8C194]">Maisons & Studios.</span>
               </h1>
-              <p className="mt-4 text-base text-white/75 leading-relaxed">
-                Examinez les dossiers d’inscription, validez ou refusez les comptes prestataires et activez immédiatement leur visibilité sur la plateforme SIKA.
+              <p className="mt-4 text-sm sm:text-base text-white/75 leading-relaxed">
+                Supervisez les inscriptions prestataires, activez ou suspendez les fiches publiques et suivez les données Cloud Firestore en temps réel.
               </p>
             </div>
 
-            <div className="mt-10 pt-5 border-t border-white/10 flex items-center justify-between text-xs text-white/50">
-              <span>Synchronisation en temps réel</span>
-              <a href="/" className="text-white underline hover:text-saffron">
-                Voir le site public SIKA →
+            <div className="mt-10 pt-5 border-t border-white/10 flex items-center justify-between text-xs text-white/60">
+              <span>{isFirebaseConfigured ? 'Firebase sika-15164 actif' : 'Mode local actif'}</span>
+              <a href="/" className="text-white underline hover:text-[#D8C194] transition">
+                Ouvrir le site SIKA →
               </a>
             </div>
           </div>
 
-          {/* Colonne droite : Connexion rapide par E-mail (sans mot de passe) */}
-          <div className="p-8 sm:p-10 flex flex-col justify-center">
-            <span className="eyebrow">Accès Ouvert Gestionnaire</span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold mt-1">Se connecter au Backend</h2>
-            <p className="text-base text-muted mt-1">
-              Saisissez simplement votre adresse e-mail (aucun mot de passe requis).
+          {/* Colonne droite : Connexion Google + E-mail sans mot de passe */}
+          <div className="p-7 sm:p-10 flex flex-col justify-center">
+            <span className="eyebrow text-[#B5945B]">Accès Gestionnaire</span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold mt-1 text-[#1E1F21]">Ouvrir la Console</h2>
+            <p className="text-sm sm:text-base text-[#66686D] mt-1">
+              Connectez-vous avec Google ou saisissez simplement votre e-mail administrateur.
             </p>
 
-            <form onSubmit={handleLogin} className="mt-7 space-y-5">
+            <div className="mt-6 space-y-4">
+              <GoogleButton
+                label="Continuer avec Google"
+                loading={googleLoading}
+                onClick={() => void handleGoogleAdminLogin()}
+              />
+              <div className="flex items-center gap-3 text-xs text-[#66686D]">
+                <span className="h-px flex-1 bg-[#E0E0DB]" />
+                <span>ou par e-mail (sans mot de passe)</span>
+                <span className="h-px flex-1 bg-[#E0E0DB]" />
+              </div>
+            </div>
+
+            <form onSubmit={handleLogin} className="mt-4 space-y-4">
               <div>
                 <label className="field-label">Adresse e-mail</label>
                 <input
@@ -324,32 +466,32 @@ export default function ConsoleApp() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="direction@sika-lome.com"
+                  placeholder="pointalex82@gmail.com"
                   className="field"
                   autoComplete="email"
                 />
               </div>
 
-              <label className="flex items-center gap-3 p-3.5 rounded-xl bg-paper border border-line cursor-pointer">
+              <label className="flex items-center gap-3 p-3.5 rounded-2xl bg-[#F4F4F2] border border-[#E0E0DB] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={rememberPermanent}
                   onChange={(e) => setRememberPermanent(e.target.checked)}
-                  className="w-5 h-5 accent-ink rounded"
+                  className="w-4 h-4 accent-[#232426] rounded"
                 />
-                <span className="text-sm font-medium text-ink">
-                  Rester connecté en permanence sur cet appareil
+                <span className="text-sm font-medium text-[#1E1F21]">
+                  Rester connecté sur cet appareil
                 </span>
               </label>
 
               {authError && (
-                <div className="p-4 rounded-xl bg-danger/10 border border-danger/25 text-sm font-medium text-danger">
+                <div className="p-3.5 rounded-xl bg-[#EAEAE6] border border-[#DCDCD6] text-sm font-medium text-[#1E1F21]">
                   {authError}
                 </div>
               )}
 
-              <button type="submit" className="btn-ink w-full !py-4 !text-base">
-                <KeyRound className="w-5 h-5" /> Se connecter
+              <button type="submit" className="btn-ink w-full !py-3.5 !text-base">
+                <KeyRound className="w-4 h-4 text-[#D8C194]" /> Accéder au Backend
               </button>
             </form>
           </div>
@@ -359,124 +501,155 @@ export default function ConsoleApp() {
   }
 
   /* ═══════════════════════════════════════════════════════════════════════════
-     2. ESPACE DE GESTION PRINCIPAL
+     2. ESPACE DE GESTION PRINCIPAL (DESIGN HARMONISÉ AU SITE SIKA)
      ═══════════════════════════════════════════════════════════════════════════ */
   return (
-    <div className="min-h-screen bg-[#F6F4EF] text-ink flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#F4F4F2] text-[#1E1F21] flex flex-col lg:flex-row">
       {/* Toast feedback */}
       {feedback && (
-        <div className="fixed bottom-6 right-6 z-50 bg-ink text-white px-5 py-3.5 rounded-2xl shadow-xl border border-white/15 flex items-center gap-2.5 text-sm font-semibold">
-          <CheckCircle2 className="w-5 h-5 text-saffron shrink-0" />
+        <div className="fixed bottom-6 right-6 z-50 bg-[#232426] text-white px-5 py-3.5 rounded-2xl shadow-xl border border-[#B5945B]/40 flex items-center gap-2.5 text-sm font-semibold">
+          <CheckCircle2 className="w-5 h-5 text-[#D8C194] shrink-0" />
           <span>{feedback}</span>
         </div>
       )}
 
-      {/* ───────── SIDEBAR DE NAVIGATION (GAUCHE) ───────── */}
-      <aside className="lg:w-72 bg-[#121210] text-white flex flex-col justify-between p-5 sm:p-6 shrink-0">
+      {/* ───────── EN-TÊTE MOBILE COMPACT (ÉCRANS < LG) ───────── */}
+      <header className="lg:hidden sticky top-0 z-30 bg-[#F4F4F2]/92 backdrop-blur-md border-b border-[#E0E0DB]">
+        <div className="px-4 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-lg bg-[#232426] text-[#D8C194] flex items-center justify-center font-editorial italic text-xl font-bold border border-[#B5945B]/35">
+              S
+            </span>
+            <div>
+              <div className="font-bold text-base leading-none text-[#1E1F21]">SIKA Console</div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#B5945B] mt-0.5">
+                {isFirebaseConfigured ? 'Firestore Live' : 'Local Sync'}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <a
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+              className="px-3 py-1.5 rounded-full bg-white border border-[#DCDCD6] text-xs font-semibold text-[#1E1F21] inline-flex items-center gap-1"
+            >
+              Site <ExternalLink className="w-3 h-3 text-[#B5945B]" />
+            </a>
+            <button
+              onClick={handleLogout}
+              aria-label="Se déconnecter"
+              className="w-9 h-9 rounded-full bg-[#232426] text-[#D8C194] flex items-center justify-center"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Onglets horizontaux scrollables sur mobile */}
+        <div className="px-4 pb-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
+          {NAV_ITEMS.map((item) => {
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setTab(item.id)}
+                className={`chip !py-1.5 !px-3.5 !text-xs shrink-0 ${active ? 'chip-active' : ''}`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+                {typeof item.badge === 'number' && (
+                  <span
+                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                      active ? 'bg-white/15 text-[#D8C194]' : 'bg-[#EAEAE6] text-[#1E1F21]'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      {/* ───────── SIDEBAR DE NAVIGATION DESKTOP (GRAPHITE & OR BROSSÉ) ───────── */}
+      <aside className="hidden lg:flex lg:w-72 bg-[#232426] text-white flex-col justify-between p-6 shrink-0 border-r border-[#35373A]">
         <div>
-          <div className="flex items-center justify-between pb-5 border-b border-white/10">
+          <div className="flex items-center justify-between pb-5 border-b border-white/12">
             <div className="flex items-center gap-3">
-              <span className="w-10 h-10 rounded-xl bg-saffron text-ink flex items-center justify-center font-editorial italic text-2xl font-bold">
+              <span className="w-10 h-10 rounded-xl bg-[#B5945B] text-white flex items-center justify-center font-editorial italic text-2xl font-bold">
                 S
               </span>
               <div>
-                <div className="font-extrabold text-base tracking-tight">SIKA CONSOLE</div>
-                <div className="text-xs text-saffron flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#5CE6A0] inline-block" /> Synchronisé au site
+                <div className="font-bold text-lg tracking-tight text-white leading-none">SIKA</div>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D8C194] mt-1">
+                  Lomé · Console
                 </div>
               </div>
             </div>
           </div>
 
-          <nav className="mt-6 space-y-2">
-            <button
-              onClick={() => setTab('dossiers')}
-              className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-left text-base font-bold transition ${
-                tab === 'dossiers' ? 'bg-saffron text-ink' : 'text-white/80 hover:bg-white/10'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <UserCheck className="w-5 h-5" />
-                <span>Comptes & Dossiers</span>
-              </span>
-              <span
-                className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full ${
-                  tab === 'dossiers' ? 'bg-ink text-saffron' : 'bg-white/15 text-white'
-                }`}
-              >
-                {applications.length}
-              </span>
-            </button>
+          <div className="mt-4 px-3.5 py-2.5 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-between text-xs">
+            <span className="flex items-center gap-2 text-white/85 font-medium">
+              <span className="w-2 h-2 rounded-full bg-[#B5945B] inline-block" />
+              {isFirebaseConfigured ? 'Firebase sika-15164' : 'Synchronisation locale'}
+            </span>
+            <span className="text-[#D8C194] font-semibold">Live</span>
+          </div>
 
-            <button
-              onClick={() => setTab('maisons')}
-              className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-left text-base font-bold transition ${
-                tab === 'maisons' ? 'bg-saffron text-ink' : 'text-white/80 hover:bg-white/10'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <Store className="w-5 h-5" />
-                <span>Maisons Actives</span>
-              </span>
-              <span
-                className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full ${
-                  tab === 'maisons' ? 'bg-ink text-saffron' : 'bg-white/15 text-white'
-                }`}
-              >
-                {artisans.length}
-              </span>
-            </button>
-
-            <button
-              onClick={() => setTab('audit')}
-              className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-left text-base font-bold transition ${
-                tab === 'audit' ? 'bg-saffron text-ink' : 'text-white/80 hover:bg-white/10'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <FileCheck2 className="w-5 h-5" />
-                <span>Journal d’Audit</span>
-              </span>
-              <span
-                className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full ${
-                  tab === 'audit' ? 'bg-ink text-saffron' : 'bg-white/15 text-white'
-                }`}
-              >
-                {auditLogs.length}
-              </span>
-            </button>
-
-            <button
-              onClick={() => setTab('acces')}
-              className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-left text-base font-bold transition ${
-                tab === 'acces' ? 'bg-saffron text-ink' : 'text-white/80 hover:bg-white/10'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <Bookmark className="w-5 h-5" />
-                <span>Accès Permanent</span>
-              </span>
-            </button>
+          <nav className="mt-6 space-y-1.5">
+            {NAV_ITEMS.map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setTab(item.id)}
+                  className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left text-sm font-semibold transition ${
+                    active
+                      ? 'bg-[#B5945B] text-white shadow-xs'
+                      : 'text-white/75 hover:bg-white/[0.08] hover:text-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </span>
+                  {typeof item.badge === 'number' && (
+                    <span
+                      className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                        active ? 'bg-[#232426] text-[#D8C194]' : 'bg-white/12 text-white/85'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </nav>
         </div>
 
-        <div className="mt-8 pt-5 border-t border-white/10 space-y-4">
+        <div className="mt-8 pt-5 border-t border-white/12 space-y-3.5">
           <a
             href="/"
             target="_blank"
             rel="noreferrer"
-            className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold transition"
+            className="w-full flex items-center justify-between px-4 py-3 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-sm font-semibold transition"
           >
-            <span>Voir le site public SIKA</span>
-            <ExternalLink className="w-4 h-4 text-saffron" />
+            <span>Ouvrir le site public</span>
+            <ExternalLink className="w-4 h-4 text-[#D8C194]" />
           </a>
 
-          <div className="rounded-2xl bg-white/[0.06] p-4">
-            <div className="text-xs font-bold uppercase tracking-wider text-saffron">{ROLE_LABELS[session.role]}</div>
-            <div className="text-sm font-semibold text-white truncate mt-0.5">{session.email}</div>
+          <div className="rounded-2xl bg-white/[0.05] border border-white/10 p-4">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#D8C194]">
+              {ROLE_LABELS[session.role]}
+            </div>
+            <div className="text-sm font-semibold text-white truncate mt-1">{session.email}</div>
             <button
               onClick={handleLogout}
-              className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-white/70 hover:text-white"
+              className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-white/70 hover:text-white transition"
             >
               <LogOut className="w-3.5 h-3.5" /> Se déconnecter
             </button>
@@ -485,66 +658,94 @@ export default function ConsoleApp() {
       </aside>
 
       {/* ───────── ZONE DE TRAVAIL PRINCIPALE (DROITE) ───────── */}
-      <main className="flex-1 p-5 sm:p-8 lg:p-10 max-w-6xl w-full mx-auto">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+      <main className="flex-1 p-4 sm:p-8 lg:p-10 max-w-6xl w-full mx-auto space-y-7">
+        {/* En-tête éditorial harmonisé avec le Hero du site */}
+        <div className="rounded-[24px] bg-[#EAEAE6] border border-[#DCDCD6] p-6 sm:p-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <span className="eyebrow">Back-Office SIKA · Lomé</span>
-            <h1 className="text-3xl sm:text-4xl font-extrabold mt-1">
-              {tab === 'dossiers' && 'Gestion des Comptes Prestataires'}
-              {tab === 'maisons' && 'Maisons & Studios Publiés sur le Site'}
-              {tab === 'audit' && 'Journal d’Audit & Notifications'}
-              {tab === 'acces' && 'Votre Accès Permanent au Backend'}
+            <span className="eyebrow text-[#B5945B]">Back-Office SIKA · Lomé</span>
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-[#1E1F21] mt-1 tracking-tight">
+              {tab === 'dossiers' && (
+                <>
+                  Comptes & Dossiers <span className="font-editorial italic font-normal text-[#9B7D48]">Prestataires.</span>
+                </>
+              )}
+              {tab === 'maisons' && (
+                <>
+                  Maisons & Studios <span className="font-editorial italic font-normal text-[#9B7D48]">Publiés.</span>
+                </>
+              )}
+              {tab === 'clients' && (
+                <>
+                  Clients & <span className="font-editorial italic font-normal text-[#9B7D48]">Réservations.</span>
+                </>
+              )}
+              {tab === 'audit' && (
+                <>
+                  Journal d’Audit & <span className="font-editorial italic font-normal text-[#9B7D48]">Décisions.</span>
+                </>
+              )}
+              {tab === 'acces' && (
+                <>
+                  Firebase, Vercel & <span className="font-editorial italic font-normal text-[#9B7D48]">Accès.</span>
+                </>
+              )}
             </h1>
+            <p className="text-sm text-[#66686D] mt-1.5">
+              Interface alignée au site public SIKA · Synchronisation temps réel Firestore & local.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <a href="/" target="_blank" rel="noreferrer" className="btn-ink !py-2.5 !px-5 !text-sm">
+              Voir le site <ExternalLink className="w-4 h-4 text-[#D8C194]" />
+            </a>
           </div>
         </div>
 
-        {/* BANNIÈRE DE NOTIFICATION CLAIRE QUAND UN COMPTE EST VALIDÉ OU REFUSÉ */}
+        {/* BANNIÈRE DE NOTIFICATION DÉCISION */}
         {decisionBanner && (
-          <div
-            className={`mb-7 rounded-2xl p-6 border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md ${
-              decisionBanner.status === 'verifie'
-                ? 'bg-[#E6F4EC] border-trust text-ink'
-                : 'bg-[#FFF5F5] border-danger text-ink'
-            }`}
-          >
+          <div className="rounded-3xl p-5 sm:p-6 bg-white border border-[#B5945B]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
             <div className="flex items-start gap-4">
               <span
-                className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-                  decisionBanner.status === 'verifie' ? 'bg-trust text-white' : 'bg-danger text-white'
+                className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                  decisionBanner.status === 'verifie'
+                    ? 'bg-[#232426] text-[#D8C194]'
+                    : 'bg-[#9E3B3B] text-white'
                 }`}
               >
                 {decisionBanner.status === 'verifie' ? (
-                  <CheckCircle2 className="w-6 h-6" />
+                  <CheckCircle2 className="w-5 h-5" />
                 ) : (
-                  <ShieldX className="w-6 h-6" />
+                  <ShieldX className="w-5 h-5" />
                 )}
               </span>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                      decisionBanner.status === 'verifie' ? 'bg-trust text-white' : 'bg-danger text-white'
+                    className={`text-xs font-bold uppercase tracking-wider px-3 py-0.5 rounded-full ${
+                      decisionBanner.status === 'verifie'
+                        ? 'bg-[#EAEAE6] text-[#1E1F21] border border-[#DCDCD6]'
+                        : 'bg-[#9E3B3B]/10 text-[#9E3B3B]'
                     }`}
                   >
                     {decisionBanner.status === 'verifie'
-                      ? '✓ Compte Validé & Activé sur le site'
-                      : '✕ Compte Refusé & Non activé'}
+                      ? '✓ Maison Validée & Publiée'
+                      : '✕ Compte Refusé'}
                   </span>
-                  <span className="text-xs font-semibold text-muted">à {decisionBanner.timestamp}</span>
+                  <span className="text-xs font-medium text-[#66686D]">à {decisionBanner.timestamp}</span>
                 </div>
-                <h3 className="text-xl font-extrabold mt-1.5">{decisionBanner.businessName}</h3>
-                <p className="text-sm sm:text-base text-ink-2 mt-1 leading-relaxed">
+                <h3 className="text-lg font-extrabold text-[#1E1F21] mt-1">{decisionBanner.businessName}</h3>
+                <p className="text-sm text-[#66686D] mt-0.5 leading-relaxed">
                   {decisionBanner.status === 'verifie' ? (
                     <>
-                      La Maison est <strong>immédiatement publiée sur le site SIKA</strong>. Le prestataire peut se connecter avec son e-mail (
-                      <strong className="underline">{decisionBanner.email}</strong>) et son mot de passe d’inscription, et voit le message de validation :{' '}
-                      <em>« {decisionBanner.note} »</em>
+                      Publiée immédiatement sur SIKA · Connexion directe par e-mail (
+                      <strong className="text-[#1E1F21]">{decisionBanner.email}</strong>) ou Google. Note : «{' '}
+                      {decisionBanner.note} »
                     </>
                   ) : (
                     <>
-                      Le compte n’a pas été activé. Lorsque le prestataire se connecte avec son e-mail (
-                      <strong className="underline">{decisionBanner.email}</strong>), il voit la notification de rejet :{' '}
-                      <em>« {decisionBanner.note} »</em>
+                      Compte désactivé pour <strong className="text-[#1E1F21]">{decisionBanner.email}</strong> : «{' '}
+                      {decisionBanner.note} »
                     </>
                   )}
                 </p>
@@ -553,32 +754,34 @@ export default function ConsoleApp() {
 
             <button
               onClick={() => setDecisionBanner(null)}
-              className="self-end sm:self-center px-3.5 py-2 rounded-xl bg-white/80 hover:bg-white text-xs font-bold border border-line shrink-0"
+              className="btn-ghost !py-2 !px-4 !text-xs self-end sm:self-center shrink-0"
             >
               Fermer
             </button>
           </div>
         )}
 
-        {/* 3 CARTES COMPTEURS PAR STATUT (EN ATTENTE / VALIDÉS / REFUSÉS) */}
-        <div className="grid sm:grid-cols-3 gap-4 mb-8">
+        {/* 3 CARTES COMPTEURS PAR STATUT (HARMONISÉES GRIS, GRAPHITE & OR) */}
+        <div className="grid sm:grid-cols-3 gap-4">
           <button
             onClick={() => {
               setTab('dossiers');
               setFilter('en_attente_examen');
             }}
-            className={`rounded-2xl p-5 text-left border-2 transition bg-white ${
-              tab === 'dossiers' && filter === 'en_attente_examen' ? 'border-ink shadow-md' : 'border-line hover:border-ink/40'
+            className={`rounded-3xl p-5 text-left border transition bg-white ${
+              tab === 'dossiers' && filter === 'en_attente_examen'
+                ? 'border-[#B5945B] shadow-md'
+                : 'border-[#E0E0DB] hover:border-[#B5945B]/60'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-muted">1. En attente d’examen</span>
-              <span className="w-10 h-10 rounded-xl bg-saffron flex items-center justify-center">
-                <Clock className="w-5 h-5 text-ink" />
+              <span className="text-sm font-semibold text-[#66686D]">En attente</span>
+              <span className="w-10 h-10 rounded-xl bg-[#EAEAE6] border border-[#DCDCD6] flex items-center justify-center">
+                <Clock className="w-5 h-5 text-[#B5945B]" />
               </span>
             </div>
-            <div className="text-3xl sm:text-4xl font-extrabold mt-3">{counts.en_attente_examen}</div>
-            <div className="text-xs font-semibold text-ink-2 mt-1">Nouveaux dossiers à vérifier</div>
+            <div className="text-3xl font-extrabold text-[#1E1F21] mt-3">{counts.en_attente_examen}</div>
+            <div className="text-xs text-[#66686D] mt-1">Dossiers à compléter / vérifier</div>
           </button>
 
           <button
@@ -586,18 +789,20 @@ export default function ConsoleApp() {
               setTab('dossiers');
               setFilter('verifie');
             }}
-            className={`rounded-2xl p-5 text-left border-2 transition bg-white ${
-              tab === 'dossiers' && filter === 'verifie' ? 'border-trust shadow-md' : 'border-line hover:border-trust/50'
+            className={`rounded-3xl p-5 text-left border transition bg-white ${
+              tab === 'dossiers' && filter === 'verifie'
+                ? 'border-[#232426] shadow-md'
+                : 'border-[#E0E0DB] hover:border-[#232426]/50'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-trust">2. Comptes Validés & Actifs</span>
-              <span className="w-10 h-10 rounded-xl bg-[#E6F4EC] flex items-center justify-center">
-                <ShieldCheck className="w-5 h-5 text-trust" />
+              <span className="text-sm font-semibold text-[#1E1F21]">Validés & Actifs</span>
+              <span className="w-10 h-10 rounded-xl bg-[#232426] flex items-center justify-center">
+                <ShieldCheck className="w-5 h-5 text-[#D8C194]" />
               </span>
             </div>
-            <div className="text-3xl sm:text-4xl font-extrabold mt-3 text-trust">{counts.verifie}</div>
-            <div className="text-xs font-semibold text-trust mt-1">Publiés sur le site & connexion active</div>
+            <div className="text-3xl font-extrabold text-[#1E1F21] mt-3">{counts.verifie}</div>
+            <div className="text-xs text-[#9B7D48] font-medium mt-1">Validation automatique & manuelle</div>
           </button>
 
           <button
@@ -605,39 +810,40 @@ export default function ConsoleApp() {
               setTab('dossiers');
               setFilter('refuse');
             }}
-            className={`rounded-2xl p-5 text-left border-2 transition bg-white ${
-              tab === 'dossiers' && filter === 'refuse' ? 'border-danger shadow-md' : 'border-line hover:border-danger/50'
+            className={`rounded-3xl p-5 text-left border transition bg-white ${
+              tab === 'dossiers' && filter === 'refuse'
+                ? 'border-[#9E3B3B] shadow-md'
+                : 'border-[#E0E0DB] hover:border-[#9E3B3B]/50'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-danger">3. Comptes Refusés</span>
-              <span className="w-10 h-10 rounded-xl bg-danger/10 flex items-center justify-center">
-                <ShieldX className="w-5 h-5 text-danger" />
+              <span className="text-sm font-semibold text-[#9E3B3B]">Refusés / Suspendus</span>
+              <span className="w-10 h-10 rounded-xl bg-[#9E3B3B]/10 flex items-center justify-center">
+                <ShieldX className="w-5 h-5 text-[#9E3B3B]" />
               </span>
             </div>
-            <div className="text-3xl sm:text-4xl font-extrabold mt-3 text-danger">{counts.refuse}</div>
-            <div className="text-xs font-semibold text-danger mt-1">Rejetés avec motif notifié</div>
+            <div className="text-3xl font-extrabold text-[#9E3B3B] mt-3">{counts.refuse}</div>
+            <div className="text-xs text-[#66686D] mt-1">Retirés du catalogue public</div>
           </button>
         </div>
 
         {/* ═════════ ONGLET 1 : COMPTES & DOSSIERS PRESTATAIRES ═════════ */}
         {tab === 'dossiers' && (
-          <div>
-            {/* Barre d'onglets de statut + recherche */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-              <div className="flex flex-wrap gap-2">
+          <div className="space-y-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0">
                 {(
                   [
-                    { id: 'all', label: `Tous les dossiers (${applications.length})` },
-                    { id: 'en_attente_examen', label: `À vérifier (${counts.en_attente_examen})` },
-                    { id: 'verifie', label: `✓ Comptes Validés (${counts.verifie})` },
-                    { id: 'refuse', label: `✕ Comptes Refusés (${counts.refuse})` },
+                    { id: 'all', label: `Tous (${applications.length})` },
+                    { id: 'en_attente_examen', label: `En attente (${counts.en_attente_examen})` },
+                    { id: 'verifie', label: `Validés (${counts.verifie})` },
+                    { id: 'refuse', label: `Refusés (${counts.refuse})` },
                   ] as const
                 ).map((f) => (
                   <button
                     key={f.id}
                     onClick={() => setFilter(f.id)}
-                    className={`chip ${filter === f.id ? 'chip-active' : ''}`}
+                    className={`chip shrink-0 ${filter === f.id ? 'chip-active' : ''}`}
                   >
                     {f.label}
                   </button>
@@ -645,23 +851,22 @@ export default function ConsoleApp() {
               </div>
 
               <div className="relative w-full md:w-80">
-                <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+                <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[#66686D]" />
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Nom, e-mail, quartier…"
-                  className="field !rounded-full !py-2.5 !pl-11"
+                  className="field !rounded-full !py-2.5 !pl-10"
                 />
               </div>
             </div>
 
-            {/* Liste avec affichage très différencié selon Validé / Refusé / En attente */}
             {filteredApplications.length === 0 ? (
               <div className="card p-12 text-center">
-                <BadgeCheck className="w-12 h-12 mx-auto text-muted mb-3" />
-                <h3 className="text-xl font-extrabold">Aucun compte dans cette catégorie</h3>
-                <p className="text-base text-muted mt-1">
-                  Changez d’onglet ci-dessus pour voir les comptes en attente, validés ou refusés.
+                <BadgeCheck className="w-11 h-11 mx-auto text-[#B5945B] mb-3" />
+                <h3 className="text-xl font-bold text-[#1E1F21]">Aucun dossier dans cette vue</h3>
+                <p className="text-sm text-[#66686D] mt-1">
+                  Les nouvelles inscriptions réalisées sur le site ou sur téléphone apparaîtront ici en direct.
                 </p>
               </div>
             ) : (
@@ -674,108 +879,84 @@ export default function ConsoleApp() {
                   return (
                     <div
                       key={a.id}
-                      className={`rounded-2xl bg-white border-2 p-6 transition ${
+                      className={`rounded-3xl bg-white border p-5 sm:p-6 transition ${
                         isVerified
-                          ? 'border-trust/40 bg-[#F9FDFB]'
+                          ? 'border-[#E0E0DB]'
                           : isRefused
-                          ? 'border-danger/35 bg-[#FFF9F9]'
-                          : 'border-saffron bg-white'
+                          ? 'border-[#9E3B3B]/35'
+                          : 'border-[#B5945B]'
                       }`}
                     >
                       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                        <div className="flex items-start gap-4">
+                        <div className="flex items-start gap-4 min-w-0">
                           {a.portrait ? (
                             <img
                               src={a.portrait}
-                              className="w-16 h-16 rounded-2xl object-cover shrink-0 border border-line"
+                              className="w-16 h-16 rounded-2xl object-cover shrink-0 border border-[#E0E0DB]"
                               alt=""
                             />
                           ) : (
-                            <div className="w-16 h-16 rounded-2xl bg-paper shrink-0" />
+                            <div className="w-16 h-16 rounded-2xl bg-[#232426] text-[#D8C194] flex items-center justify-center font-editorial italic text-2xl font-bold shrink-0">
+                              {(a.businessName || 'S')[0]}
+                            </div>
                           )}
 
-                          <div>
-                            {/* Badges de statut ultra-clairs */}
+                          <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               {isPending && (
-                                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-saffron text-ink">
-                                  <Clock className="w-3.5 h-3.5" /> EN ATTENTE DE VÉRIFICATION
+                                <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#EAEAE6] text-[#1E1F21] border border-[#DCDCD6]">
+                                  <Clock className="w-3.5 h-3.5 text-[#B5945B]" /> À VÉRIFIER
                                 </span>
                               )}
                               {isVerified && (
-                                <>
-                                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-trust text-white">
-                                    <CheckCircle2 className="w-3.5 h-3.5" /> COMPTE VALIDÉ & ACTIF SUR LE SITE
-                                  </span>
-                                  <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#E6F4EC] text-trust">
-                                    Connexion E-mail activée
-                                  </span>
-                                </>
-                              )}
-                              {isRefused && (
-                                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-danger text-white">
-                                  <ShieldX className="w-3.5 h-3.5" /> COMPTE REFUSÉ — NON PUBLIÉ
+                                <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#232426] text-[#D8C194]">
+                                  <CheckCircle2 className="w-3.5 h-3.5" /> VALIDÉE & EN LIGNE
                                 </span>
                               )}
-                              <span className="text-xs font-bold uppercase tracking-wider text-muted">
-                                {CAT[a.category]} · Réf. {a.id.toUpperCase()}
+                              {isRefused && (
+                                <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#9E3B3B] text-white">
+                                  <ShieldX className="w-3.5 h-3.5" /> REFUSÉE
+                                </span>
+                              )}
+                              <span className="text-xs font-semibold uppercase tracking-wider text-[#66686D]">
+                                {CAT[a.category] || a.category} · {a.id.toUpperCase()}
                               </span>
                             </div>
 
-                            <h3 className="text-2xl font-extrabold mt-2">{a.businessName}</h3>
-                            <p className="text-base text-ink-2 mt-0.5">
-                              Responsable : <strong className="font-semibold">{a.firstName} {a.lastName}</strong> · {a.district}, {a.city}
+                            <h3 className="text-xl sm:text-2xl font-extrabold text-[#1E1F21] mt-2">
+                              {a.businessName}
+                            </h3>
+                            <p className="text-sm sm:text-base text-[#66686D] mt-0.5">
+                              Responsable : <strong className="text-[#1E1F21]">{a.firstName} {a.lastName}</strong> ·{' '}
+                              {a.district ? `${a.district}, ` : ''}
+                              {a.city || 'Lomé'}
                             </p>
 
-                            {/* Coordonnées & E-mail de connexion */}
-                            <div className="flex flex-wrap items-center gap-4 mt-2.5 text-sm text-ink-2">
-                              <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-                                <Mail className="w-4 h-4 text-trust" /> Identifiant : {a.email}
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 text-sm text-[#3A3C40]">
+                              <span className="inline-flex items-center gap-1.5 font-medium">
+                                <Mail className="w-4 h-4 text-[#B5945B]" /> {a.email}
                               </span>
-                              <span className="inline-flex items-center gap-1">
-                                <Phone className="w-4 h-4 text-muted" /> {a.phone}
-                              </span>
-                              <span className="inline-flex items-center gap-1">
-                                <MapPin className="w-4 h-4 text-muted" /> {a.address}
-                              </span>
+                              {a.phone && (
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Phone className="w-4 h-4 text-[#B5945B]" /> {a.phone}
+                                </span>
+                              )}
+                              {a.address && (
+                                <span className="inline-flex items-center gap-1.5">
+                                  <MapPin className="w-4 h-4 text-[#B5945B]" /> {a.address}
+                                </span>
+                              )}
                             </div>
 
-                            {/* Encadré du message de validation ou de refus envoyé au prestataire */}
-                            {isVerified && (
-                              <div className="mt-4 p-3.5 rounded-xl bg-[#E6F4EC] border border-trust/25 text-sm">
-                                <div className="font-extrabold text-trust flex items-center gap-1.5">
-                                  <Check className="w-4 h-4" /> Notification de validation envoyée au prestataire :
-                                </div>
-                                <p className="text-ink-2 mt-0.5">
-                                  « {a.adminNote || 'Dossier validé. Votre compte Maison est actif sur SIKA.'} »
-                                </p>
-                                {a.reviewedAt && (
-                                  <div className="text-xs text-muted mt-1">
-                                    Validé le {new Date(a.reviewedAt).toLocaleString('fr-FR')} par {a.reviewedBy || session.email}
-                                  </div>
-                                )}
-                              </div>
-                            )}
-
-                            {isRefused && (
-                              <div className="mt-4 p-3.5 rounded-xl bg-danger/10 border border-danger/25 text-sm">
-                                <div className="font-extrabold text-danger flex items-center gap-1.5">
-                                  <ShieldX className="w-4 h-4" /> Motif de rejet notifié au prestataire :
-                                </div>
-                                <p className="text-ink mt-0.5">
-                                  « {a.adminNote || 'Pièces justificatives non conformes.'} »
-                                </p>
-                                {a.reviewedAt && (
-                                  <div className="text-xs text-muted mt-1">
-                                    Refusé le {new Date(a.reviewedAt).toLocaleString('fr-FR')} par {a.reviewedBy || session.email}
-                                  </div>
-                                )}
+                            {(isVerified || isRefused) && a.adminNote && (
+                              <div className="mt-3.5 p-3.5 rounded-2xl bg-[#F4F4F2] border border-[#E0E0DB] text-xs sm:text-sm text-[#3A3C40]">
+                                <span className="font-bold text-[#1E1F21]">Note : </span>« {a.adminNote} »
                               </div>
                             )}
                           </div>
                         </div>
 
-                        {/* Actions selon le statut */}
+                        {/* Actions */}
                         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                           {isPending && (
                             <button
@@ -784,9 +965,9 @@ export default function ConsoleApp() {
                                 setChecks({});
                                 setNote('');
                               }}
-                              className="btn-ink"
+                              className="btn-saffron !py-2.5 !px-4 !text-sm"
                             >
-                              Examiner & Décider <ArrowRight className="w-4 h-4" />
+                              Examiner <ArrowRight className="w-4 h-4" />
                             </button>
                           )}
 
@@ -797,34 +978,35 @@ export default function ConsoleApp() {
                                   setOpenId(a.id);
                                   setNote(a.adminNote || '');
                                 }}
-                                className="btn-ghost"
+                                className="btn-ghost !py-2.5 !px-4 !text-sm"
                               >
-                                Voir le dossier
+                                Gérer le dossier
                               </button>
-                              <a href="/" target="_blank" rel="noreferrer" className="btn-ink">
-                                Voir sur le site <ExternalLink className="w-4 h-4" />
+                              <a href="/" target="_blank" rel="noreferrer" className="btn-ink !py-2.5 !px-4 !text-sm">
+                                Voir sur le site <ExternalLink className="w-4 h-4 text-[#D8C194]" />
                               </a>
                             </>
                           )}
 
                           {isRefused && (
-                            <>
-                              <button
-                                onClick={() => {
-                                  setOpenId(a.id);
-                                  setNote(a.adminNote || '');
-                                }}
-                                className="btn-ghost"
-                              >
-                                Réexaminer le dossier
-                              </button>
-                              <button
-                                onClick={() => handleDecision('verifie', a)}
-                                className="btn bg-trust text-white hover:brightness-110"
-                              >
-                                <Check className="w-4 h-4" /> Valider & Activer
-                              </button>
-                            </>
+                            <button
+                              onClick={() => handleDecision('verifie', a)}
+                              className="btn-ink !py-2.5 !px-4 !text-sm"
+                            >
+                              <Check className="w-4 h-4 text-[#D8C194]" /> Réactiver
+                            </button>
+                          )}
+
+                          {canDelete && (
+                            <button
+                              onClick={() =>
+                                setDeleteTarget({ artisanId: `artisan-${a.id}`, name: a.businessName })
+                              }
+                              aria-label={`Supprimer ${a.businessName}`}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#9E3B3B]/50 bg-white px-4 py-2.5 text-sm font-semibold text-[#9E3B3B] hover:bg-[#9E3B3B] hover:text-white transition"
+                            >
+                              <Trash2 className="w-4 h-4" /> Supprimer
+                            </button>
                           )}
                         </div>
                       </div>
@@ -838,18 +1020,18 @@ export default function ConsoleApp() {
 
         {/* ═════════ ONGLET 2 : MAISONS & STUDIOS PUBLIÉS ═════════ */}
         {tab === 'maisons' && (
-          <div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-              <p className="text-base text-muted">
-                Toutes les Maisons ci-dessous sont validées. Vous pouvez suspendre ou réactiver leur visibilité en 1 clic.
+          <div className="space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <p className="text-sm sm:text-base text-[#66686D]">
+                Toutes les Maisons actives sur le site et Firestore. Suspendre ou réactiver en 1 clic.
               </p>
               <div className="relative w-full sm:w-80">
-                <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+                <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[#66686D]" />
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filtrer une Maison…"
-                  className="field !rounded-full !py-2.5 !pl-11"
+                  className="field !rounded-full !py-2.5 !pl-10"
                 />
               </div>
             </div>
@@ -862,36 +1044,51 @@ export default function ConsoleApp() {
                 >
                   <div className="flex items-center gap-4 min-w-0">
                     {a.avatar ? (
-                      <img src={a.avatar} alt="" className="w-14 h-14 rounded-2xl object-cover shrink-0 border border-line" />
+                      <img src={a.avatar} alt="" className="w-14 h-14 rounded-2xl object-cover shrink-0 border border-[#E0E0DB]" />
                     ) : (
-                      <div className="w-14 h-14 rounded-2xl bg-ink text-saffron flex items-center justify-center font-editorial italic text-2xl font-bold shrink-0">
+                      <div className="w-14 h-14 rounded-2xl bg-[#232426] text-[#D8C194] flex items-center justify-center font-editorial italic text-2xl font-bold shrink-0">
                         {a.name[0] || 'S'}
                       </div>
                     )}
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2.5">
-                        <h3 className="font-extrabold text-lg truncate">{a.name}</h3>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-bold text-lg text-[#1E1F21] truncate">{a.name}</h3>
                         <span
-                          className={`text-xs font-bold px-3 py-0.5 rounded-full ${
-                            a.suspended ? 'bg-danger/10 text-danger' : 'bg-[#E6F4EC] text-trust'
+                          className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                            a.suspended
+                              ? 'bg-[#9E3B3B]/10 text-[#9E3B3B]'
+                              : 'bg-[#EAEAE6] text-[#1E1F21] border border-[#DCDCD6]'
                           }`}
                         >
-                          {a.suspended ? 'Suspendue' : 'Active sur le site'}
+                          {a.suspended ? 'Suspendue' : 'Active sur SIKA'}
                         </span>
                       </div>
-                      <p className="text-sm text-muted truncate mt-0.5">
-                        {CAT[a.category]} · {a.address}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-[#66686D] mt-1">
+                        <span>{CAT[a.category]}</span>
+                        <span>· {a.address}</span>
+                        <span className="inline-flex items-center gap-1 text-[#1E1F21] font-semibold">
+                          <Star className="w-3.5 h-3.5 fill-[#B5945B] text-[#B5945B]" /> {a.rating.toFixed(1)}
+                        </span>
+                        <span>· {a.instagramFeed.length} photo(s)</span>
+                      </div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
                     <button
                       onClick={() => handleToggleSuspend(a.id, a.name)}
-                      className={a.suspended ? 'btn-ink' : 'btn-ghost'}
+                      className={a.suspended ? 'btn-ink !py-2.5 !px-4 !text-sm' : 'btn-ghost !py-2.5 !px-4 !text-sm'}
                     >
-                      {a.suspended ? 'Réactiver sur le site' : 'Suspendre temporairement'}
+                      {a.suspended ? 'Réactiver sur le site' : 'Suspendre'}
                     </button>
+                    {canDelete && (
+                      <button
+                        onClick={() => setDeleteTarget({ artisanId: a.id, name: a.name.split('—')[0].trim() })}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#9E3B3B]/50 bg-white px-4 py-2.5 text-sm font-semibold text-[#9E3B3B] hover:bg-[#9E3B3B] hover:text-white transition"
+                      >
+                        <Trash2 className="w-4 h-4" /> Supprimer
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -899,45 +1096,127 @@ export default function ConsoleApp() {
           </div>
         )}
 
-        {/* ═════════ ONGLET 3 : JOURNAL D'AUDIT ═════════ */}
+        {/* ═════════ ONGLET 3 : CLIENTS & RÉSERVATIONS (FIRESTORE LIVE) ═════════ */}
+        {tab === 'clients' && (
+          <div className="grid lg:grid-cols-2 gap-6">
+            <div className="card p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="eyebrow text-[#B5945B]">Comptes Clients</span>
+                  <h2 className="text-xl font-bold text-[#1E1F21] mt-0.5">
+                    Membres inscrits ({clientAccounts.length})
+                  </h2>
+                </div>
+                <Users className="w-5 h-5 text-[#B5945B]" />
+              </div>
+
+              {clientAccounts.length === 0 ? (
+                <p className="text-sm text-[#66686D] py-6 text-center bg-[#F4F4F2] rounded-2xl border border-[#E0E0DB]">
+                  Aucun compte client enregistré pour le moment.
+                </p>
+              ) : (
+                <ul className="divide-y divide-[#ECECE7]">
+                  {clientAccounts.map((c) => (
+                    <li key={c.id} className="py-3.5 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        {c.role === 'client' && c.avatar ? (
+                          <img src={c.avatar} alt="" className="w-10 h-10 rounded-full object-cover border border-[#E0E0DB]" />
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-[#232426] text-[#D8C194] flex items-center justify-center font-bold text-sm shrink-0">
+                            {('firstName' in c && c.firstName[0]) || 'C'}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-semibold text-sm text-[#1E1F21] truncate">
+                            {'firstName' in c ? `${c.firstName} ${'lastName' in c ? c.lastName : ''}` : 'Client'}
+                          </div>
+                          <div className="text-xs text-[#66686D] truncate">{c.email}</div>
+                        </div>
+                      </div>
+                      <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[#EAEAE6] text-[#1E1F21] shrink-0">
+                        {c.role === 'client' ? c.city || 'Lomé' : 'Client'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="card p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="eyebrow text-[#B5945B]">Agenda Firestore</span>
+                  <h2 className="text-xl font-bold text-[#1E1F21] mt-0.5">
+                    Réservations ({bookings.length})
+                  </h2>
+                </div>
+                <Calendar className="w-5 h-5 text-[#B5945B]" />
+              </div>
+
+              {bookings.length === 0 ? (
+                <p className="text-sm text-[#66686D] py-6 text-center bg-[#F4F4F2] rounded-2xl border border-[#E0E0DB]">
+                  Les nouvelles réservations confirmées sur le site apparaîtront ici en direct.
+                </p>
+              ) : (
+                <ul className="divide-y divide-[#ECECE7]">
+                  {bookings.map((b) => (
+                    <li key={b.id} className="py-3.5 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-sm text-[#1E1F21]">{b.serviceName}</span>
+                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#232426] text-[#D8C194]">
+                          {b.id}
+                        </span>
+                      </div>
+                      <div className="text-xs text-[#66686D]">
+                        Client : <strong className="text-[#1E1F21]">{b.clientName}</strong> · {b.deliveryDate}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ═════════ ONGLET 4 : JOURNAL D'AUDIT ═════════ */}
         {tab === 'audit' && (
           <div className="card overflow-hidden">
-            <div className="p-6 border-b border-line flex items-center justify-between">
+            <div className="p-6 border-b border-[#E0E0DB] flex items-center justify-between">
               <div>
-                <h2 className="font-extrabold text-xl">Historique des validations & refus</h2>
-                <p className="text-sm text-muted mt-0.5">
-                  Chaque validation, refus ou suspension est horodaté avec le message envoyé au prestataire.
+                <h2 className="font-bold text-xl text-[#1E1F21]">Historique des validations & décisions</h2>
+                <p className="text-sm text-[#66686D] mt-0.5">
+                  Traçabilité complète des validations automatiques, manuelles et suspensions.
                 </p>
               </div>
-              <FileCheck2 className="w-6 h-6 text-trust" />
+              <FileCheck2 className="w-6 h-6 text-[#B5945B]" />
             </div>
             {auditLogs.length === 0 ? (
-              <p className="p-12 text-center text-base text-muted">
-                Aucune décision enregistrée dans cette session.
+              <p className="p-12 text-center text-sm text-[#66686D]">
+                Aucune décision enregistrée pour le moment.
               </p>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-[#ECECE7]">
                 {auditLogs.map((l) => (
                   <li key={l.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2.5">
                         <span
-                          className={`text-xs font-mono font-bold uppercase px-2.5 py-1 rounded-md ${
+                          className={`text-xs font-mono font-bold uppercase px-2.5 py-1 rounded-full ${
                             l.action === 'VALIDATION_DOSSIER'
-                              ? 'bg-[#E6F4EC] text-trust'
-                              : l.action === 'REFUS_DOSSIER'
-                              ? 'bg-danger/10 text-danger'
-                              : 'bg-paper border border-line'
+                              ? 'bg-[#232426] text-[#D8C194]'
+                              : l.action === 'REFUS_DOSSIER' || l.action === 'SUPPRESSION_MAISON'
+                              ? 'bg-[#9E3B3B]/10 text-[#9E3B3B]'
+                              : 'bg-[#EAEAE6] text-[#1E1F21]'
                           }`}
                         >
                           {l.action}
                         </span>
-                        <span className="font-extrabold text-base">{l.targetName}</span>
+                        <span className="font-bold text-base text-[#1E1F21]">{l.targetName}</span>
                       </div>
-                      <p className="text-sm text-ink-2 mt-1">Message : « {l.note} »</p>
+                      <p className="text-sm text-[#66686D] mt-1">Note : « {l.note} »</p>
                     </div>
-                    <div className="text-xs text-muted sm:text-right shrink-0">
-                      <div className="font-semibold text-ink">{l.adminEmail}</div>
+                    <div className="text-xs text-[#66686D] sm:text-right shrink-0">
+                      <div className="font-semibold text-[#1E1F21]">{l.adminEmail}</div>
                       <div>{new Date(l.createdAt).toLocaleString('fr-FR')}</div>
                     </div>
                   </li>
@@ -947,223 +1226,215 @@ export default function ConsoleApp() {
           </div>
         )}
 
-        {/* ═════════ ONGLET 4 : GUIDE D'ACCÈS PERMANENT ═════════ */}
+        {/* ═════════ ONGLET 5 : INFRASTRUCTURE FIREBASE, VERCEL & CONTACTS ═════════ */}
         {tab === 'acces' && (
           <div className="grid md:grid-cols-2 gap-6">
-            <div className="card p-7">
-              <div className="w-11 h-11 rounded-2xl bg-saffron flex items-center justify-center mb-4">
-                <Bookmark className="w-5 h-5 text-ink" />
+            <div className="card p-6 sm:p-7 space-y-4">
+              <div className="w-11 h-11 rounded-2xl bg-[#232426] text-[#D8C194] flex items-center justify-center">
+                <Bookmark className="w-5 h-5" />
               </div>
-              <h2 className="text-xl font-extrabold">1. Accès direct sur votre ordinateur & téléphone</h2>
-              <p className="text-base text-ink-2 mt-2 leading-relaxed">
-                La console gestionnaire possède sa propre adresse dédiée, totalement invisible depuis le site des clients :
+              <h2 className="text-xl font-bold text-[#1E1F21]">1. Accès Console & Mobile</h2>
+              <p className="text-sm text-[#66686D] leading-relaxed">
+                Adresse directe de votre espace de gestion, accessible sur ordinateur et téléphone :
               </p>
-              <div className="mt-4 p-4 rounded-xl bg-paper border border-line font-mono text-sm font-bold text-ink select-all">
+              <div className="p-3.5 rounded-2xl bg-[#F4F4F2] border border-[#E0E0DB] font-mono text-xs sm:text-sm font-bold text-[#1E1F21] select-all break-all">
                 {window.location.origin}/console.html
               </div>
-              <ul className="mt-4 space-y-2.5 text-sm text-ink-2">
+              <ul className="space-y-2.5 text-sm text-[#3A3C40]">
                 <li className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-trust shrink-0 mt-1" />
+                  <Check className="w-4 h-4 text-[#B5945B] shrink-0 mt-0.5" />
                   <span>
-                    <strong>Session Permanente active :</strong> Vous restez connecté automatiquement sur cet appareil sans ressaisir vos identifiants.
+                    <strong>Session Permanente active :</strong> accès direct sur cet appareil.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-trust shrink-0 mt-1" />
+                  <Smartphone className="w-4 h-4 text-[#B5945B] shrink-0 mt-0.5" />
                   <span>
-                    <strong>Sur iPhone / Android :</strong> Ouvrez cette page dans Safari ou Chrome puis appuyez sur <em>« Sur l’écran d’accueil »</em> pour avoir l’icône SIKA Console sur votre téléphone.
+                    <strong>Contacts SIKA :</strong> +228 93895722 · pointalex82@gmail.com
                   </span>
                 </li>
               </ul>
             </div>
 
-            <div className="card p-7">
-              <div className="w-11 h-11 rounded-2xl bg-ink text-saffron flex items-center justify-center mb-4">
-                <Globe className="w-5 h-5" />
+            <div className="card p-6 sm:p-7 space-y-4">
+              <div className="w-11 h-11 rounded-2xl bg-[#EAEAE6] border border-[#DCDCD6] text-[#1E1F21] flex items-center justify-center">
+                <Globe className="w-5 h-5 text-[#B5945B]" />
               </div>
-              <h2 className="text-xl font-extrabold">2. Accès 24h/24 sur Internet (Déploiement Cloud)</h2>
-              <p className="text-base text-ink-2 mt-2 leading-relaxed">
-                Votre projet est prêt pour être hébergé 24h/24 sur <strong>Vercel</strong> ou <strong>Netlify</strong> avec la base <strong>Supabase</strong> :
+              <h2 className="text-xl font-bold text-[#1E1F21]">2. Cloud Firebase & Vercel</h2>
+              <p className="text-sm text-[#66686D] leading-relaxed">
+                Architecture connectée en production :
               </p>
-              <ul className="mt-4 space-y-2.5 text-sm text-ink-2">
-                <li className="flex items-start gap-2">
-                  <Smartphone className="w-4 h-4 text-ink shrink-0 mt-1" />
-                  <span>
-                    <strong>Site public :</strong> <code>https://sika-lome.com</code> (pour vos clients et prestataires)
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Lock className="w-4 h-4 text-ink shrink-0 mt-1" />
-                  <span>
-                    <strong>Votre Console Privée :</strong> <code>https://sika-lome.com/console.html</code> (accessible partout dans le monde sur votre téléphone ou PC).
-                  </span>
-                </li>
-              </ul>
+              <dl className="rounded-2xl bg-[#F4F4F2] border border-[#E0E0DB] divide-y divide-[#E0E0DB] text-xs sm:text-sm">
+                <div className="flex justify-between gap-3 px-4 py-3">
+                  <dt className="text-[#66686D]">Projet Firebase</dt>
+                  <dd className="font-bold text-[#1E1F21]">sika-15164</dd>
+                </div>
+                <div className="flex justify-between gap-3 px-4 py-3">
+                  <dt className="text-[#66686D]">Base temps réel</dt>
+                  <dd className="font-bold text-[#9B7D48]">Cloud Firestore</dd>
+                </div>
+                <div className="flex justify-between gap-3 px-4 py-3">
+                  <dt className="text-[#66686D]">Authentification</dt>
+                  <dd className="font-bold text-[#1E1F21]">Google + E-mail ouvert</dd>
+                </div>
+                <div className="flex justify-between gap-3 px-4 py-3">
+                  <dt className="text-[#66686D]">Hébergement public</dt>
+                  <dd className="font-bold text-[#1E1F21] truncate">sika-alex-f936.vercel.app</dd>
+                </div>
+              </dl>
             </div>
           </div>
         )}
       </main>
 
       {/* ═══════════════════════════════════════════════════════════════════════════
-         MODALE D'INSPECTION & DÉCISION D'UN DOSSIER KYC
+         MODALE D'INSPECTION & DÉCISION D'UN DOSSIER PRESTATAIRE
          ═══════════════════════════════════════════════════════════════════════════ */}
       {current && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="relative w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-[28px] bg-white border border-line p-6 sm:p-9 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[#1E1F21]/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="relative w-full max-w-4xl max-h-[94vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-white border border-[#E0E0DB] p-5 sm:p-8 shadow-2xl">
             <button
               onClick={() => setOpenId(null)}
-              className="absolute top-5 right-5 w-11 h-11 rounded-full bg-paper border border-line flex items-center justify-center hover:bg-ink hover:text-white transition"
+              aria-label="Fermer"
+              className="absolute top-4 right-4 w-10 h-10 rounded-full bg-[#F4F4F2] border border-[#E0E0DB] flex items-center justify-center hover:bg-[#232426] hover:text-white transition"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
 
-            {/* En-tête du dossier */}
-            <div className="flex items-center gap-4 pr-12 pb-6 border-b border-line">
-              {current.portrait && (
-                <img src={current.portrait} className="w-16 h-16 rounded-2xl object-cover border border-line" alt="" />
+            <div className="flex items-center gap-4 pr-12 pb-5 border-b border-[#E0E0DB]">
+              {current.portrait ? (
+                <img src={current.portrait} className="w-16 h-16 rounded-2xl object-cover border border-[#E0E0DB]" alt="" />
+              ) : (
+                <div className="w-16 h-16 rounded-2xl bg-[#232426] text-[#D8C194] flex items-center justify-center font-editorial italic text-2xl font-bold shrink-0">
+                  {(current.businessName || 'S')[0]}
+                </div>
               )}
               <div>
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`text-xs font-extrabold px-3 py-1 rounded-full ${
+                    className={`text-xs font-bold px-3 py-1 rounded-full ${
                       current.status === 'verifie'
-                        ? 'bg-trust text-white'
+                        ? 'bg-[#232426] text-[#D8C194]'
                         : current.status === 'refuse'
-                        ? 'bg-danger text-white'
-                        : 'bg-saffron text-ink'
+                        ? 'bg-[#9E3B3B] text-white'
+                        : 'bg-[#EAEAE6] text-[#1E1F21] border border-[#DCDCD6]'
                     }`}
                   >
                     {current.status === 'verifie'
-                      ? '✓ Compte Validé & Actif'
+                      ? '✓ Validée & Active'
                       : current.status === 'refuse'
-                      ? '✕ Compte Refusé'
-                      : '⏳ À vérifier'}
+                      ? '✕ Refusée'
+                      : 'À vérifier'}
                   </span>
-                  <span className="text-sm font-semibold text-muted">Dossier {current.id.toUpperCase()}</span>
+                  <span className="text-xs font-semibold text-[#66686D]">{current.id.toUpperCase()}</span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold mt-1">{current.businessName}</h2>
-                <p className="text-base text-ink-2">
-                  {current.firstName} {current.lastName} · E-mail : <strong>{current.email}</strong> · {current.phone}
+                <h2 className="text-2xl font-extrabold text-[#1E1F21] mt-1">{current.businessName}</h2>
+                <p className="text-sm text-[#66686D]">
+                  {current.firstName} {current.lastName} · <strong className="text-[#1E1F21]">{current.email}</strong>
+                  {current.phone ? ` · ${current.phone}` : ''}
                 </p>
               </div>
             </div>
 
-            <div className="mt-7 grid lg:grid-cols-2 gap-8">
-              {/* Colonne gauche : Photo de profil & Localisation */}
-              <div className="space-y-5">
-                <h3 className="text-base font-extrabold">1. Photo du profil</h3>
-                <div className="grid grid-cols-2 gap-3">
-                  {[
-                    ['Photo de profil', current.portrait],
-                  ]
-                    .filter(([, v]) => v)
-                    .map(([l, v]) => (
-                      <button
-                        key={l}
-                        onClick={() => setZoom(v!)}
-                        className="group relative aspect-[4/3] rounded-2xl overflow-hidden bg-paper border border-line text-left"
-                      >
-                        <img src={v!} className="w-full h-full object-cover group-hover:scale-105 transition" alt={l!} />
-                        <span className="absolute bottom-0 inset-x-0 bg-ink/85 text-white text-xs font-semibold px-3 py-1.5">
-                          {l}
-                        </span>
-                      </button>
-                    ))}
-                  {!current.portrait && (
-                    <div className="col-span-2 p-6 rounded-2xl bg-paper border border-line text-sm text-muted">
-                      Aucune photo enregistrée pour ce compte.
-                    </div>
-                  )}
-                </div>
+            <div className="mt-6 grid lg:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[#B5945B]">Photo & Localisation</h3>
+                {current.portrait ? (
+                  <button
+                    onClick={() => setZoom(current.portrait!)}
+                    className="group relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-[#F4F4F2] border border-[#E0E0DB] text-left"
+                  >
+                    <img src={current.portrait} className="w-full h-full object-cover group-hover:scale-105 transition" alt="Portrait" />
+                  </button>
+                ) : (
+                  <div className="p-6 rounded-2xl bg-[#F4F4F2] border border-[#E0E0DB] text-sm text-[#66686D]">
+                    Aucune photo ajoutée pour cette Maison.
+                  </div>
+                )}
 
-                <div className="rounded-2xl bg-paper border border-line p-5">
-                  <div className="font-extrabold text-base">Localisation</div>
-                  <div className="text-base text-ink-2 mt-1">
+                <div className="rounded-2xl bg-[#F4F4F2] border border-[#E0E0DB] p-4 space-y-1">
+                  <div className="font-bold text-sm text-[#1E1F21]">Adresse à Lomé</div>
+                  <div className="text-sm text-[#66686D]">
                     {[current.address, current.district, current.city].filter(Boolean).join(', ') || 'Lomé'}
                   </div>
                 </div>
               </div>
 
-              {/* Colonne droite : Informations & Décision */}
-              <div className="space-y-5">
-                <h3 className="text-base font-extrabold">2. Informations du compte</h3>
-                <dl className="rounded-2xl bg-paper border border-line divide-y divide-line text-sm">
+              <div className="space-y-4">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[#B5945B]">Fiche complète</h3>
+                <dl className="rounded-2xl bg-[#F4F4F2] border border-[#E0E0DB] divide-y divide-[#E0E0DB] text-sm">
                   {[
                     ['Identifiant E-mail', current.email],
-                    ['Code configuré', current.password ? 'Oui (Prêt pour connexion)' : 'Oui'],
+                    ['Téléphone', current.phone || '—'],
                     ['Nom / Maison', current.businessName],
                     ['Catégorie', CAT[current.category] || current.category],
                     ['Spécialités', current.specialties?.length ? current.specialties.join(' · ') : '—'],
                   ].map(([k, v]) => (
                     <div key={k} className="flex justify-between gap-4 px-4 py-3">
-                      <dt className="text-muted font-medium">{k}</dt>
-                      <dd className="font-bold text-right">{v}</dd>
+                      <dt className="text-[#66686D] font-medium">{k}</dt>
+                      <dd className="font-bold text-[#1E1F21] text-right">{v}</dd>
                     </div>
                   ))}
                 </dl>
 
                 {canVerify && (
-                  <div className="rounded-2xl bg-paper border-2 border-ink p-5">
+                  <div className="rounded-2xl bg-[#F4F4F2] border border-[#DCDCD6] p-5 space-y-4">
                     {current.status === 'en_attente_examen' && (
-                      <>
-                        <div className="flex items-center justify-between gap-2 mb-3">
-                          <div className="text-sm font-extrabold uppercase tracking-wider text-ink flex items-center gap-2">
-                            <UserCheck className="w-4 h-4 text-trust" /> 3. Points de contrôle
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="text-xs font-bold uppercase tracking-wider text-[#1E1F21]">
+                            Contrôle rapide
                           </div>
                           <button
                             type="button"
                             onClick={checkAllConformity}
-                            className="text-xs font-bold underline hover:text-trust"
+                            className="text-xs font-semibold underline text-[#9B7D48]"
                           >
-                            Tout cocher en 1 clic
+                            Tout cocher
                           </button>
                         </div>
 
-                        <div className="space-y-2.5 mb-4">
-                          {CHECKLIST.map((c) => (
-                            <label
-                              key={c}
-                              className="flex items-center gap-3 p-2.5 rounded-xl bg-white border border-line cursor-pointer"
-                            >
-                              <input
-                                type="checkbox"
-                                className="w-5 h-5 accent-ink rounded shrink-0"
-                                checked={!!checks[c]}
-                                onChange={(e) => setChecks((p) => ({ ...p, [c]: e.target.checked }))}
-                              />
-                              <span className="text-sm font-medium">{c}</span>
-                            </label>
-                          ))}
-                        </div>
-                      </>
+                        {CHECKLIST.map((c) => (
+                          <label
+                            key={c}
+                            className="flex items-center gap-3 p-3 rounded-xl bg-white border border-[#E0E0DB] cursor-pointer"
+                          >
+                            <input
+                              type="checkbox"
+                              className="w-4 h-4 accent-[#232426] rounded shrink-0"
+                              checked={!!checks[c]}
+                              onChange={(e) => setChecks((p) => ({ ...p, [c]: e.target.checked }))}
+                            />
+                            <span className="text-sm font-medium text-[#1E1F21]">{c}</span>
+                          </label>
+                        ))}
+                      </div>
                     )}
 
                     <div>
-                      <label className="field-label">
-                        Message transmis au prestataire (affiché à sa connexion)
-                      </label>
+                      <label className="field-label">Note / Message administrateur</label>
                       <textarea
                         rows={2}
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
-                        placeholder="Ex : Votre dossier est validé, bienvenue sur SIKA ! (Ou motif précis en cas de refus)…"
+                        placeholder="Message affiché au prestataire dans son espace…"
                         className="field"
                       />
                     </div>
 
-                    <div className="mt-5 grid sm:grid-cols-2 gap-3">
+                    <div className="grid sm:grid-cols-2 gap-3">
                       <button
                         onClick={() => handleDecision('refuse')}
-                        className="btn border-2 border-danger text-danger bg-white hover:bg-danger/10"
+                        className="btn border border-[#9E3B3B] text-[#9E3B3B] bg-white hover:bg-[#9E3B3B]/10"
                       >
-                        ✕ Refuser le compte
+                        Refuser / Désactiver
                       </button>
                       <button
                         disabled={current.status === 'en_attente_examen' && !allChecked}
                         onClick={() => handleDecision('verifie')}
-                        className="btn bg-trust text-white hover:brightness-110 disabled:opacity-40"
+                        className="btn-saffron disabled:opacity-40"
                       >
-                        <ShieldCheck className="w-5 h-5" /> Valider & Activer sur le site
+                        <ShieldCheck className="w-4 h-4" /> Valider & Publier
                       </button>
                     </div>
                   </div>
@@ -1174,9 +1445,45 @@ export default function ConsoleApp() {
         </div>
       )}
 
+      {/* ───────── CONFIRMATION DE SUPPRESSION DÉFINITIVE ───────── */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[80] bg-[#1E1F21]/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] bg-white border border-[#E0E0DB] p-6 sm:p-8 shadow-2xl">
+            <div className="w-12 h-12 rounded-2xl bg-[#9E3B3B]/10 text-[#9E3B3B] flex items-center justify-center">
+              <Trash2 className="w-5 h-5" />
+            </div>
+            <h3 className="mt-4 text-xl font-extrabold text-[#1E1F21]">
+              Supprimer « {deleteTarget.name} » ?
+            </h3>
+            <p className="mt-2 text-sm text-[#66686D] leading-relaxed">
+              La fiche publique, le dossier prestataire et le compte de connexion de cette Maison seront
+              <strong className="text-[#1E1F21]"> effacés définitivement</strong> du site, de l’application et de la base
+              Firebase. Cette action est irréversible.
+            </p>
+
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+                className="btn-ghost !py-3 disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={() => void confirmDelete()}
+                disabled={deleting}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#9E3B3B] hover:bg-[#853131] text-white font-semibold px-5 py-3 transition disabled:opacity-60"
+              >
+                <Trash2 className="w-4 h-4" /> {deleting ? 'Suppression…' : 'Supprimer'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {zoom && (
         <div className="fixed inset-0 z-[70] bg-black/90 flex items-center justify-center p-6" onClick={() => setZoom(null)}>
-          <img src={zoom} className="max-w-full max-h-full rounded-2xl" alt="Pièce justificative" />
+          <img src={zoom} className="max-w-full max-h-full rounded-2xl" alt="Aperçu photo" />
         </div>
       )}
     </div>

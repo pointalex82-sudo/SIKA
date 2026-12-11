@@ -122,6 +122,24 @@ export async function signInWithGoogle(): Promise<GoogleUserInfo | null> {
   }
 }
 
+export const ADMIN_EMAIL = 'pointalex82@gmail.com';
+
+/**
+ * Vérifie (ou demande) la connexion Google du compte administrateur.
+ * Indispensable pour les suppressions définitives (règles Firestore : delete réservé à l'admin).
+ * En mode local (sans Firebase), retourne true.
+ */
+export async function ensureAdminGoogleAuth(): Promise<boolean> {
+  if (!isFirebaseConfigured || !auth) return true;
+  if (auth.currentUser?.email?.toLowerCase() === ADMIN_EMAIL) return true;
+  try {
+    const info = await signInWithGoogle();
+    return !!info && info.email === ADMIN_EMAIL;
+  } catch {
+    return false;
+  }
+}
+
 /** Récupère le résultat si l'utilisateur revient d'une redirection Google sur mobile. */
 export async function checkGoogleRedirectResult(): Promise<GoogleUserInfo | null> {
   if (!isFirebaseConfigured || !auth) return null;

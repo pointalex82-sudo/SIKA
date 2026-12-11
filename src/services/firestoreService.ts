@@ -97,13 +97,44 @@ export async function saveBookingToFirestore(order: OrderCRM): Promise<void> {
   }
 }
 
-export function subscribeFirestoreArtisans(cb: (artisans: Artisan[]) => void): () => void {
+/**
+ * Supprime définitivement une Maison du Cloud : fiche publique, dossier prestataire et compte.
+ * Nécessite d'être connecté avec le compte Google administrateur (règles Firestore).
+ */
+export async function deleteHouseFromFirestore(params: {
+  artisanId: string;
+  applicationId?: string;
+  accountId?: string;
+}): Promise<boolean> {
+  if (!isFirebaseConfigured || !firestoreDb) return true;
+  try {
+    await deleteDoc(doc(firestoreDb, COLLECTIONS.artisans, params.artisanId));
+    if (params.applicationId) {
+      await deleteDoc(doc(firestoreDb, COLLECTIONS.applications, params.applicationId));
+    }
+    if (params.accountId) {
+      await deleteDoc(doc(firestoreDb, COLLECTIONS.users, params.accountId));
+    }
+    return true;
+  } catch (e) {
+    console.warn('[SIKA Firestore] deleteHouse error', e);
+    return false;
+  }
+}
+
+export function subscribeFirestoreArtisans(
+  cb: (artisans: Artisan[], removedIds: string[]) => void
+): () => void {
   if (!isFirebaseConfigured || !firestoreDb) return () => {};
   return onSnapshot(
     collection(firestoreDb, COLLECTIONS.artisans),
     (snap) => {
       const list = snap.docs.map((d) => d.data() as Artisan);
-      cb(list);
+      const removedIds = snap
+        .docChanges()
+        .filter((c) => c.type === 'removed')
+        .map((c) => c.doc.id);
+      cb(list, removedIds);
     },
     (err) => console.warn('[SIKA Firestore] artisans listener error', err)
   );
@@ -158,6 +189,18 @@ export function subscribeFirestoreReviews(cb: (reviews: StoredReview[]) => void)
       cb(list);
     },
     (err) => console.warn('[SIKA Firestore] reviews listener error', err)
+  );
+}
+
+export function subscribeFirestoreBookings(cb: (bookings: OrderCRM[]) => void): () => void {
+  if (!isFirebaseConfigured || !firestoreDb) return () => {};
+  return onSnapshot(
+    collection(firestoreDb, COLLECTIONS.bookings),
+    (snap) => {
+      const list = snap.docs.map((d) => d.data() as OrderCRM);
+      cb(list);
+    },
+    (err) => console.warn('[SIKA Firestore] bookings listener error', err)
   );
 }
 

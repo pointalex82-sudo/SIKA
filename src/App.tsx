@@ -19,8 +19,10 @@ import { INITIAL_ARTISANS, INITIAL_ORDERS, INITIAL_DIGITAL_MEASUREMENTS } from '
 import { calculateDistanceKm } from './utils/geo';
 import { usePersisted, uid } from './utils/storage';
 import {
+  applyRemoteDeletions,
   broadcastBackendSync,
   ensureSeedApplications,
+  getDeletedIds,
   getSuspendedArtisanIds,
   onBackendSync,
   submitAndActivateProviderApplication,
@@ -102,6 +104,7 @@ export default function App() {
   const [applications, setApplications] = usePersisted<ProviderApplication[]>('sika_applications', () => ensureSeedApplications());
   const [approvedArtisans, setApprovedArtisans] = usePersisted<Artisan[]>('sika_approved_artisans', []);
   const [suspendedIds, setSuspendedIds] = useState<string[]>(() => getSuspendedArtisanIds());
+  const [deletedIds, setDeletedIds] = useState<string[]>(() => getDeletedIds());
   const [notifications, setNotifications] = usePersisted<AppNotification[]>('sika_notifications', []);
   const [savedMorpho, setSavedMorpho] = usePersisted<MorphoProfile | null>('sika_morpho', null);
 
@@ -127,6 +130,7 @@ export default function App() {
         const rawAccounts = localStorage.getItem('sika_accounts');
         if (rawAccounts) setAccounts(JSON.parse(rawAccounts));
         setSuspendedIds(getSuspendedArtisanIds());
+        setDeletedIds(getDeletedIds());
       } catch {
         // ignore
       }
@@ -194,7 +198,10 @@ export default function App() {
   );
 
   /* ───────── Artisans visibles ───────── */
-  const allArtisans = useMemo(() => [...baseArtisans, ...approvedArtisans], [baseArtisans, approvedArtisans]);
+  const allArtisans = useMemo(
+    () => [...baseArtisans, ...approvedArtisans].filter((a) => !deletedIds.includes(a.id)),
+    [baseArtisans, approvedArtisans, deletedIds]
+  );
   const publicArtisans = useMemo(
     () => allArtisans.filter((a) => a.verified && a.verificationStatus !== 'en_attente_examen' && !suspendedIds.includes(a.id)),
     [allArtisans, suspendedIds]
@@ -379,30 +386,38 @@ export default function App() {
           completeGoogleLogin(info, false);
         }
       }),
-      subscribeFirestoreArtisans((remoteArtisans) => {
+      subscribeFirestoreArtisans((remoteArtisans, removedIds) => {
+        if (removedIds.length) {
+          applyRemoteDeletions(removedIds);
+          setDeletedIds(getDeletedIds());
+          setApprovedArtisans((prev) => prev.filter((a) => !removedIds.includes(a.id)));
+        }
         if (!remoteArtisans.length) return;
+        const deleted = new Set(getDeletedIds());
         setApprovedArtisans((prev) => {
           const map = new Map<string, Artisan>();
           prev.forEach((a) => map.set(a.id, a));
-          remoteArtisans.forEach((a) => map.set(a.id, a));
+          remoteArtisans.filter((a) => !deleted.has(a.id)).forEach((a) => map.set(a.id, a));
           return Array.from(map.values());
         });
       }),
       subscribeFirestoreApplications((remoteApps) => {
         if (!remoteApps.length) return;
+        const deleted = new Set(getDeletedIds());
         setApplications((prev) => {
           const map = new Map<string, ProviderApplication>();
           prev.forEach((a) => map.set(a.id, a));
-          remoteApps.forEach((a) => map.set(a.id, a));
+          remoteApps.filter((a) => !deleted.has(a.id)).forEach((a) => map.set(a.id, a));
           return Array.from(map.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
         });
       }),
       subscribeFirestoreUsers((remoteUsers) => {
         if (!remoteUsers.length) return;
+        const deleted = new Set(getDeletedIds());
         setAccounts((prev) => {
           const map = new Map<string, Account>();
           prev.forEach((u) => map.set(u.id, u));
-          remoteUsers.forEach((u) => map.set(u.id, u));
+          remoteUsers.filter((u) => !deleted.has(u.id)).forEach((u) => map.set(u.id, u));
           return Array.from(map.values());
         });
       }),

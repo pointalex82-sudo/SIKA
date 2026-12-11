@@ -11,7 +11,7 @@
   "dependencies": {
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
     "gsap": "^3.12.5",
+    "msedge-tts": "^2.1.1",
     "puppeteer-core": "^23.11.1"
   }
 }
-

@@ -701,19 +701,19 @@
         if (idx === 0) {
           master.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power2.out' }, s);
         } else if (idx % 2 === 1) {
-          // Transition iris circulaire centrée (stable, zéro glissement bas-haut)
+          // Ouverture radiale centrée SANS scale sur le conteneur plein écran (zéro ligne/saut en bas)
           master.fromTo(
             el,
-            { clipPath: 'circle(0% at 50% 50%)', opacity: 1, scale: 1.04 },
-            { clipPath: 'circle(135% at 50% 50%)', scale: 1, duration: 0.48, ease: 'expo.out' },
+            { clipPath: 'circle(0% at 50% 50%)', opacity: 1 },
+            { clipPath: 'circle(140% at 50% 50%)', duration: 0.48, ease: 'expo.out' },
             s
           );
         } else {
-          // Transition fondu-zoom cinématographique centrée
+          // Fondu croisé pur SANS scale sur le conteneur plein écran (bords 100% fixes)
           master.fromTo(
             el,
-            { opacity: 0, scale: 1.05 },
-            { opacity: 1, scale: 1, duration: 0.42, ease: 'power3.out' },
+            { opacity: 0 },
+            { opacity: 1, duration: 0.38, ease: 'power2.out' },
             s
           );
         }
@@ -737,22 +737,21 @@
           const slice = d / 4;
           cuts.forEach((c, k) => {
             const t0 = s + k * slice;
-            master.fromTo(c.p, { opacity: 0, scale: 1.1 }, { opacity: 1, scale: 1, duration: 0.22, ease: 'expo.out' }, t0);
+            master.fromTo(c.p, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'power2.out' }, t0);
             master.from(c.ic, { scale: 0.45, rotation: c.dir * -24, opacity: 0, duration: 0.36, ease: 'back.out(1.6)' }, t0 + 0.04);
-            master.from(c.tx, { scale: 0.9, opacity: 0, stagger: 0.06, duration: 0.32, ease: 'expo.out' }, t0 + 0.06);
+            master.from(c.tx, { scale: 0.88, opacity: 0, stagger: 0.06, duration: 0.32, ease: 'expo.out' }, t0 + 0.06);
             master.fromTo(c.m, { x: c.dir * -140 }, { x: c.dir * 140, duration: slice, ease: 'none' }, t0);
-            master.to(c.p, { scale: 1.035, duration: Math.max(0.2, slice - 0.22), ease: 'none' }, t0 + 0.22);
             if (k < 3) master.set(c.p, { opacity: 0 }, t0 + slice);
           });
         } else if (sc.id === 'b2') {
           master.from('.b2-h', { opacity: 0, scale: 0.94, stagger: 0.1, duration: 0.48, ease: 'expo.out' }, s + 0.1);
           master.fromTo(
             '#phone3d',
-            { rotateY: -22, rotateX: 6, opacity: 0, scale: 0.86 },
-            { rotateY: -5, rotateX: 2, opacity: 1, scale: 1, duration: 0.78, ease: 'expo.out' },
-            s + 0.22
+            { rotateY: -18, opacity: 0, scale: 0.9 },
+            { rotateY: -4, opacity: 1, scale: 1, duration: 0.72, ease: 'expo.out' },
+            s + 0.2
           );
-          master.to('#phone3d', { rotateY: 6, rotateX: -1, duration: Math.max(1.8, d - 1.0), ease: 'sine.inOut' }, s + 1.0);
+          master.to('#phone3d', { rotateY: 5, duration: Math.max(1.8, d - 1.0), ease: 'sine.inOut' }, s + 0.95);
           master.to('#phoneScroll', { y: -360, duration: Math.max(2.0, d - 0.9), ease: 'power1.inOut' }, s + 0.85);
           master.fromTo('#b2Badge1', { x: -60, opacity: 0, scale: 0.75 }, { x: 0, opacity: 1, scale: 1, duration: 0.55, ease: 'back.out(1.5)' }, s + 1.0);
           master.fromTo('#b2Badge2', { x: 60, opacity: 0, scale: 0.75 }, { x: 0, opacity: 1, scale: 1, duration: 0.55, ease: 'back.out(1.5)' }, s + 1.5);
@@ -770,11 +769,11 @@
           master.set('#b4Tap', { left: '250px', top: '185px', scale: 0.3, opacity: 0 }, s + 0.95);
           master.to('#b4Tap', { scale: 1.25, opacity: 0.9, duration: 0.22, ease: 'power2.out' }, s + 0.96);
           master.to('#b4Tap', { scale: 1.6, opacity: 0, duration: 0.25 }, s + 1.18);
-          master.to('#b4DayPick', { backgroundColor: '#1B1C1E', color: '#FFFFFF', borderColor: '#1B1C1E', scale: 1.05, duration: 0.26, ease: 'back.out(1.7)' }, s + 1.08);
+          master.to('#b4DayPick', { backgroundColor: '#1B1C1E', color: '#FFFFFF', borderColor: '#1B1C1E', duration: 0.24, ease: 'power2.out' }, s + 1.08);
           master.set('#b4Tap', { left: '390px', top: '295px', scale: 0.3, opacity: 0 }, s + 1.65);
           master.to('#b4Tap', { scale: 1.25, opacity: 0.9, duration: 0.22, ease: 'power2.out' }, s + 1.66);
           master.to('#b4Tap', { scale: 1.6, opacity: 0, duration: 0.25 }, s + 1.88);
-          master.to('#b4TimePick', { backgroundColor: '#B5945B', color: '#FFFFFF', borderColor: '#B5945B', scale: 1.05, duration: 0.26, ease: 'back.out(1.7)' }, s + 1.78);
+          master.to('#b4TimePick', { backgroundColor: '#B5945B', color: '#FFFFFF', borderColor: '#B5945B', duration: 0.24, ease: 'power2.out' }, s + 1.78);
           master.to('#b4CheckBox', { backgroundColor: '#1B1C1E', scale: 1.08, duration: 0.3, ease: 'back.out(1.8)' }, s + 2.15);
           master.to('#b4CheckPath', { strokeDashoffset: 0, duration: 0.42, ease: 'power2.out' }, s + 2.25);
           master.from('.b4-c2', { opacity: 0, scale: 0.92, duration: 0.52, ease: 'back.out(1.4)' }, s + 2.6);

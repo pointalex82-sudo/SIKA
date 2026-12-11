@@ -1,0 +1,1229 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>SIKA — Film de Présentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <script src="./node_modules/gsap/dist/gsap.min.js"></script>
+  <style>
+    :root {
+      --paper: #F4F4F2;
+      --galet: #EAEAE6;
+      --graphite: #232426;
+      --ink: #1E1F21;
+      --ink2: #3A3C40;
+      --muted: #66686D;
+      --line: #DCDCD6;
+      --gold: #B5945B;
+      --gold-deep: #9B7D48;
+      --gold-soft: #D8C194;
+      --white: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: var(--graphite);
+      color: var(--ink);
+      font-family: 'Inter Tight', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: var(--paper);
+    }
+
+    /* Fond architectural subtil */
+    .ambient-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(35,36,38,0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(35,36,38,0.035) 1px, transparent 1px);
+      background-size: 96px 96px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 112px 120px 148px;
+      z-index: 5;
+    }
+
+    .scene.dark {
+      background: var(--graphite);
+      color: #F4F4F2;
+    }
+    .scene.light {
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    /* HUD permanent (discret, haut de gamme) */
+    .hud-top {
+      position: absolute;
+      top: 40px;
+      left: 72px;
+      right: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
+      pointer-events: none;
+    }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 20px 10px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid var(--line);
+      box-shadow: 0 8px 24px rgba(30,31,33,0.06);
+    }
+    .brand-pill .logo-sq {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--graphite);
+      color: var(--gold-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-style: italic;
+      font-size: 26px;
+      border: 1px solid rgba(181,148,91,0.45);
+    }
+    .brand-pill .brand-name {
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .brand-pill .brand-city {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .slide-counter {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: rgba(35,36,38,0.88);
+      color: var(--gold-soft);
+      border: 1px solid rgba(181,148,91,0.35);
+    }
+
+    /* Barre de progression dorée en haut */
+    .progress-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: rgba(35,36,38,0.08);
+      z-index: 40;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--gold-soft));
+    }
+
+    /* Sous-titres synchronisés */
+    .caption-wrap {
+      position: absolute;
+      left: 120px;
+      right: 120px;
+      bottom: 34px;
+      display: flex;
+      justify-content: center;
+      z-index: 35;
+      pointer-events: none;
+    }
+    .caption-box {
+      max-width: 1360px;
+      padding: 16px 32px;
+      border-radius: 999px;
+      background: rgba(35, 36, 38, 0.90);
+      border: 1px solid rgba(216, 193, 148, 0.28);
+      color: #F4F4F2;
+      font-size: 24px;
+      font-weight: 500;
+      line-height: 1.35;
+      text-align: center;
+      letter-spacing: -0.005em;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+    }
+
+    /* Typographie éditoriale */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .eyebrow::before {
+      content: '';
+      width: 28px;
+      height: 2px;
+      background: var(--gold);
+      border-radius: 2px;
+    }
+    .serif-it {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-style: italic;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+    .title-xl {
+      font-size: 92px;
+      font-weight: 800;
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+    }
+    .title-lg {
+      font-size: 64px;
+      font-weight: 800;
+      line-height: 1.06;
+      letter-spacing: -0.03em;
+    }
+    .title-md {
+      font-size: 46px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+    }
+    .lead {
+      font-size: 26px;
+      line-height: 1.48;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .dark .lead { color: rgba(244,244,242,0.74); }
+
+    /* Cartes & composants */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 30px;
+      box-shadow: 0 18px 48px rgba(30, 31, 33, 0.06);
+    }
+    .card-galet {
+      background: var(--galet);
+      border: 1px solid var(--line);
+      border-radius: 30px;
+    }
+    .card-dark {
+      background: var(--graphite);
+      border: 1px solid #35373A;
+      border-radius: 30px;
+      color: #F4F4F2;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.24);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 18px;
+      font-weight: 600;
+      background: var(--white);
+      border: 1px solid var(--line);
+      color: var(--ink);
+    }
+    .pill-dark {
+      background: var(--graphite);
+      color: var(--white);
+      border-color: var(--graphite);
+    }
+    .pill-gold {
+      background: var(--gold);
+      color: var(--white);
+      border-color: var(--gold);
+    }
+
+    .split {
+      width: 100%;
+      max-width: 1640px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 76px;
+    }
+    .col-text {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .col-visual {
+      flex: 1.08;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Cadres & décors spécifiques */
+    .gold-rule {
+      width: 120px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--gold), var(--gold-soft));
+      border-radius: 3px;
+    }
+    .monogram-hero {
+      width: 138px;
+      height: 138px;
+      border-radius: 34px;
+      background: #2C2E31;
+      border: 2px solid rgba(216,193,148,0.55);
+      color: var(--gold-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-style: italic;
+      font-size: 86px;
+      box-shadow: 0 28px 80px rgba(0,0,0,0.45);
+    }
+    .corner-frame {
+      position: absolute;
+      inset: 52px;
+      border: 1px solid rgba(216,193,148,0.18);
+      border-radius: 36px;
+      pointer-events: none;
+    }
+
+    /* S2 : Grille 4 univers */
+    .grid-4 {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 26px;
+      margin-top: 38px;
+    }
+    .uni-card {
+      padding: 36px 30px;
+      border-radius: 30px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 360px;
+      box-shadow: 0 18px 42px rgba(30,31,33,0.05);
+    }
+    .uni-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 20px;
+      background: var(--galet);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold-deep);
+    }
+    .uni-title {
+      font-size: 32px;
+      font-weight: 800;
+      margin-top: 26px;
+      color: var(--ink);
+    }
+    .uni-desc {
+      font-size: 19px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-top: 10px;
+    }
+    .uni-tag {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid #ECECE7;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold-deep);
+    }
+
+    /* S3 : Carte de Lomé stylisée */
+    .map-canvas {
+      position: relative;
+      width: 100%;
+      height: 540px;
+      border-radius: 32px;
+      background: var(--galet);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(30,31,33,0.08);
+    }
+    .map-pin {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--graphite);
+      color: var(--white);
+      font-size: 16px;
+      font-weight: 700;
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 12px 28px rgba(0,0,0,0.22);
+    }
+    .map-pin .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--gold-soft);
+    }
+
+    /* S5 : Scanner Morpho */
+    .scanner-stage {
+      position: relative;
+      width: 100%;
+      padding: 40px;
+      border-radius: 34px;
+      background: var(--graphite);
+      color: #F4F4F2;
+      border: 1px solid #35373A;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      gap: 36px;
+      box-shadow: 0 28px 70px rgba(0,0,0,0.28);
+    }
+    .silhouette-box {
+      position: relative;
+      width: 240px;
+      height: 430px;
+      border-radius: 24px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(216,193,148,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .scan-laser {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--gold-soft), var(--gold), transparent);
+      box-shadow: 0 0 20px 4px rgba(181,148,91,0.55);
+    }
+    .measure-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .measure-tile {
+      padding: 20px 22px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .measure-lbl { font-size: 14px; text-transform: uppercase; letter-spacing: 0.14em; color: rgba(244,244,242,0.62); }
+    .measure-val { font-size: 36px; font-weight: 800; color: var(--gold-soft); margin-top: 6px; }
+
+    /* S6 : Calendrier */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .cal-day {
+      padding: 16px 10px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      text-align: center;
+    }
+    .cal-day.selected {
+      background: var(--graphite);
+      color: var(--white);
+      border-color: var(--graphite);
+    }
+    .slot-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .slot {
+      padding: 14px;
+      border-radius: 14px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: var(--white);
+    }
+    .slot.selected {
+      background: var(--gold);
+      color: var(--white);
+      border-color: var(--gold);
+    }
+
+    /* S7 : Bulles de chat */
+    .chat-box {
+      width: 100%;
+      padding: 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .bubble {
+      max-width: 78%;
+      padding: 20px 24px;
+      border-radius: 24px;
+      font-size: 21px;
+      line-height: 1.42;
+    }
+    .bubble.client {
+      align-self: flex-end;
+      background: var(--graphite);
+      color: var(--white);
+      border-bottom-right-radius: 6px;
+    }
+    .bubble.artisan {
+      align-self: flex-start;
+      background: var(--galet);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-bottom-left-radius: 6px;
+    }
+
+    /* S9 : Téléphone réaliste */
+    .phone-frame {
+      width: 340px;
+      border-radius: 46px;
+      border: 10px solid var(--graphite);
+      background: var(--paper);
+      box-shadow: 0 32px 72px rgba(30,31,33,0.22);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .phone-top {
+      background: var(--graphite);
+      color: #fff;
+      padding: 10px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .phone-notch {
+      width: 78px;
+      height: 14px;
+      border-radius: 99px;
+      background: #0F1012;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="ambient-grid"></div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+    <!-- HUD Supérieur -->
+    <div class="hud-top" id="hudTop">
+      <div class="brand-pill">
+        <div class="logo-sq">S</div>
+        <div>
+          <div class="brand-name">SIKA</div>
+          <div class="brand-city">Lomé · Togo</div>
+        </div>
+      </div>
+      <div class="slide-counter" id="slideCounter">01 / 12</div>
+    </div>
+
+    <!-- ═════════ S0 : OUVERTURE SIGNATURE ═════════ -->
+    <section class="scene dark" id="s0">
+      <div class="corner-frame"></div>
+      <div style="text-align:center; display:flex; flex-direction:column; align-items:center; gap:26px; max-width:1360px;">
+        <div class="monogram-hero s0-logo">S</div>
+        <div class="eyebrow s0-eyebrow" style="color:var(--gold-soft);">Plateforme Style & Artisanat · Lomé</div>
+        <h1 class="title-xl s0-title" style="color:#FFFFFF;">
+          SIKA — <span class="serif-it" style="color:var(--gold-soft);">L’or du style,</span><br/>façonné à Lomé.
+        </h1>
+        <div class="gold-rule s0-rule"></div>
+        <p class="lead s0-sub" style="max-width:960px;">
+          Les meilleures maisons de couture, studios de coiffure, make-up artists et maîtres barbiers réunis au même endroit.
+        </p>
+      </div>
+    </section>
+
+    <!-- ═════════ S1 : LE CONSTAT & LA SOLUTION ═════════ -->
+    <section class="scene light" id="s1">
+      <div style="width:100%; max-width:1620px; display:flex; flex-direction:column; gap:44px;">
+        <div style="max-width:1180px;">
+          <div class="eyebrow s1-a">La promesse SIKA</div>
+          <h2 class="title-lg s1-a" style="margin-top:16px;">
+            Trouver la bonne adresse ne devrait jamais être <span class="serif-it" style="color:var(--gold-deep);">un parcours du combattant.</span>
+          </h2>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:28px;">
+          <div class="card s1-card" style="padding:40px 36px;">
+            <div style="width:60px;height:60px;border-radius:18px;background:var(--graphite);color:var(--gold-soft);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;">01</div>
+            <h3 style="font-size:30px;font-weight:800;margin-top:26px;">Adresses vérifiées</h3>
+            <p class="lead" style="font-size:21px;margin-top:12px;">Chaque Maison présente son savoir-faire, ses réalisations et son adresse exacte à Lomé.</p>
+          </div>
+          <div class="card s1-card" style="padding:40px 36px;">
+            <div style="width:60px;height:60px;border-radius:18px;background:var(--gold);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;">02</div>
+            <h3 style="font-size:30px;font-weight:800;margin-top:26px;">Tarifs clairs en FCFA</h3>
+            <p class="lead" style="font-size:21px;margin-top:12px;">Comparez les prestations, les durées estimées et les avis clients avant de réserver.</p>
+          </div>
+          <div class="card s1-card" style="padding:40px 36px;">
+            <div style="width:60px;height:60px;border-radius:18px;background:var(--galet);border:1px solid var(--line);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;">03</div>
+            <h3 style="font-size:30px;font-weight:800;margin-top:26px;">Contact direct</h3>
+            <p class="lead" style="font-size:21px;margin-top:12px;">Réservation en ligne, messagerie intégrée et lien direct WhatsApp en un instant.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ S2 : LES 4 UNIVERS ═════════ -->
+    <section class="scene light" id="s2">
+      <div style="width:100%; max-width:1640px;">
+        <div class="eyebrow s2-head">Quatre univers · Une seule plateforme</div>
+        <h2 class="title-lg s2-head" style="margin-top:14px;">
+          Tout l’écosystème <span class="serif-it" style="color:var(--gold-deep);">style & beauté</span> à Lomé.
+        </h2>
+
+        <div class="grid-4">
+          <div class="uni-card s2-u">
+            <div>
+              <div class="uni-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+              </div>
+              <div class="uni-title">Couture</div>
+              <div class="uni-desc">Kaba sur-mesure, ensembles Sénateur, Bazin brodé et tenues de cérémonie.</div>
+            </div>
+            <div class="uni-tag">Sur-mesure · IA</div>
+          </div>
+
+          <div class="uni-card s2-u">
+            <div>
+              <div class="uni-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.9 5.8L20 10.7l-5 3.6 1.9 5.7L12 16.5 7.1 20 9 14.3 4 10.7l6.1-1.9z"/></svg>
+              </div>
+              <div class="uni-title">Coiffure</div>
+              <div class="uni-desc">Tresses Knotless, soins capillaires, poses haute finition et coiffures mariée.</div>
+            </div>
+            <div class="uni-tag">Studios capillaires</div>
+          </div>
+
+          <div class="uni-card s2-u">
+            <div>
+              <div class="uni-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/></svg>
+              </div>
+              <div class="uni-title">Maquillage</div>
+              <div class="uni-desc">Mise en beauté cérémonie, dot, Gele royal et maquillage éditorial.</div>
+            </div>
+            <div class="uni-tag">Beauté & Make-up</div>
+          </div>
+
+          <div class="uni-card s2-u">
+            <div>
+              <div class="uni-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3v18"/><path d="M18 3v18"/><path d="M6 8h12"/><path d="M6 16h12"/></svg>
+              </div>
+              <div class="uni-title">Barbier</div>
+              <div class="uni-desc">Dégradés de précision, sculpture de barbe et soins visage en salon privé.</div>
+            </div>
+            <div class="uni-tag">Barber Clubs</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ S3 : RECHERCHE & CARTE DE LOMÉ ═════════ -->
+    <section class="scene light" id="s3">
+      <div class="split">
+        <div class="col-text">
+          <div class="eyebrow s3-t">Exploration & Proximité</div>
+          <h2 class="title-lg s3-t">
+            Cherchez par quartier ou <span class="serif-it" style="color:var(--gold-deep);">autour de vous.</span>
+          </h2>
+          <p class="lead s3-t">
+            Filtrez instantanément par discipline, vestiaire femme ou homme, ou par quartier de Lomé, en vue liste ou carte interactive.
+          </p>
+
+          <div class="card s3-search" style="padding:14px 16px 14px 26px; border-radius:999px; display:flex; align-items:center; justify-content:space-between; margin-top:10px;">
+            <span style="font-size:21px; color:var(--ink); font-weight:600;">Kaba, Sénateur, Tokoin…</span>
+            <span class="pill pill-dark" style="padding:12px 26px; font-size:18px;">Rechercher</span>
+          </div>
+
+          <div class="s3-chips" style="display:flex; flex-wrap:wrap; gap:12px; margin-top:6px;">
+            <span class="pill pill-dark">Tokoin</span>
+            <span class="pill">Hédzranawoé</span>
+            <span class="pill">Adawlato</span>
+            <span class="pill">Nyékonakpoè</span>
+            <span class="pill">Agoè</span>
+          </div>
+        </div>
+
+        <div class="col-visual">
+          <div class="map-canvas s3-map">
+            <!-- Routes vectorielles stylisées de Lomé -->
+            <svg width="100%" height="100%" viewBox="0 0 800 540" fill="none">
+              <rect width="800" height="540" fill="#EAEAE6"/>
+              <path d="M-20 430 Q 260 405, 520 390 T 830 350" stroke="#D2D2CA" stroke-width="26"/>
+              <path d="M120 -10 L 185 415" stroke="#DCDCD4" stroke-width="14"/>
+              <path d="M360 -10 L 390 400" stroke="#DCDCD4" stroke-width="16"/>
+              <path d="M590 -10 L 555 385" stroke="#DCDCD4" stroke-width="14"/>
+              <path d="M-10 175 L 810 145" stroke="#DCDCD4" stroke-width="12"/>
+              <path d="M-10 295 L 810 265" stroke="#DCDCD4" stroke-width="10"/>
+              <!-- Océan / Côte Sud Lomé -->
+              <path d="M-10 470 Q 260 445, 520 435 T 820 410 L 820 550 L -10 550 Z" fill="#DFE2E4"/>
+              <text x="455" y="505" fill="#66686D" font-size="16" font-weight="700" letter-spacing="4">GOLFE DE GUINÉE · LOMÉ</text>
+            </svg>
+            <div class="map-pin s3-pin" style="top:110px; left:115px;"><span class="dot"></span> Maison Koffi · Adawlato</div>
+            <div class="map-pin s3-pin" style="top:210px; left:380px;"><span class="dot"></span> Studio Eyram · Tokoin</div>
+            <div class="map-pin s3-pin" style="top:315px; left:195px;"><span class="dot"></span> L’Impérial Barber · Hédzranawoé</div>
+            <div class="map-pin s3-pin" style="top:92px; left:495px;"><span class="dot"></span> Atelier Sika · Kégué</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ S4 : FICHE COMPLÈTE MAISON ═════════ -->
+    <section class="scene light" id="s4">
+      <div class="split">
+        <div class="col-visual">
+          <div class="card s4-card" style="width:100%; overflow:hidden;">
+            <div style="height:145px; background:var(--galet); border-bottom:1px solid var(--line); position:relative; padding:24px 30px; display:flex; justify-content:space-between; align-items:flex-start;">
+              <span class="pill" style="padding:8px 16px; font-size:15px;">Maison de Couture</span>
+              <span class="pill pill-dark" style="padding:8px 16px; font-size:15px; color:var(--gold-soft);">✓ Maison Vérifiée</span>
+            </div>
+            <div style="padding:28px 34px 34px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:20px;">
+                <div style="display:flex; align-items:center; gap:18px;">
+                  <div style="width:74px;height:74px;border-radius:20px;background:var(--graphite);color:var(--gold-soft);display:flex;align-items:center;justify-content:center;font-family:'Instrument Serif',serif;font-style:italic;font-size:40px;">K</div>
+                  <div>
+                    <div style="font-size:30px;font-weight:800;">Maison Koffi Sartorial</div>
+                    <div style="font-size:17px;color:var(--gold-deep);font-weight:600;margin-top:2px;">Adawlato, Lomé · 18 ans d’expérience</div>
+                  </div>
+                </div>
+                <div style="padding:10px 18px;border-radius:16px;background:var(--paper);border:1px solid var(--line);font-size:20px;font-weight:800;">★ 4.9</div>
+              </div>
+
+              <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:24px;">
+                <div class="s4-stat" style="padding:16px;border-radius:18px;background:var(--paper);border:1px solid var(--line);">
+                  <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.12em;">À partir de</div>
+                  <div style="font-size:24px;font-weight:800;color:var(--gold-deep);margin-top:4px;">25 000 FCFA</div>
+                </div>
+                <div class="s4-stat" style="padding:16px;border-radius:18px;background:var(--paper);border:1px solid var(--line);">
+                  <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.12em;">Avis vérifiés</div>
+                  <div style="font-size:24px;font-weight:800;margin-top:4px;">164 avis</div>
+                </div>
+                <div class="s4-stat" style="padding:16px;border-radius:18px;background:var(--paper);border:1px solid var(--line);">
+                  <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.12em;">Clients servis</div>
+                  <div style="font-size:24px;font-weight:800;margin-top:4px;">920+</div>
+                </div>
+              </div>
+
+              <div style="margin-top:22px; display:flex; flex-direction:column; gap:12px;">
+                <div class="s4-srv" style="padding:16px 20px;border-radius:18px;background:var(--paper);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;">
+                  <div><div style="font-weight:700;font-size:19px;">Ensemble Sénateur Signature</div><div style="font-size:15px;color:var(--muted);">Durée estimée · 90 min</div></div>
+                  <div style="font-weight:800;font-size:20px;">30 000 FCFA</div>
+                </div>
+                <div class="s4-srv" style="padding:16px 20px;border-radius:18px;background:var(--paper);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;">
+                  <div><div style="font-weight:700;font-size:19px;">Grand Agbada Bazin Brodé Main</div><div style="font-size:15px;color:var(--muted);">Durée estimée · 140 min</div></div>
+                  <div style="font-weight:800;font-size:20px;">75 000 FCFA</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-text">
+          <div class="eyebrow s4-t">Transparence & Prestige</div>
+          <h2 class="title-lg s4-t">
+            Une fiche complète pour <span class="serif-it" style="color:var(--gold-deep);">chaque Maison.</span>
+          </h2>
+          <p class="lead s4-t">
+            Prestations détaillées, tarifs clairs en francs CFA, galerie de réalisations, avis clients certifiés et itinéraire GPS précis.
+          </p>
+          <div class="s4-t" style="display:flex; gap:14px; margin-top:6px;">
+            <span class="pill pill-gold">Réserver</span>
+            <span class="pill pill-dark">Conciergerie</span>
+            <span class="pill">WhatsApp</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ S5 : PASSEPORT MORPHOLOGIQUE IA ═════════ -->
+    <section class="scene light" id="s5">
+      <div class="split">
+        <div class="col-text">
+          <div class="eyebrow s5-t">Innovation Couture</div>
+          <h2 class="title-lg s5-t">
+            Le Passeport<br/><span class="serif-it" style="color:var(--gold-deep);">Morphologique IA.</span>
+          </h2>
+          <p class="lead s5-t">
+            Enregistrez vos mensurations une seule fois et transmettez votre fiche précise à votre tailleur en un seul clic lors de chaque commande.
+          </p>
+          <div class="s5-t" style="display:flex; align-items:center; gap:14px; margin-top:8px;">
+            <span class="pill pill-dark">Partage en 1 clic</span>
+            <span class="pill">Fini les erreurs de coupe</span>
+          </div>
+        </div>
+
+        <div class="col-visual">
+          <div class="scanner-stage s5-box">
+            <div class="silhouette-box">
+              <svg width="140" height="340" viewBox="0 0 140 340" fill="none">
+                <circle cx="70" cy="36" r="22" stroke="#D8C194" stroke-width="2.5"/>
+                <path d="M32 94 C32 72, 108 72, 108 94 L100 185 L92 318 M48 318 L40 185 L32 94" stroke="#D8C194" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="24" y1="96" x2="116" y2="96" stroke="#B5945B" stroke-width="1.5" stroke-dasharray="5 5"/>
+                <line x1="36" y1="158" x2="104" y2="158" stroke="#B5945B" stroke-width="1.5" stroke-dasharray="5 5"/>
+                <line x1="32" y1="204" x2="108" y2="204" stroke="#B5945B" stroke-width="1.5" stroke-dasharray="5 5"/>
+              </svg>
+              <div class="scan-laser" id="scanLaser"></div>
+            </div>
+
+            <div style="flex:1; display:flex; flex-direction:column; gap:20px;">
+              <div>
+                <div style="font-size:13px;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold-soft);font-weight:700;">Passeport Certifié</div>
+                <div style="font-size:32px;font-weight:800;margin-top:4px;">Mensurations exactes</div>
+              </div>
+              <div class="measure-grid">
+                <div class="measure-tile s5-m"><div class="measure-lbl">Épaules</div><div class="measure-val">44 cm</div></div>
+                <div class="measure-tile s5-m"><div class="measure-lbl">Poitrine</div><div class="measure-val">96 cm</div></div>
+                <div class="measure-tile s5-m"><div class="measure-lbl">Taille</div><div class="measure-val">78 cm</div></div>
+                <div class="measure-tile s5-m"><div class="measure-lbl">Hanches</div><div class="measure-val">98 cm</div></div>
+              </div>
+              <div class="s5-m" style="padding:14px 20px;border-radius:999px;background:var(--gold);color:#fff;font-weight:700;font-size:17px;text-align:center;">
+                ✓ Prêt à joindre au rendez-vous couture
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ S6 : RÉSERVATION EN LIGNE ═════════ -->
+    <section class="scene light" id="s6">
+      <div class="split">
+        <div class="col-visual">
+          <div class="card s6-card" style="width:100%; padding:38px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <div style="font-size:13px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:var(--gold);">Réservation en ligne</div>
+                <div style="font-size:28px;font-weight:800;margin-top:4px;">Choisissez votre créneau</div>
+              </div>
+              <span class="pill pill-dark" style="font-size:15px;">RDV-4821</span>
+            </div>
+
+            <div class="cal-grid">
+              <div class="cal-day"><div style="font-size:13px;opacity:.7;">VEN</div><div style="font-size:26px;font-weight:800;">12</div></div>
+              <div class="cal-day selected s6-pick"><div style="font-size:13px;opacity:.75;">SAM</div><div style="font-size:26px;font-weight:800;">13</div></div>
+              <div class="cal-day"><div style="font-size:13px;opacity:.7;">DIM</div><div style="font-size:26px;font-weight:800;">14</div></div>
+              <div class="cal-day"><div style="font-size:13px;opacity:.7;">LUN</div><div style="font-size:26px;font-weight:800;">15</div></div>
+              <div class="cal-day"><div style="font-size:13px;opacity:.7;">MAR</div><div style="font-size:26px;font-weight:800;">16</div></div>
+            </div>
+
+            <div class="slot-row">
+              <div class="slot">09:30</div>
+              <div class="slot selected s6-pick">11:00</div>
+              <div class="slot">14:00</div>
+              <div class="slot">16:30</div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:20px;">
+              <div class="s6-pick" style="padding:18px;border-radius:18px;background:var(--graphite);color:#fff;font-weight:700;font-size:18px;text-align:center;">En atelier</div>
+              <div style="padding:18px;border-radius:18px;background:var(--paper);border:1px solid var(--line);font-weight:700;font-size:18px;text-align:center;color:var(--muted);">À domicile</div>
+            </div>
+
+            <div class="s6-confirm" style="margin-top:22px;padding:18px 24px;border-radius:20px;background:var(--galet);border:1px solid var(--gold);display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:19px;font-weight:800;color:var(--ink);">✓ Rendez-vous confirmé immédiatement</span>
+              <span style="font-size:16px;font-weight:700;color:var(--gold-deep);">Sam 13 · 11:00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-text">
+          <div class="eyebrow s6-t">Prise de rendez-vous</div>
+          <h2 class="title-lg s6-t">
+            Réservez en ligne, <span class="serif-it" style="color:var(--gold-deep);">sans attente.</span>
+          </h2>
+          <p class="lead s6-t">
+            Sélectionnez la date, l’horaire et le lieu — en atelier ou directement à votre domicile — avec confirmation instantanée.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ S7 : MESSAGERIE & WHATSAPP ═════════ -->
+    <section class="scene light" id="s7">
+      <div class="split">
+        <div class="col-text">
+          <div class="eyebrow s7-t">Conciergerie & Dialogue</div>
+          <h2 class="title-lg s7-t">
+            Échangez directement <span class="serif-it" style="color:var(--gold-deep);">avec la Maison.</span>
+          </h2>
+          <p class="lead s7-t">
+            Posez vos questions, partagez un modèle d’inspiration dans le chat intégré ou poursuivez l’échange sur WhatsApp en un tap.
+          </p>
+        </div>
+
+        <div class="col-visual">
+          <div class="card chat-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid #ECECE7;">
+              <div style="display:flex;align-items:center;gap:14px;">
+                <div style="width:52px;height:52px;border-radius:16px;background:var(--graphite);color:var(--gold-soft);display:flex;align-items:center;justify-content:center;font-family:'Instrument Serif',serif;font-style:italic;font-size:28px;">E</div>
+                <div>
+                  <div style="font-size:21px;font-weight:800;">Studio Eyram Beauté</div>
+                  <div style="font-size:14px;color:var(--gold-deep);font-weight:600;">En ligne · Tokoin, Lomé</div>
+                </div>
+              </div>
+              <span class="pill" style="font-size:15px;">WhatsApp →</span>
+            </div>
+
+            <div class="bubble client s7-b">Bonjour ! Est-il possible de réserver pour samedi matin avec un modèle précis ?</div>
+            <div class="bubble artisan s7-b">Bonjour ! Oui avec plaisir, 11h00 est libre. Envoyez-nous votre photo d’inspiration ici.</div>
+            <div class="bubble client s7-b">Parfait, je vous l’envoie et je confirme le créneau tout de suite !</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ S8 : INSCRIPTION PRO & VALIDATION AUTOMATIQUE ═════════ -->
+    <section class="scene light" id="s8">
+      <div class="split">
+        <div class="col-text">
+          <div class="eyebrow s8-t">Espace Professionnel</div>
+          <h2 class="title-lg s8-t">
+            Inscrivez votre Maison, <span class="serif-it" style="color:var(--gold-deep);">validation automatique.</span>
+          </h2>
+          <p class="lead s8-t">
+            Vous dirigez un atelier ou un salon ? Renseignez vos informations avec votre e-mail ou Google : dès que votre fiche est complète, elle est publiée immédiatement.
+          </p>
+        </div>
+
+        <div class="col-visual">
+          <div class="card s8-card" style="width:100%; padding:40px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:15px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:var(--gold);">Complétion du dossier</span>
+              <span class="pill pill-dark" style="font-size:16px; color:var(--gold-soft);">6 / 6 renseignés</span>
+            </div>
+
+            <div style="height:12px;border-radius:99px;background:var(--galet);overflow:hidden;margin-top:18px;">
+              <div id="s8Bar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--gold-soft));border-radius:99px;"></div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:26px;">
+              <div class="s8-chk" style="padding:16px 20px;border-radius:16px;background:var(--paper);border:1px solid var(--line);font-size:18px;font-weight:700;">✓ Nom de la Maison</div>
+              <div class="s8-chk" style="padding:16px 20px;border-radius:16px;background:var(--paper);border:1px solid var(--line);font-size:18px;font-weight:700;">✓ Responsable</div>
+              <div class="s8-chk" style="padding:16px 20px;border-radius:16px;background:var(--paper);border:1px solid var(--line);font-size:18px;font-weight:700;">✓ E-mail / Google</div>
+              <div class="s8-chk" style="padding:16px 20px;border-radius:16px;background:var(--paper);border:1px solid var(--line);font-size:18px;font-weight:700;">✓ Téléphone & WhatsApp</div>
+              <div class="s8-chk" style="padding:16px 20px;border-radius:16px;background:var(--paper);border:1px solid var(--line);font-size:18px;font-weight:700;">✓ Quartier à Lomé</div>
+              <div class="s8-chk" style="padding:16px 20px;border-radius:16px;background:var(--paper);border:1px solid var(--line);font-size:18px;font-weight:700;">✓ Présentation</div>
+            </div>
+
+            <div class="s8-badge" style="margin-top:26px;padding:20px 26px;border-radius:20px;background:var(--graphite);color:#fff;display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:21px;font-weight:800;color:var(--gold-soft);">✓ Validation automatique effectuée</span>
+              <span style="font-size:16px;font-weight:600;color:rgba(255,255,255,0.8);">En ligne</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ S9 : ESPACE PRO & APERÇU BUREAU / TÉLÉPHONE ═════════ -->
+    <section class="scene light" id="s9">
+      <div class="split">
+        <div class="col-text" style="flex:0.88;">
+          <div class="eyebrow s9-t">Autonomie totale</div>
+          <h2 class="title-lg s9-t">
+            Pilotez votre fiche, <span class="serif-it" style="color:var(--gold-deep);">voyez le rendu en direct.</span>
+          </h2>
+          <p class="lead s9-t">
+            Modifiez vos photos, tarifs, prestations et adresse à tout moment, avec aperçu instantané sur ordinateur et sur téléphone.
+          </p>
+        </div>
+
+        <div class="col-visual" style="flex:1.2; gap:28px;">
+          <!-- Mini éditeur bureau -->
+          <div class="card s9-desk" style="flex:1; padding:28px; display:flex; flex-direction:column; gap:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:14px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:var(--gold);">Éditeur Maison</span>
+              <span class="pill pill-dark" style="padding:6px 14px;font-size:13px;">Temps réel</span>
+            </div>
+            <div style="padding:14px 16px;border-radius:14px;background:var(--paper);border:1px solid var(--line);">
+              <div style="font-size:12px;color:var(--muted);">Nom de la Maison</div>
+              <div style="font-size:19px;font-weight:700;margin-top:2px;">Atelier Sika Couture</div>
+            </div>
+            <div style="padding:14px 16px;border-radius:14px;background:var(--paper);border:1px solid var(--line);">
+              <div style="font-size:12px;color:var(--muted);">Tarif d’entrée</div>
+              <div style="font-size:19px;font-weight:700;margin-top:2px;">20 000 FCFA</div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+              <div style="aspect-ratio:1;border-radius:14px;background:var(--galet);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--muted);font-size:14px;">Photo 1</div>
+              <div style="aspect-ratio:1;border-radius:14px;background:var(--galet);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--muted);font-size:14px;">Photo 2</div>
+              <div style="aspect-ratio:1;border-radius:14px;background:var(--graphite);color:var(--gold-soft);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;">+</div>
+            </div>
+          </div>
+
+          <!-- Aperçu téléphone -->
+          <div class="phone-frame s9-phone">
+            <div class="phone-top">
+              <span>9:41</span>
+              <div class="phone-notch"></div>
+              <span>5G</span>
+            </div>
+            <div style="height:105px;background:var(--galet);border-bottom:1px solid var(--line);padding:14px;display:flex;justify-content:space-between;align-items:flex-start;">
+              <span style="padding:4px 10px;border-radius:99px;background:#fff;font-size:11px;font-weight:700;">Couture</span>
+              <span style="padding:4px 10px;border-radius:99px;background:var(--graphite);color:var(--gold-soft);font-size:11px;font-weight:700;">✓ Vérifiée</span>
+            </div>
+            <div style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+              <div style="font-size:20px;font-weight:800;">Atelier Sika Couture</div>
+              <div style="font-size:13px;color:var(--muted);">Tokoin, Lomé · ★ 5.0</div>
+              <div style="padding:12px 14px;border-radius:14px;background:#fff;border:1px solid var(--line);display:flex;justify-content:space-between;font-size:13px;font-weight:700;">
+                <span>Kaba Sur-Mesure</span>
+                <span style="color:var(--gold-deep);">20 000 FCFA</span>
+              </div>
+              <div style="padding:12px 14px;border-radius:14px;background:#fff;border:1px solid var(--line);display:flex;justify-content:space-between;font-size:13px;font-weight:700;">
+                <span>Ensemble Sénateur</span>
+                <span style="color:var(--gold-deep);">32 000 FCFA</span>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:8px;">
+                <div style="flex:1;padding:11px;border-radius:99px;background:var(--graphite);color:#fff;font-size:13px;font-weight:700;text-align:center;">Réserver</div>
+                <div style="padding:11px 16px;border-radius:99px;background:var(--galet);font-size:13px;font-weight:700;">Chat</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ S10 : GOOGLE, FIRESTORE & CONSOLE ADMIN ═════════ -->
+    <section class="scene dark" id="s10">
+      <div class="corner-frame"></div>
+      <div style="width:100%; max-width:1620px; display:flex; flex-direction:column; gap:44px;">
+        <div>
+          <div class="eyebrow s10-a" style="color:var(--gold-soft);">Architecture Moderne</div>
+          <h2 class="title-lg s10-a" style="color:#fff; margin-top:14px;">
+            Connectée en temps réel, <span class="serif-it" style="color:var(--gold-soft);">sur chaque appareil.</span>
+          </h2>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:28px;">
+          <div class="card-dark s10-c" style="padding:38px 34px; background:#2B2D30;">
+            <div style="font-size:15px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:var(--gold-soft);">Authentification</div>
+            <h3 style="font-size:30px;font-weight:800;margin-top:14px;">Connexion Google</h3>
+            <p class="lead" style="font-size:20px;margin-top:12px;">Accès rapide en un clic avec votre compte Google, sans mot de passe complexe.</p>
+          </div>
+          <div class="card-dark s10-c" style="padding:38px 34px; background:#2B2D30;">
+            <div style="font-size:15px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:var(--gold-soft);">Cloud Firebase</div>
+            <h3 style="font-size:30px;font-weight:800;margin-top:14px;">Sync Temps Réel</h3>
+            <p class="lead" style="font-size:20px;margin-top:12px;">Maisons, photos, réservations et messages synchronisés instantanément sur ordinateur et téléphone.</p>
+          </div>
+          <div class="card-dark s10-c" style="padding:38px 34px; background:#2B2D30;">
+            <div style="font-size:15px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:var(--gold-soft);">Back-Office</div>
+            <h3 style="font-size:30px;font-weight:800;margin-top:14px;">Console Admin</h3>
+            <p class="lead" style="font-size:20px;margin-top:12px;">Pilotez toutes les Maisons, suivez les réservations et modérez la plateforme depuis mobile ou PC.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ S11 : CLÔTURE & CONTACTS ═════════ -->
+    <section class="scene dark" id="s11">
+      <div class="corner-frame"></div>
+      <div style="text-align:center; display:flex; flex-direction:column; align-items:center; gap:26px; max-width:1360px;">
+        <div class="monogram-hero s11-logo">S</div>
+        <h2 class="title-xl s11-title" style="color:#FFFFFF;">
+          SIKA — <span class="serif-it" style="color:var(--gold-soft);">L’or du style,</span><br/>façonné à Lomé.
+        </h2>
+        <div class="gold-rule s11-rule"></div>
+
+        <div class="s11-contacts" style="display:flex; gap:22px; margin-top:14px; flex-wrap:wrap; justify-content:center;">
+          <div style="padding:20px 34px; border-radius:999px; background:rgba(255,255,255,0.08); border:1px solid rgba(216,193,148,0.4); font-size:24px; font-weight:700; color:#fff;">
+            ☎ +228 93 89 57 22
+          </div>
+          <div style="padding:20px 34px; border-radius:999px; background:rgba(255,255,255,0.08); border:1px solid rgba(216,193,148,0.4); font-size:24px; font-weight:700; color:var(--gold-soft);">
+            ✉ pointalex82@gmail.com
+          </div>
+        </div>
+        <div class="s11-url" style="font-size:20px; letter-spacing:0.14em; text-transform:uppercase; color:rgba(244,244,242,0.68); margin-top:8px;">
+          sika-alex-f936.vercel.app
+        </div>
+      </div>
+    </section>
+
+    <!-- Sous-titres synchronisés -->
+    <div class="caption-wrap">
+      <div class="caption-box" id="captionBox"></div>
+    </div>
+  </div>
+
+  <script>
+    let master = null;
+    let timelineData = null;
+
+    function updateHud(t) {
+      if (!timelineData) return;
+      const pct = Math.max(0, Math.min(100, (t / timelineData.total) * 100));
+      document.getElementById('progressFill').style.width = pct + '%';
+
+      let activeIdx = 0;
+      let activeCaption = '';
+      for (let i = 0; i < timelineData.scenes.length; i++) {
+        const sc = timelineData.scenes[i];
+        if (t >= sc.start && t < sc.start + sc.dur) {
+          activeIdx = i;
+          const rel = t - sc.start;
+          for (const s of sc.sentences) {
+            if (rel >= s.start - 0.1 && rel <= s.start + s.dur + 0.35) {
+              activeCaption = s.display || s.text;
+              break;
+            }
+          }
+          break;
+        }
+        if (t >= sc.start) activeIdx = i;
+      }
+
+      document.getElementById('slideCounter').textContent =
+        String(activeIdx + 1).padStart(2, '0') + ' / ' + String(timelineData.scenes.length).padStart(2, '0');
+
+      const cap = document.getElementById('captionBox');
+      if (activeCaption) {
+        cap.textContent = activeCaption;
+        cap.style.opacity = '1';
+      } else {
+        cap.style.opacity = '0';
+      }
+    }
+
+    window.setup = function (tl) {
+      timelineData = tl;
+      master = gsap.timeline({ paused: true });
+
+      tl.scenes.forEach((sc, idx) => {
+        const el = '#' + sc.id;
+        const start = sc.start;
+        const dur = sc.dur;
+
+        // Entrée douce de la scène
+        master.set(el, { autoAlpha: 1, zIndex: 10 + idx }, start);
+        master.fromTo(el, { opacity: 0, scale: 1.02 }, { opacity: 1, scale: 1, duration: 0.65, ease: 'power3.out' }, start);
+
+        // Animations dédiées par scène
+        if (sc.id === 's0') {
+          master.from('.s0-logo', { scale: 0.6, opacity: 0, duration: 0.85, ease: 'back.out(1.4)' }, start + 0.15);
+          master.from('.s0-eyebrow', { y: 20, opacity: 0, duration: 0.6, ease: 'power3.out' }, start + 0.45);
+          master.from('.s0-title', { y: 36, opacity: 0, duration: 0.85, ease: 'power3.out' }, start + 0.65);
+          master.from('.s0-rule', { scaleX: 0, duration: 0.7, ease: 'power2.out' }, start + 1.15);
+          master.from('.s0-sub', { y: 22, opacity: 0, duration: 0.75, ease: 'power3.out' }, start + 1.35);
+        } else if (sc.id === 's1') {
+          master.from('.s1-a', { y: 28, opacity: 0, stagger: 0.14, duration: 0.7, ease: 'power3.out' }, start + 0.2);
+          master.from('.s1-card', { y: 42, opacity: 0, stagger: 0.2, duration: 0.75, ease: 'power3.out' }, start + 0.75);
+        } else if (sc.id === 's2') {
+          master.from('.s2-head', { y: 26, opacity: 0, stagger: 0.12, duration: 0.65, ease: 'power3.out' }, start + 0.2);
+          master.from('.s2-u', { y: 46, opacity: 0, stagger: 0.18, duration: 0.75, ease: 'power3.out' }, start + 0.7);
+        } else if (sc.id === 's3') {
+          master.from('.s3-t', { y: 26, opacity: 0, stagger: 0.12, duration: 0.65, ease: 'power3.out' }, start + 0.2);
+          master.from('.s3-search', { y: 22, opacity: 0, duration: 0.65, ease: 'power3.out' }, start + 0.8);
+          master.from('.s3-chips span', { scale: 0.85, opacity: 0, stagger: 0.08, duration: 0.45, ease: 'power2.out' }, start + 1.15);
+          master.from('.s3-map', { x: 40, opacity: 0, duration: 0.8, ease: 'power3.out' }, start + 0.45);
+          master.from('.s3-pin', { scale: 0, opacity: 0, stagger: 0.22, duration: 0.55, ease: 'back.out(1.6)' }, start + 1.25);
+        } else if (sc.id === 's4') {
+          master.from('.s4-card', { x: -40, opacity: 0, duration: 0.8, ease: 'power3.out' }, start + 0.25);
+          master.from('.s4-t', { y: 28, opacity: 0, stagger: 0.14, duration: 0.65, ease: 'power3.out' }, start + 0.35);
+          master.from('.s4-stat', { y: 18, opacity: 0, stagger: 0.12, duration: 0.55, ease: 'power2.out' }, start + 1.1);
+          master.from('.s4-srv', { y: 18, opacity: 0, stagger: 0.16, duration: 0.55, ease: 'power2.out' }, start + 1.65);
+        } else if (sc.id === 's5') {
+          master.from('.s5-t', { y: 26, opacity: 0, stagger: 0.14, duration: 0.65, ease: 'power3.out' }, start + 0.2);
+          master.from('.s5-box', { x: 44, opacity: 0, duration: 0.8, ease: 'power3.out' }, start + 0.35);
+          master.from('.s5-m', { y: 18, opacity: 0, stagger: 0.14, duration: 0.55, ease: 'power2.out' }, start + 1.1);
+          master.fromTo('#scanLaser', { top: '12px' }, { top: '405px', duration: 2.2, repeat: 2, yoyo: true, ease: 'sine.inOut' }, start + 0.6);
+        } else if (sc.id === 's6') {
+          master.from('.s6-card', { x: -40, opacity: 0, duration: 0.8, ease: 'power3.out' }, start + 0.2);
+          master.from('.s6-t', { y: 26, opacity: 0, stagger: 0.14, duration: 0.65, ease: 'power3.out' }, start + 0.3);
+          master.from('.s6-pick', { scale: 0.9, duration: 0.5, stagger: 0.25, ease: 'back.out(1.6)' }, start + 1.2);
+          master.from('.s6-confirm', { y: 20, opacity: 0, duration: 0.65, ease: 'power3.out' }, start + 2.3);
+        } else if (sc.id === 's7') {
+          master.from('.s7-t', { y: 26, opacity: 0, stagger: 0.14, duration: 0.65, ease: 'power3.out' }, start + 0.2);
+          master.from('.s7-b', { y: 28, opacity: 0, stagger: 0.75, duration: 0.65, ease: 'power3.out' }, start + 0.75);
+        } else if (sc.id === 's8') {
+          master.from('.s8-t', { y: 26, opacity: 0, stagger: 0.14, duration: 0.65, ease: 'power3.out' }, start + 0.2);
+          master.from('.s8-card', { x: 40, opacity: 0, duration: 0.75, ease: 'power3.out' }, start + 0.35);
+          master.to('#s8Bar', { width: '100%', duration: 2.6, ease: 'power2.inOut' }, start + 0.9);
+          master.from('.s8-chk', { y: 16, opacity: 0, stagger: 0.22, duration: 0.45, ease: 'power2.out' }, start + 0.95);
+          master.from('.s8-badge', { scale: 0.92, opacity: 0, duration: 0.65, ease: 'back.out(1.5)' }, start + 3.2);
+        } else if (sc.id === 's9') {
+          master.from('.s9-t', { y: 26, opacity: 0, stagger: 0.14, duration: 0.65, ease: 'power3.out' }, start + 0.2);
+          master.from('.s9-desk', { y: 34, opacity: 0, duration: 0.75, ease: 'power3.out' }, start + 0.45);
+          master.from('.s9-phone', { y: 48, opacity: 0, duration: 0.85, ease: 'power3.out' }, start + 0.85);
+        } else if (sc.id === 's10') {
+          master.from('.s10-a', { y: 28, opacity: 0, stagger: 0.14, duration: 0.7, ease: 'power3.out' }, start + 0.2);
+          master.from('.s10-c', { y: 40, opacity: 0, stagger: 0.22, duration: 0.75, ease: 'power3.out' }, start + 0.85);
+        } else if (sc.id === 's11') {
+          master.from('.s11-logo', { scale: 0.65, opacity: 0, duration: 0.8, ease: 'back.out(1.4)' }, start + 0.2);
+          master.from('.s11-title', { y: 32, opacity: 0, duration: 0.8, ease: 'power3.out' }, start + 0.55);
+          master.from('.s11-rule', { scaleX: 0, duration: 0.65, ease: 'power2.out' }, start + 1.0);
+          master.from('.s11-contacts', { y: 24, opacity: 0, duration: 0.7, ease: 'power3.out' }, start + 1.3);
+          master.from('.s11-url', { opacity: 0, duration: 0.6 }, start + 1.75);
+        }
+
+        // Sortie douce sauf dernière scène
+        if (idx < tl.scenes.length - 1) {
+          master.to(el, { opacity: 0, duration: 0.45, ease: 'power2.in' }, start + dur - 0.45);
+          master.set(el, { autoAlpha: 0 }, start + dur);
+        }
+      });
+
+      master.pause(0);
+      updateHud(0);
+    };
+
+    window.seek = function (t) {
+      if (!master) return;
+      master.time(t, false);
+      updateHud(t);
+    };
+  </script>
+</body>
+</html>
+

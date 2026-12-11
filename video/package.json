@@ -1,0 +1,17 @@
+{
+  "name": "sika-video",
+  "private": true,
+  "type": "module",
+  "description": "Vidéo de présentation SIKA : motion design (GSAP) + voix off, rendue image par image avec Chrome puis encodée avec ffmpeg.",
+  "scripts": {
+    "audio": "node build-audio.mjs",
+    "stills": "node render.mjs --stills",
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "gsap": "^3.12.5",
+    "puppeteer-core": "^23.11.1"
+  }
+}
+

@@ -153,7 +153,7 @@ export async function checkGoogleRedirectResult(): Promise<GoogleUserInfo | null
 }
 
 export function onFirebaseAuthChange(cb: (user: GoogleUserInfo | null) => void): () => void {
-  if (!isFirebaseConfigured || !auth) return () => {};
+  if (!isFirebaseConfigured || !auth) return () => { };
   return onAuthStateChanged(auth, (u) => cb(u ? mapFirebaseUser(u) : null));
 }
 

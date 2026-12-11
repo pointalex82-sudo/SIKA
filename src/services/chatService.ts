@@ -1,6 +1,6 @@
 import { ChatMessage } from '../types';
 import { broadcastBackendSync } from './backendService';
-import { saveReviewToFirestore, saveThreadToFirestore } from './firestoreService';
+import { deleteReviewFromFirestore, saveReviewToFirestore, saveThreadToFirestore } from './firestoreService';
 
 export interface ChatThread {
   id: string; // `${clientId}__${artisanId}`
@@ -112,25 +112,31 @@ export function hydrateThreadsFromCloud(cloudThreads: ChatThread[]) {
   writeJSON(CHAT_KEY, Array.from(byId.values()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
 }
 
+export function getAllReviews(): StoredReview[] {
+  return readJSON<StoredReview[]>(REVIEWS_KEY, []);
+}
+
 export function getReviewsForArtisan(artisanId: string): StoredReview[] {
-  const all = readJSON<StoredReview[]>(REVIEWS_KEY, []);
-  return all.filter((r) => r.artisanId === artisanId);
+  return getAllReviews().filter((r) => r.artisanId === artisanId);
 }
 
 export function addArtisanReview(review: StoredReview): StoredReview[] {
-  const all = readJSON<StoredReview[]>(REVIEWS_KEY, []);
+  const all = getAllReviews();
   const next = [review, ...all];
   writeJSON(REVIEWS_KEY, next);
   void saveReviewToFirestore(review);
   return next.filter((r) => r.artisanId === review.artisanId);
 }
 
+export async function removeArtisanReview(reviewId: string): Promise<boolean> {
+  const ok = await deleteReviewFromFirestore(reviewId);
+  if (!ok) return false;
+  const next = getAllReviews().filter((r) => r.id !== reviewId);
+  writeJSON(REVIEWS_KEY, next);
+  return true;
+}
+
 export function hydrateReviewsFromCloud(cloudReviews: StoredReview[]) {
-  if (!cloudReviews.length) return;
-  const local = readJSON<StoredReview[]>(REVIEWS_KEY, []);
-  const byId = new Map<string, StoredReview>();
-  local.forEach((r) => byId.set(r.id, r));
-  cloudReviews.forEach((r) => byId.set(r.id, r));
-  writeJSON(REVIEWS_KEY, Array.from(byId.values()));
+  writeJSON(REVIEWS_KEY, cloudReviews);
 }
 

@@ -24,6 +24,8 @@ import {
   ensureSeedApplications,
   getDeletedIds,
   getSuspendedArtisanIds,
+  hydrateVisibilityFromCloud,
+  mergeVisibleArtisans,
   onBackendSync,
   submitAndActivateProviderApplication,
 } from './services/backendService';
@@ -34,6 +36,7 @@ import {
   onFirebaseAuthChange,
   signInWithGoogle,
   signOutFirebase,
+  uploadDataUrlToStorage,
 } from './services/firebase';
 import {
   saveApplicationToFirestore,
@@ -45,6 +48,7 @@ import {
   subscribeFirestoreReviews,
   subscribeFirestoreThreads,
   subscribeFirestoreUsers,
+  subscribeFirestoreVisibility,
 } from './services/firestoreService';
 import { hydrateReviewsFromCloud, hydrateThreadsFromCloud } from './services/chatService';
 import { GoogleButton } from './components/GoogleButton';
@@ -199,7 +203,7 @@ export default function App() {
 
   /* ───────── Artisans visibles ───────── */
   const allArtisans = useMemo(
-    () => [...baseArtisans, ...approvedArtisans].filter((a) => !deletedIds.includes(a.id)),
+    () => mergeVisibleArtisans(baseArtisans, approvedArtisans, deletedIds),
     [baseArtisans, approvedArtisans, deletedIds]
   );
   const publicArtisans = useMemo(
@@ -385,6 +389,11 @@ export default function App() {
         if (info && !sessionId) {
           completeGoogleLogin(info, false);
         }
+      }),
+      subscribeFirestoreVisibility((vis) => {
+        hydrateVisibilityFromCloud(vis.suspendedIds, vis.deletedIds);
+        setSuspendedIds(vis.suspendedIds);
+        setDeletedIds(vis.deletedIds);
       }),
       subscribeFirestoreArtisans((remoteArtisans, removedIds) => {
         if (removedIds.length) {
@@ -612,12 +621,15 @@ export default function App() {
     );
   };
 
-  const handleUpdateAvatar = (dataUrl: string) => {
+  const handleUpdateAvatar = async (dataUrl: string) => {
     if (!account) return;
+    const finalUrl = dataUrl
+      ? await uploadDataUrlToStorage(`sika/avatars/${account.id}-${Date.now()}.jpg`, dataUrl)
+      : '';
     setAccounts((prev) =>
       prev.map((a) => {
         if (a.id !== account.id || a.role === 'admin') return a;
-        const next = { ...a, avatar: dataUrl };
+        const next = { ...a, avatar: finalUrl };
         void saveUserToFirestore(next);
         return next;
       })
@@ -627,7 +639,7 @@ export default function App() {
       setApprovedArtisans((prev) =>
         prev.map((a) => {
           if (a.id !== targetArtisanId) return a;
-          const next = { ...a, avatar: dataUrl };
+          const next = { ...a, avatar: finalUrl };
           void saveArtisanToFirestore(next);
           return next;
         })
@@ -635,34 +647,41 @@ export default function App() {
       setApplications((prev) =>
         prev.map((app) => {
           if (app.id !== account.applicationId) return app;
-          const next = { ...app, portrait: dataUrl };
+          const next = { ...app, portrait: finalUrl };
           void saveApplicationToFirestore(next);
           return next;
         })
       );
     }
     broadcastBackendSync();
-    showToast(dataUrl ? 'Photo de profil mise à jour' : 'Photo de profil retirée');
+    showToast(finalUrl ? 'Photo de profil mise à jour' : 'Photo de profil retirée');
   };
 
-  const handleUpdateCover = (artisanId: string, dataUrl: string) => {
+  const handleUpdateCover = async (artisanId: string, dataUrl: string) => {
+    const finalUrl = dataUrl
+      ? await uploadDataUrlToStorage(`sika/covers/${artisanId}-${Date.now()}.jpg`, dataUrl)
+      : '';
     setApprovedArtisans((prev) =>
       prev.map((a) => {
         if (a.id !== artisanId) return a;
-        const next = { ...a, coverImage: dataUrl };
+        const next = { ...a, coverImage: finalUrl };
         void saveArtisanToFirestore(next);
         return next;
       })
     );
     broadcastBackendSync();
-    showToast(dataUrl ? 'Photo de couverture mise à jour' : 'Photo de couverture retirée');
+    showToast(finalUrl ? 'Photo de couverture mise à jour' : 'Photo de couverture retirée');
   };
 
-  const handleAddPortfolioPhoto = (artisanId: string, post: InstagramPost) => {
+  const handleAddPortfolioPhoto = async (artisanId: string, post: InstagramPost) => {
+    const uploadedImage = post.image
+      ? await uploadDataUrlToStorage(`sika/portfolio/${artisanId}/${post.id}.jpg`, post.image)
+      : '';
+    const finalPost = { ...post, image: uploadedImage };
     setApprovedArtisans((prev) =>
       prev.map((a) => {
         if (a.id !== artisanId) return a;
-        const next = { ...a, instagramFeed: [post, ...a.instagramFeed] };
+        const next = { ...a, instagramFeed: [finalPost, ...a.instagramFeed] };
         void saveArtisanToFirestore(next);
         return next;
       })

@@ -1,14 +1,15 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDocs,
   onSnapshot,
   setDoc,
-  deleteDoc,
 } from 'firebase/firestore';
 import { firestoreDb, isFirebaseConfigured } from './firebase';
 import { Account, Artisan, OrderCRM, ProviderApplication } from '../types';
 import type { ChatThread, StoredReview } from './chatService';
+import type { AuditLogEntry } from './backendService';
 
 const COLLECTIONS = {
   users: 'users',
@@ -17,7 +18,15 @@ const COLLECTIONS = {
   threads: 'chat_threads',
   reviews: 'reviews',
   bookings: 'bookings',
+  auditLogs: 'audit_logs',
+  platformState: 'platform_state',
 } as const;
+
+export interface PlatformVisibilityState {
+  suspendedIds: string[];
+  deletedIds: string[];
+  updatedAt: string;
+}
 
 /** Nettoie récursivement les clés `undefined` car Firestore refuse `undefined`. */
 function stripUndefined<T>(input: T): T {
@@ -88,6 +97,17 @@ export async function saveReviewToFirestore(review: StoredReview): Promise<void>
   }
 }
 
+export async function deleteReviewFromFirestore(reviewId: string): Promise<boolean> {
+  if (!isFirebaseConfigured || !firestoreDb) return true;
+  try {
+    await deleteDoc(doc(firestoreDb, COLLECTIONS.reviews, reviewId));
+    return true;
+  } catch (e) {
+    console.warn('[SIKA Firestore] deleteReview error', e);
+    return false;
+  }
+}
+
 export async function saveBookingToFirestore(order: OrderCRM): Promise<void> {
   if (!isFirebaseConfigured || !firestoreDb) return;
   try {
@@ -97,9 +117,39 @@ export async function saveBookingToFirestore(order: OrderCRM): Promise<void> {
   }
 }
 
+export async function deleteBookingFromFirestore(bookingId: string): Promise<boolean> {
+  if (!isFirebaseConfigured || !firestoreDb) return true;
+  try {
+    await deleteDoc(doc(firestoreDb, COLLECTIONS.bookings, bookingId));
+    return true;
+  } catch (e) {
+    console.warn('[SIKA Firestore] deleteBooking error', e);
+    return false;
+  }
+}
+
+export async function saveVisibilityToFirestore(state: PlatformVisibilityState): Promise<boolean> {
+  if (!isFirebaseConfigured || !firestoreDb) return true;
+  try {
+    await setDoc(doc(firestoreDb, COLLECTIONS.platformState, 'visibility'), stripUndefined(state), { merge: true });
+    return true;
+  } catch (e) {
+    console.warn('[SIKA Firestore] saveVisibility error', e);
+    return false;
+  }
+}
+
+export async function saveAuditLogToFirestore(entry: AuditLogEntry): Promise<void> {
+  if (!isFirebaseConfigured || !firestoreDb) return;
+  try {
+    await setDoc(doc(firestoreDb, COLLECTIONS.auditLogs, entry.id), stripUndefined(entry), { merge: true });
+  } catch (e) {
+    console.warn('[SIKA Firestore] saveAuditLog error', e);
+  }
+}
+
 /**
  * Supprime définitivement une Maison du Cloud : fiche publique, dossier prestataire et compte.
- * Nécessite d'être connecté avec le compte Google administrateur (règles Firestore).
  */
 export async function deleteHouseFromFirestore(params: {
   artisanId: string;
@@ -120,6 +170,37 @@ export async function deleteHouseFromFirestore(params: {
     console.warn('[SIKA Firestore] deleteHouse error', e);
     return false;
   }
+}
+
+export function subscribeFirestoreVisibility(cb: (state: PlatformVisibilityState) => void): () => void {
+  if (!isFirebaseConfigured || !firestoreDb) return () => {};
+  return onSnapshot(
+    doc(firestoreDb, COLLECTIONS.platformState, 'visibility'),
+    (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data() as Partial<PlatformVisibilityState>;
+      cb({
+        suspendedIds: Array.isArray(data.suspendedIds) ? data.suspendedIds : [],
+        deletedIds: Array.isArray(data.deletedIds) ? data.deletedIds : [],
+        updatedAt: data.updatedAt || new Date().toISOString(),
+      });
+    },
+    (err) => console.warn('[SIKA Firestore] visibility listener error', err)
+  );
+}
+
+export function subscribeFirestoreAuditLogs(cb: (logs: AuditLogEntry[]) => void): () => void {
+  if (!isFirebaseConfigured || !firestoreDb) return () => {};
+  return onSnapshot(
+    collection(firestoreDb, COLLECTIONS.auditLogs),
+    (snap) => {
+      const list = snap.docs
+        .map((d) => d.data() as AuditLogEntry)
+        .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      cb(list);
+    },
+    (err) => console.warn('[SIKA Firestore] auditLogs listener error', err)
+  );
 }
 
 export function subscribeFirestoreArtisans(
@@ -213,4 +294,3 @@ export async function fetchAllFirestoreUsers(): Promise<Account[]> {
     return [];
   }
 }
-

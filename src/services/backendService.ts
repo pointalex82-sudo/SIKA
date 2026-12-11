@@ -1,5 +1,4 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { Account, Artisan, AppNotification, ProviderApplication, VerificationStatus } from '../types';
+import { Account, Artisan, AppNotification, Category, ProviderApplication, VerificationStatus } from '../types';
 import { INITIAL_ARTISANS } from '../data/mockArtisans';
 import { uid } from '../utils/storage';
 import {
@@ -7,27 +6,31 @@ import {
   removeArtisanFromFirestore,
   saveApplicationToFirestore,
   saveArtisanToFirestore,
+  saveAuditLogToFirestore,
   saveUserToFirestore,
+  saveVisibilityToFirestore,
 } from './firestoreService';
 
 /**
- * SIKA Backend Service (Hybride : Supabase Cloud + Temps Réel Local Cross-Tab)
- * - Si VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY sont définis dans .env, synchronise avec Supabase.
- * - Sinon, utilise une couche persistée temps réel (localStorage + BroadcastChannel) permettant
- *   la synchronisation immédiate entre le site public (/) et la console (/console.html).
+ * SIKA Backend Service (100% Firebase Cloud Firestore + Temps Réel Local Cross-Tab)
+ * - Synchronise en direct Maisons, candidatures, comptes, suspensions, suppressions et journal d'audit.
+ * - Zéro dépendance morte Supabase (bundle allégé).
  */
-
-const supabaseUrl = (import.meta as any).env?.VITE_SUPABASE_URL as string | undefined;
-const supabaseKey = (import.meta as any).env?.VITE_SUPABASE_ANON_KEY as string | undefined;
-
-export const supabase: SupabaseClient | null =
-  supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 
 export interface AuditLogEntry {
   id: string;
   adminEmail: string;
   adminRole: 'super_admin' | 'verificateur' | 'moderateur';
-  action: 'VALIDATION_DOSSIER' | 'REFUS_DOSSIER' | 'SUSPENSION_MAISON' | 'REACTIVATION_MAISON' | 'SUPPRESSION_MAISON';
+  action:
+    | 'VALIDATION_DOSSIER'
+    | 'REFUS_DOSSIER'
+    | 'SUSPENSION_MAISON'
+    | 'REACTIVATION_MAISON'
+    | 'SUPPRESSION_MAISON'
+    | 'EDITION_MAISON'
+    | 'CREATION_MAISON'
+    | 'IMPORT_CSV'
+    | 'MODERATION_AVIS';
   targetId: string;
   targetName: string;
   note: string;
@@ -44,7 +47,8 @@ const KEYS = {
   deleted: 'sika_deleted_ids',
 };
 
-const channel = typeof window !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('sika_realtime_sync') : null;
+const channel =
+  typeof window !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('sika_realtime_sync') : null;
 
 export function onBackendSync(cb: () => void): () => void {
   const onStorage = (e: StorageEvent) => {
@@ -85,6 +89,36 @@ function writeJSON<T>(key: string, value: T) {
   }
 }
 
+function appendAuditLog(entry: Omit<AuditLogEntry, 'id' | 'createdAt'> & { createdAt?: string }) {
+  const full: AuditLogEntry = {
+    id: uid('log'),
+    createdAt: entry.createdAt || new Date().toISOString(),
+    ...entry,
+  };
+  const logs = getAuditLogs();
+  logs.unshift(full);
+  writeJSON(KEYS.audit, logs.slice(0, 200));
+  void saveAuditLogToFirestore(full);
+  return full;
+}
+
+export function hydrateAuditLogsFromCloud(cloudLogs: AuditLogEntry[]) {
+  if (!cloudLogs.length) return;
+  const local = getAuditLogs();
+  const byId = new Map<string, AuditLogEntry>();
+  local.forEach((l) => byId.set(l.id, l));
+  cloudLogs.forEach((l) => byId.set(l.id, l));
+  const merged = Array.from(byId.values())
+    .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+    .slice(0, 200);
+  writeJSON(KEYS.audit, merged);
+}
+
+export function hydrateVisibilityFromCloud(suspendedIds: string[], deletedIds: string[]) {
+  writeJSON(KEYS.suspended, Array.from(new Set(suspendedIds)));
+  writeJSON(KEYS.deleted, Array.from(new Set(deletedIds)));
+}
+
 /** Retourne la liste des candidatures / comptes prestataires enregistrés. */
 export function ensureSeedApplications(): ProviderApplication[] {
   return readJSON<ProviderApplication[]>(KEYS.apps, []);
@@ -94,17 +128,60 @@ export function getApplications(): ProviderApplication[] {
   return ensureSeedApplications();
 }
 
-export function submitProviderApplication(app: ProviderApplication): ProviderApplication[] {
-  const current = getApplications();
-  const next = [app, ...current.filter((x) => x.id !== app.id)];
-  writeJSON(KEYS.apps, next);
+export function getSuspendedArtisanIds(): string[] {
+  return readJSON<string[]>(KEYS.suspended, []);
+}
+
+export function getDeletedIds(): string[] {
+  return readJSON<string[]>(KEYS.deleted, []);
+}
+
+function syncVisibilityCloud(nextSuspended: string[], nextDeleted: string[]) {
+  void saveVisibilityToFirestore({
+    suspendedIds: Array.from(new Set(nextSuspended)),
+    deletedIds: Array.from(new Set(nextDeleted)),
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+function addDeletedIds(ids: string[]) {
+  const next = Array.from(new Set([...getDeletedIds(), ...ids]));
+  writeJSON(KEYS.deleted, next);
   return next;
 }
 
 /**
- * Vérifie quelles informations obligatoires manquent pour la validation automatique
- * d'un prestataire (aucun justificatif d'identité ni mot de passe requis).
+ * Fusionne INITIAL_ARTISANS et les Maisons approuvées/éditées (Cloud + local)
+ * en donnant priorité aux fiches Firestore/éditées par ID et en excluant les supprimées.
  */
+export function mergeVisibleArtisans(base: Artisan[], approved: Artisan[], deletedIds: string[]): Artisan[] {
+  const delSet = new Set(deletedIds);
+  const map = new Map<string, Artisan>();
+  base.forEach((a) => {
+    if (!delSet.has(a.id)) map.set(a.id, a);
+  });
+  approved.forEach((a) => {
+    if (!delSet.has(a.id)) map.set(a.id, a);
+  });
+  return Array.from(map.values());
+}
+
+export function getAllArtisansForAdmin(): (Artisan & { suspended?: boolean })[] {
+  const approved = readJSON<Artisan[]>(KEYS.approved, []);
+  const suspendedIds = getSuspendedArtisanIds();
+  const deleted = getDeletedIds();
+  const merged = mergeVisibleArtisans(
+    INITIAL_ARTISANS.filter((a) => a.verified),
+    approved,
+    deleted
+  );
+  return merged.map((a) => ({ ...a, suspended: suspendedIds.includes(a.id) }));
+}
+
+export function getAuditLogs(): AuditLogEntry[] {
+  return readJSON<AuditLogEntry[]>(KEYS.audit, []);
+}
+
 export function getProviderApplicationMissingFields(app: Partial<ProviderApplication>): string[] {
   const missing: string[] = [];
   if (!app.businessName?.trim()) missing.push('Nom de la Maison');
@@ -121,13 +198,7 @@ export function isProviderApplicationComplete(app: Partial<ProviderApplication>)
   return getProviderApplicationMissingFields(app).length === 0;
 }
 
-/**
- * Inscription prestataire avec validation automatique immédiate
- * dès que toutes les informations sont renseignées.
- */
-export async function submitAndActivateProviderApplication(
-  rawApp: ProviderApplication
-): Promise<{
+export async function submitAndActivateProviderApplication(rawApp: ProviderApplication): Promise<{
   app: ProviderApplication;
   artisan?: Artisan;
   autoValidated: boolean;
@@ -217,9 +288,7 @@ export async function submitAndActivateProviderApplication(
     approved = [...approved.filter((a) => a.id !== artisanId), newArtisan];
     writeJSON(KEYS.approved, approved);
 
-    const logs = getAuditLogs();
-    logs.unshift({
-      id: uid('log'),
+    appendAuditLog({
       adminEmail: 'auto-validation@sika-lome.com',
       adminRole: 'super_admin',
       action: 'VALIDATION_DOSSIER',
@@ -228,7 +297,6 @@ export async function submitAndActivateProviderApplication(
       note: 'Validation automatique : toutes les informations requises ont été renseignées.',
       createdAt: reviewedAt,
     });
-    writeJSON(KEYS.audit, logs);
   }
 
   const accounts = readJSON<Account[]>(KEYS.accounts, []);
@@ -250,39 +318,185 @@ export async function submitAndActivateProviderApplication(
     : [...accounts, nextAccount];
   writeJSON(KEYS.accounts, nextAccounts);
 
-  // Sync Cloud Firestore (si Firebase est configuré)
   void saveApplicationToFirestore(app);
-  if (newArtisan) {
-    void saveArtisanToFirestore(newArtisan);
-  }
+  if (newArtisan) void saveArtisanToFirestore(newArtisan);
   void saveUserToFirestore(nextAccount);
 
   return { app, artisan: newArtisan, autoValidated, missingFields, applications: updatedApps, approvedArtisans: approved };
 }
 
-export function getSuspendedArtisanIds(): string[] {
-  return readJSON<string[]>(KEYS.suspended, []);
-}
-
-/** Identifiants supprimés définitivement (Maisons, dossiers, comptes) — masqués partout. */
-export function getDeletedIds(): string[] {
-  return readJSON<string[]>(KEYS.deleted, []);
-}
-
-function addDeletedIds(ids: string[]) {
-  const next = Array.from(new Set([...getDeletedIds(), ...ids]));
-  writeJSON(KEYS.deleted, next);
-}
-
-export function getAllArtisansForAdmin(): (Artisan & { suspended?: boolean })[] {
+/** Crée ou met à jour directement une Maison depuis la Console Admin (Cloud + local). */
+export async function upsertArtisanFromAdmin(params: {
+  artisan: Artisan;
+  isNew: boolean;
+  adminEmail: string;
+  adminRole: AuditLogEntry['adminRole'];
+}): Promise<Artisan> {
   const approved = readJSON<Artisan[]>(KEYS.approved, []);
-  const suspendedIds = getSuspendedArtisanIds();
+  const nextApproved = [...approved.filter((a) => a.id !== params.artisan.id), params.artisan];
+  writeJSON(KEYS.approved, nextApproved);
+
+  // S'assurer que l'ID n'est pas dans deletedIds
   const deleted = getDeletedIds();
-  const merged = [...INITIAL_ARTISANS.filter((a) => a.verified), ...approved].filter((a) => !deleted.includes(a.id));
-  return merged.map((a) => ({ ...a, suspended: suspendedIds.includes(a.id) }));
+  if (deleted.includes(params.artisan.id)) {
+    const nextDel = deleted.filter((id) => id !== params.artisan.id);
+    writeJSON(KEYS.deleted, nextDel);
+    syncVisibilityCloud(getSuspendedArtisanIds(), nextDel);
+  }
+
+  await saveArtisanToFirestore(params.artisan);
+
+  appendAuditLog({
+    adminEmail: params.adminEmail,
+    adminRole: params.adminRole,
+    action: params.isNew ? 'CREATION_MAISON' : 'EDITION_MAISON',
+    targetId: params.artisan.id,
+    targetName: params.artisan.name,
+    note: params.isNew
+      ? 'Maison créée et publiée directement depuis la Console Admin.'
+      : 'Fiche Maison modifiée depuis la Console Admin.',
+  });
+
+  return params.artisan;
 }
 
-/** Retire localement une Maison, son dossier et son compte (sans toucher au Cloud). */
+/** Importe un lot de Maisons depuis un CSV (format: nom;responsable;categorie;quartier;adresse;telephone;email;tarif_fcfa;bio). */
+export async function importArtisansFromCSV(params: {
+  csvText: string;
+  adminEmail: string;
+  adminRole: AuditLogEntry['adminRole'];
+}): Promise<{ created: Artisan[]; skipped: number }> {
+  const XOF = 655.957;
+  const lines = params.csvText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (!lines.length) return { created: [], skipped: 0 };
+
+  const sep = lines[0].includes(';') ? ';' : ',';
+  const startIdx = lines[0].toLowerCase().includes('nom') || lines[0].toLowerCase().includes('categorie') ? 1 : 0;
+  const validCats: Category[] = ['couture', 'coiffure', 'maquillage', 'barbier'];
+
+  const created: Artisan[] = [];
+  let skipped = 0;
+
+  for (let i = startIdx; i < lines.length; i++) {
+    const cols = lines[i].split(sep).map((c) => c.trim().replace(/^"|"$/g, ''));
+    const [rawName, rawOwner, rawCat, rawDistrict, rawAddr, rawPhone, rawEmail, rawPrice, rawBio] = cols;
+    if (!rawName) {
+      skipped++;
+      continue;
+    }
+
+    const catNorm = (rawCat || 'couture').toLowerCase();
+    const category: Category = validCats.find((c) => catNorm.includes(c.slice(0, 4))) || 'couture';
+    const priceFCFA = Math.max(2000, Number((rawPrice || '15000').replace(/\D/g, '')) || 15000);
+    const priceEUR = Math.round((priceFCFA / XOF) * 100) / 100;
+    const owner = rawOwner || rawName;
+    const district = rawDistrict || 'Lomé';
+    const fullAddr = [rawAddr, district && !rawAddr?.toLowerCase().includes(district.toLowerCase()) ? `Quartier ${district}` : '', 'Lomé']
+      .filter(Boolean)
+      .join(', ');
+    const phone = rawPhone || '+228 90 00 00 00';
+    const id = uid('artisan-csv');
+
+    const artisan: Artisan = {
+      id,
+      name: rawOwner ? `${rawName} — ${rawOwner}` : rawName,
+      title: `Maison ${category} à ${district}`,
+      category,
+      genderTarget: category === 'barbier' ? 'homme' : category === 'maquillage' ? 'femme' : 'mixte',
+      rating: 5,
+      reviewsCount: 1,
+      verified: true,
+      verificationStatus: 'verifie',
+      verificationDossier: {
+        idCardUploaded: false,
+        portraitUploaded: false,
+        workshopPhotoUploaded: false,
+        diplomaUploaded: false,
+        yearsExperience: 3,
+        legalStatus: 'Maison Partenaire SIKA · Lomé',
+        submittedAt: new Date().toLocaleDateString('fr-FR'),
+        adminFeedback: 'Importée depuis la base SIKA.',
+      },
+      avatar: '',
+      coverImage: '',
+      bio: rawBio || `${rawName} — Adresse partenaire vérifiée SIKA située à ${district}, Lomé.`,
+      phone,
+      whatsapp: phone.replace(/\D/g, ''),
+      address: fullAddr,
+      city: 'Lomé',
+      country: 'Togo',
+      coordinates: { lat: 6.1375 + (Math.random() - 0.5) * 0.03, lng: 1.2123 + (Math.random() - 0.5) * 0.03 },
+      basePriceEUR: priceEUR,
+      specialties: [category === 'couture' ? 'Sur-mesure' : 'Prestation Signature'],
+      stats: { posts: 0, clients: 0, rating: 5 },
+      services: [
+        {
+          id: uid('srv'),
+          name: 'Prestation Signature',
+          description: `Prestation proposée par ${rawName}`,
+          durationMinutes: 60,
+          priceEUR,
+        },
+      ],
+      instagramFeed: [],
+    };
+
+    const approved = readJSON<Artisan[]>(KEYS.approved, []);
+    writeJSON(KEYS.approved, [...approved.filter((a) => a.id !== id), artisan]);
+    await saveArtisanToFirestore(artisan);
+
+    if (rawEmail && /^\S+@\S+\.\S+$/.test(rawEmail)) {
+      const appId = id.replace(/^artisan-/, '');
+      const app: ProviderApplication = {
+        id: appId,
+        createdAt: new Date().toISOString(),
+        status: 'verifie',
+        firstName: owner,
+        lastName: '',
+        gender: 'femme',
+        birthDate: '',
+        phone,
+        whatsapp: phone.replace(/\D/g, ''),
+        email: rawEmail.toLowerCase(),
+        businessName: rawName,
+        category,
+        clientele: artisan.genderTarget || 'mixte',
+        yearsExperience: 3,
+        bio: artisan.bio,
+        specialties: artisan.specialties,
+        basePriceEUR: priceEUR,
+        city: 'Lomé',
+        district,
+        address: rawAddr || district,
+        adminNote: 'Fiche pré-créée par SIKA (import CSV).',
+        reviewedAt: new Date().toISOString(),
+        reviewedBy: params.adminEmail,
+      };
+      const apps = getApplications();
+      writeJSON(KEYS.apps, [app, ...apps.filter((x) => x.id !== app.id)]);
+      await saveApplicationToFirestore(app);
+    }
+
+    created.push(artisan);
+  }
+
+  if (created.length) {
+    appendAuditLog({
+      adminEmail: params.adminEmail,
+      adminRole: params.adminRole,
+      action: 'IMPORT_CSV',
+      targetId: 'csv-batch',
+      targetName: `${created.length} Maison(s) importée(s)`,
+      note: `Import CSV réussi : ${created.length} fiche(s) publiée(s), ${skipped} ligne(s) ignorée(s).`,
+    });
+  }
+
+  return { created, skipped };
+}
+
 function removeHouseLocally(artisanId: string) {
   const applicationId = artisanId.replace(/^artisan-/, '');
   const accountId = `pro-${applicationId}`;
@@ -306,15 +520,10 @@ function removeHouseLocally(artisanId: string) {
   );
 }
 
-/** Applique des suppressions reçues du Cloud (autre appareil / console). */
 export function applyRemoteDeletions(artisanIds: string[]) {
   artisanIds.forEach((id) => removeHouseLocally(id));
 }
 
-/**
- * Suppression définitive d'une Maison : fiche publique, dossier prestataire,
- * compte de connexion, avis de visibilité — en local et dans Firestore.
- */
 export async function deleteHousePermanently(params: {
   artisanId: string;
   artisanName: string;
@@ -332,25 +541,18 @@ export async function deleteHousePermanently(params: {
   if (!cloudDeleted) return { cloudDeleted: false };
 
   removeHouseLocally(params.artisanId);
+  syncVisibilityCloud(getSuspendedArtisanIds(), getDeletedIds());
 
-  const logs = getAuditLogs();
-  logs.unshift({
-    id: uid('log'),
+  appendAuditLog({
     adminEmail: params.adminEmail,
     adminRole: params.adminRole,
     action: 'SUPPRESSION_MAISON',
     targetId: params.artisanId,
     targetName: params.artisanName,
-    note: 'Maison supprimée définitivement (fiche, dossier et compte).',
-    createdAt: new Date().toISOString(),
+    note: 'Maison supprimée définitivement (fiche, dossier, compte et visibilité Cloud).',
   });
-  writeJSON(KEYS.audit, logs);
 
   return { cloudDeleted: true };
-}
-
-export function getAuditLogs(): AuditLogEntry[] {
-  return readJSON<AuditLogEntry[]>(KEYS.audit, []);
 }
 
 export async function recordDecision(params: {
@@ -400,7 +602,7 @@ export async function recordDecision(params: {
       },
       avatar: app.portrait || '',
       coverImage: '',
-      bio: app.bio || `${app.businessName} — Maison spécialisée en ${app.specialties.join(', ')} à ${app.district}, ${app.city}.`,
+      bio: app.bio || `${app.businessName} — Maison spécialisée à ${app.district}, ${app.city}.`,
       phone: app.phone,
       whatsapp: (app.whatsapp || app.phone).replace(/\D/g, ''),
       address: `${app.address}, Quartier ${app.district}, ${app.city}`,
@@ -425,39 +627,37 @@ export async function recordDecision(params: {
     writeJSON(KEYS.approved, approved);
     void saveArtisanToFirestore(newArtisan);
 
-    // S'assurer que la maison n'est pas suspendue
     const suspended = getSuspendedArtisanIds();
     if (suspended.includes(artisanId)) {
-      writeJSON(
-        KEYS.suspended,
-        suspended.filter((id) => id !== artisanId)
-      );
+      const nextSusp = suspended.filter((id) => id !== artisanId);
+      writeJSON(KEYS.suspended, nextSusp);
+      syncVisibilityCloud(nextSusp, getDeletedIds());
     }
   } else {
-    // En cas de refus, retirer des maisons publiées si elle y était
     approved = approved.filter((a) => a.id !== artisanId);
     writeJSON(KEYS.approved, approved);
     void removeArtisanFromFirestore(artisanId);
   }
+
   const latestApp = updatedApps.find((a) => a.id === params.applicationId);
   if (latestApp) void saveApplicationToFirestore(latestApp);
 
-  // Mettre à jour le compte prestataire associé dans sika_accounts
   const accounts = readJSON<Account[]>(KEYS.accounts, []);
   const existingAccIdx = accounts.findIndex((acc) => acc.role === 'provider' && acc.applicationId === app.id);
   if (existingAccIdx >= 0) {
     const existing = accounts[existingAccIdx];
     if (existing.role === 'provider') {
-      accounts[existingAccIdx] = {
+      const nextAcc: Account = {
         ...existing,
         artisanId: params.status === 'verifie' ? artisanId : undefined,
         email: app.email.trim().toLowerCase(),
-        password: app.password,
       };
+      accounts[existingAccIdx] = nextAcc;
       writeJSON(KEYS.accounts, accounts);
+      void saveUserToFirestore(nextAcc);
     }
   } else {
-    accounts.push({
+    const nextAcc: Account = {
       role: 'provider',
       id: `pro-${app.id}`,
       applicationId: app.id,
@@ -465,14 +665,14 @@ export async function recordDecision(params: {
       firstName: app.firstName,
       businessName: app.businessName,
       email: app.email.trim().toLowerCase(),
-      password: app.password,
       category: app.category,
       createdAt: app.createdAt,
-    });
+    };
+    accounts.push(nextAcc);
     writeJSON(KEYS.accounts, accounts);
+    void saveUserToFirestore(nextAcc);
   }
 
-  // Notification au prestataire
   const notifs = readJSON<AppNotification[]>(KEYS.notifs, []);
   notifs.unshift({
     id: uid('ntf'),
@@ -488,10 +688,7 @@ export async function recordDecision(params: {
   });
   writeJSON(KEYS.notifs, notifs);
 
-  // Journal d'audit
-  const logs = getAuditLogs();
-  logs.unshift({
-    id: uid('log'),
+  appendAuditLog({
     adminEmail: params.adminEmail,
     adminRole: params.adminRole,
     action: params.status === 'verifie' ? 'VALIDATION_DOSSIER' : 'REFUS_DOSSIER',
@@ -500,19 +697,6 @@ export async function recordDecision(params: {
     note: params.note,
     createdAt: reviewedAt,
   });
-  writeJSON(KEYS.audit, logs);
-
-  // Sync Supabase si configuré
-  if (supabase) {
-    try {
-      await supabase
-        .from('provider_applications')
-        .update({ status: params.status, admin_note: params.note, reviewed_at: reviewedAt })
-        .eq('id', app.id);
-    } catch (e) {
-      console.warn('[SIKA Supabase] Sync error', e);
-    }
-  }
 
   return { applications: updatedApps, approvedArtisans: approved };
 }
@@ -527,19 +711,34 @@ export function toggleSuspendArtisan(params: {
   const isSuspended = current.includes(params.artisanId);
   const next = isSuspended ? current.filter((id) => id !== params.artisanId) : [...current, params.artisanId];
   writeJSON(KEYS.suspended, next);
+  syncVisibilityCloud(next, getDeletedIds());
 
-  const logs = getAuditLogs();
-  logs.unshift({
-    id: uid('log'),
+  appendAuditLog({
     adminEmail: params.adminEmail,
     adminRole: params.adminRole,
     action: isSuspended ? 'REACTIVATION_MAISON' : 'SUSPENSION_MAISON',
     targetId: params.artisanId,
     targetName: params.artisanName,
-    note: isSuspended ? 'Maison réactivée sur le répertoire public' : 'Maison suspendue temporairement par la modération',
-    createdAt: new Date().toISOString(),
+    note: isSuspended
+      ? 'Maison réactivée sur le répertoire public (Cloud synchronisé).'
+      : 'Maison suspendue temporairement (masquée sur tous les appareils).',
   });
-  writeJSON(KEYS.audit, logs);
 
   return next;
+}
+
+export function logReviewModeration(params: {
+  reviewId: string;
+  author: string;
+  adminEmail: string;
+  adminRole: AuditLogEntry['adminRole'];
+}) {
+  appendAuditLog({
+    adminEmail: params.adminEmail,
+    adminRole: params.adminRole,
+    action: 'MODERATION_AVIS',
+    targetId: params.reviewId,
+    targetName: `Avis de ${params.author}`,
+    note: 'Avis client supprimé par la modération SIKA.',
+  });
 }
